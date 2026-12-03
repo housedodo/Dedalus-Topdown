@@ -1,0 +1,219 @@
+/* player.js — the player: state machine (free / attack / charge / dash), stats from Patents, skills.
+ * States:  free → attack → free      (light chain, cancellable by dash at ANY time)
+ *          free → charge → attack    (hold RMB, release = heavy)
+ *          any  → dash → free        (i-frames; opens the Dash Strike window)
+ */
+(function () {
+  'use strict';
+  const DD = (window.DD = window.DD || {});
+  const P = (DD.player = {});
+  const AIM_OFF = 16; // px: aim at chest height, not at the feet
+
+  function blankStats() {
+    return { lightDmg: 0, heavyDmg: 0, dashStrike: 0, dashCharges: 0, dashRecharge: 0, dashDamage: 0, burnDps: 0, burnTime: 0, slowOnHit: 0, crit: 0, maxHp: 0, healOnClear: 0, sev: 0, escCd: 0, escRadius: 0, staples: 0, pierce: 0, killExplode: 0, moveSpeed: 0, attackSpeed: 0 };
+  }
+  P.blankStats = blankStats;
+  const addMods = (S, mods) => { for (const k in mods) S[k] = (S[k] || 0) + mods[k]; };
+
+  P.reset = function () {
+    const D = DD.DATA.player;
+    Object.assign(P, {
+      x: 0, y: 0, r: D.radius, hp: D.hp, maxHp: D.hp, aim: 0, state: 'free', t: 0, combo: 0, atk: null, atkAng: 0, hitSet: null,
+      charges: D.dash.charges, dashDir: 0, iframe: 0, invuln: 0, flash: 0, qcd: 0, ecd: 0, chargeT: 0, strikeUntil: -1, lastEnd: -9,
+      boons: [], stats: blankStats(), sev: 0, trail: [], trailT: 0, swing: null, dead: false, mouseW: { x: 0, y: 0 }, moving: false, walkT: 0,
+      tagCounts: {}, mdir: { x: 0, y: 0 }, strikeAtk: false,
+    });
+    P.recompute();
+  };
+
+  P.recompute = function () {
+    const S = blankStats(), counts = {};
+    for (const b of P.boons) { addMods(S, b.mods); counts[b.tag] = (counts[b.tag] || 0) + 1; }
+    for (const tag in counts) {
+      const tb = DD.DATA.tagBonuses[tag];
+      if (tb) for (const n in tb) if (counts[tag] >= +n) addMods(S, tb[n].mods);
+    }
+    P.stats = S; P.tagCounts = counts;
+    const old = P.maxHp;
+    P.maxHp = DD.DATA.player.hp + S.maxHp;
+    if (P.maxHp > old) P.hp += P.maxHp - old;
+    P.hp = Math.min(P.hp, P.maxHp);
+  };
+
+  P.addBoon = function (b) { P.boons.push(b); P.recompute(); };
+  P.maxCharges = () => DD.DATA.player.dash.charges + P.stats.dashCharges;
+
+  const weapon = () => DD.DATA.weapons[DD.DATA.weapon];
+  const buf = () => DD.DATA.player.buffer;
+
+  // ── Starting actions ─────────────────────────────────────────────────────
+  function startAttack(kind, idx) {
+    const w = weapon(), S = P.stats, G = DD.game, spd = 1 + S.attackSpeed;
+    let a, dmg, strike = false;
+    if (kind === 'heavy') {
+      const base = w.heavy, full = P.chargeT >= DD.DATA.player.charge.full;
+      dmg = base.dmg * (1 + S.heavyDmg) * (full ? base.fullMul : 1);
+      a = Object.assign({}, base, { range: base.range + (full ? base.fullRange : 0), full });
+    } else {
+      const base = w.light[idx];
+      dmg = base.dmg * (1 + S.lightDmg);
+      a = Object.assign({}, base);
+      if (G.time < P.strikeUntil) { // Dash Strike: the first swing out of a dash hits harder and wider
+        const ds = w.dashStrike;
+        strike = true; dmg *= ds.dmgMul * (1 + S.dashStrike);
+        a.range += ds.rangeAdd; a.arc += ds.arcAdd; a.lunge = ds.lunge; a.poise += ds.poiseAdd; a.hitstop += 0.02;
+        P.strikeUntil = -1;
+      }
+    }
+    a.kind = kind; a.dmg = dmg; a.strike = strike;
+    a.startup /= spd; a.active /= spd; a.recover /= spd;
+    P.atk = a; P.state = 'attack'; P.t = 0; P.hitSet = new Set(); P.atkAng = P.aim; P.swingStarted = false;
+    if (kind === 'light') P.combo = (idx + 1) % w.light.length;
+    DD.input.consume(kind === 'heavy' ? 'heavy' : 'light');
+  }
+
+  function startDash(mx, my) {
+    const D = DD.DATA.player.dash;
+    P.charges -= 1;
+    P.dashDir = mx || my ? Math.atan2(my, mx) : P.aim;
+    P.state = 'dash'; P.t = 0; P.iframe = D.iframes; P.trail.length = 0; P.trailT = 0; P.hitSet = new Set(); P.atk = null; P.chargeT = 0;
+    DD.input.consume('dash');
+    DD.audio.play('dash');
+    DD.fx.puff(P.x, P.y, '#ffd37a', 6, 3, 0.35, 6);
+  }
+
+  function useStapler() {
+    const D = DD.DATA.player.stapler, S = P.stats;
+    P.qcd = D.cd; DD.input.consume('q');
+    const n = D.count + S.staples;
+    for (let i = 0; i < n; i++) {
+      const a = P.aim + (i - (n - 1) / 2) * D.spread;
+      DD.combat.fireProj({ x: P.x + Math.cos(a) * 0.5, y: P.y + Math.sin(a) * 0.5, ang: a, speed: D.speed, dmg: D.dmg, friendly: true, r: 0.2, life: D.life, pierce: S.pierce, color: '#ffd37a' });
+    }
+    DD.audio.play('staple'); DD.fx.addShake(1.5);
+  }
+
+  function useEscalate() {
+    const D = DD.DATA.player.escalate, S = P.stats;
+    P.ecd = D.cd * Math.max(0.2, 1 + S.escCd); DD.input.consume('e');
+    const R = D.radius * (1 + S.escRadius);
+    P.iframe = Math.max(P.iframe, D.iframe);
+    DD.fx.ring(P.x, P.y, 0.4, R, '#ffd37a', 0.35, 5); DD.fx.puff(P.x, P.y, '#ffd37a', 12, 6, 0.4, 7);
+    DD.fx.addShake(7); DD.fx.addHitstop(0.07); DD.audio.play('escalate');
+    for (const e of DD.enemies.list) {
+      if (e.dead || e.spawnT > 0) continue;
+      const d = Math.hypot(e.x - P.x, e.y - P.y);
+      if (d < R + e.r) {
+        const ang = Math.atan2(e.y - P.y, e.x - P.x);
+        DD.combat.playerHit(e, D.dmg, { kb: D.kb, ang, poise: 5, stagger: D.stagger, hitstop: 0, shake: 0 });
+        if (!e.dead && e.def.poise === 0) DD.combat.stagger(e, D.stagger);
+      }
+    }
+    const ps = DD.combat.projs; // Escalate also deletes enemy bullets: it is the panic button
+    for (let i = ps.length - 1; i >= 0; i--) if (!ps[i].friendly && Math.hypot(ps[i].x - P.x, ps[i].y - P.y) < R) { DD.fx.spark(ps[i].x, ps[i].y, '#ffd37a', 3, 3, 0.2); ps.splice(i, 1); }
+  }
+
+  function meleeHit(a) {
+    for (const e of DD.enemies.list) {
+      if (e.dead || e.spawnT > 0 || P.hitSet.has(e)) continue;
+      const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy);
+      if (d > a.range + e.r) continue;
+      if (d > e.r + 0.45 && Math.abs(DD.angleDiff(P.atkAng, Math.atan2(dy, dx))) > a.arc / 2) continue;
+      P.hitSet.add(e);
+      DD.combat.playerHit(e, a.dmg, { kb: a.kb, ang: P.atkAng, poise: a.poise, hitstop: a.hitstop, shake: a.shake });
+    }
+  }
+
+  // ── Per-step update ──────────────────────────────────────────────────────
+  P.update = function (dt) {
+    if (P.dead) return;
+    const D = DD.DATA.player, S = P.stats, I = DD.input, G = DD.game, W = DD.world;
+    P.invuln = Math.max(0, P.invuln - dt); P.iframe = Math.max(0, P.iframe - dt); P.flash = Math.max(0, P.flash - dt);
+    P.qcd = Math.max(0, P.qcd - dt); P.ecd = Math.max(0, P.ecd - dt);
+    const maxCh = P.maxCharges();
+    if (P.charges < maxCh) P.charges = Math.min(maxCh, P.charges + dt / (D.dash.recharge * Math.max(0.25, 1 + S.dashRecharge)));
+
+    // aim (ground point under the cursor, at chest height)
+    const m = DD.iso.fromScreen(I.mx, I.my + AIM_OFF * DD.iso.zoom);
+    P.mouseW = m; P.aim = Math.atan2(m.y - P.y, m.x - P.x);
+
+    // movement input: screen WASD -> world direction
+    const ax = I.axis();
+    let mx = ax.x + ax.y, my = ax.y - ax.x;
+    const ml = Math.hypot(mx, my);
+    if (ml > 0) { mx /= ml; my /= ml; }
+    P.moving = ml > 0; P.mdir.x = mx; P.mdir.y = my;
+    const speed = D.speed * (1 + S.moveSpeed) * DD.hazards.slowAt(P.x, P.y);
+    const walk = (mul) => { if (P.moving) { W.move(P, mx * speed * mul * dt, my * speed * mul * dt); P.walkT += dt * speed * mul; } };
+
+    if (G.time - P.lastEnd > D.comboReset && P.state === 'free') P.combo = 0;
+    const canSkill = P.state === 'free' || P.state === 'charge' || (P.state === 'attack' && P.t >= P.atk.startup + P.atk.active);
+    if (canSkill) {
+      if (I.buffered('e', buf()) && P.ecd <= 0) useEscalate();
+      else if (I.buffered('q', buf()) && P.qcd <= 0) useStapler();
+    }
+
+    switch (P.state) {
+      case 'free': {
+        walk(1);
+        if (I.buffered('dash', buf()) && P.charges >= 1) { startDash(mx, my); break; }
+        const wantLight = I.l || I.buffered('light', buf());
+        const wantHeavy = I.r || I.buffered('heavy', buf());
+        if (wantLight && wantHeavy) { if (I.at.heavy > I.at.light) P.state = 'charge'; else startAttack('light', P.combo); }
+        else if (wantLight) startAttack('light', P.combo);
+        else if (wantHeavy) { P.state = 'charge'; P.chargeT = 0; I.consume('heavy'); }
+        if (P.state === 'charge') P.chargeT = 0;
+        break;
+      }
+      case 'charge': {
+        P.chargeT += dt;
+        walk(D.charge.moveMul);
+        if (P.chargeT >= D.charge.full && P.chargeT - dt < D.charge.full) { DD.fx.ring(P.x, P.y, 1.4, 0.2, '#ffd37a', 0.25, 3); DD.audio.play('block'); }
+        if (I.buffered('dash', buf()) && P.charges >= 1) { startDash(mx, my); break; }
+        if (!I.r) startAttack('heavy');
+        break;
+      }
+      case 'attack': {
+        const a = P.atk; P.t += dt;
+        const aEnd = a.startup + a.active;
+        if (P.t < a.startup) { P.atkAng = P.aim; walk(0.3); }
+        else if (P.t < aEnd) {
+          if (!P.swingStarted) {
+            P.swingStarted = true;
+            P.swing = { ang: P.atkAng, range: a.range, arc: a.arc, t: 0, T: a.active + 0.14, kind: a.kind, strike: a.strike };
+            DD.audio.play(a.kind === 'heavy' ? 'heavy' : 'swing');
+          }
+          const lsp = a.lunge / a.active;
+          W.move(P, Math.cos(P.atkAng) * lsp * dt, Math.sin(P.atkAng) * lsp * dt);
+          meleeHit(a);
+        } else walk(0.35);
+        if (I.buffered('dash', buf()) && P.charges >= 1) { startDash(mx, my); break; } // dash-cancel: any time
+        if (P.t >= aEnd && a.kind === 'light' && (I.l || I.buffered('light', buf()))) { startAttack('light', P.combo); break; }
+        if (P.t >= aEnd + a.recover * 0.5 && a.kind === 'heavy' && (I.l || I.buffered('light', buf()))) { startAttack('light', 0); break; }
+        if (P.t >= aEnd + a.recover) { P.state = 'free'; P.lastEnd = G.time; P.atk = null; }
+        break;
+      }
+      case 'dash': {
+        const Dd = D.dash; P.t += dt;
+        const sp = Dd.dist / Dd.time;
+        W.move(P, Math.cos(P.dashDir) * sp * dt, Math.sin(P.dashDir) * sp * dt);
+        P.trailT -= dt;
+        if (P.trailT <= 0) { P.trailT = 0.025; P.trail.push({ x: P.x, y: P.y, t: 0 }); }
+        if (S.dashDamage > 0) {
+          for (const e of DD.enemies.list) {
+            if (e.dead || e.spawnT > 0 || P.hitSet.has(e)) continue;
+            if (Math.hypot(e.x - P.x, e.y - P.y) < e.r + P.r + 0.35) {
+              P.hitSet.add(e);
+              DD.combat.playerHit(e, S.dashDamage, { kb: 0.6, ang: P.dashDir, poise: 1, hitstop: 0.03, shake: 1 });
+            }
+          }
+        }
+        if (P.t >= Dd.time) { P.state = 'free'; P.strikeUntil = G.time + Dd.strikeWindow; P.combo = 0; P.lastEnd = G.time; }
+        break;
+      }
+    }
+    // age visuals
+    for (let i = P.trail.length - 1; i >= 0; i--) { P.trail[i].t += dt; if (P.trail[i].t > 0.22) P.trail.splice(i, 1); }
+    if (P.swing) { P.swing.t += dt; if (P.swing.t >= P.swing.T) P.swing = null; }
+  };
+})();

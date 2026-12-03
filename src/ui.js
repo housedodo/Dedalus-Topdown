@@ -1,0 +1,106 @@
+/* ui.js — DOM overlays: HUD, banners, and the between-floor screens (Patent pick, Daedalus's desk, death, pause). */
+(function () {
+  'use strict';
+  const DD = (window.DD = window.DD || {});
+  const UI = (DD.ui = {});
+  const $ = (id) => document.getElementById(id);
+  const SCREENS = ['title', 'reward', 'blueprint', 'dead', 'pause'];
+  let rewardPick = null, cache = {}, bannerTimer = 0;
+
+  UI.show = (id) => { for (const s of SCREENS) $('screen-' + s).classList.toggle('on', s === id); };
+  UI.hide = () => UI.show(null);
+  UI.current = () => SCREENS.find((s) => $('screen-' + s).classList.contains('on'));
+
+  UI.banner = (title, sub, ms) => {
+    $('banner-title').textContent = title; $('banner-sub').textContent = sub || '';
+    $('banner').classList.add('on'); clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => $('banner').classList.remove('on'), ms || 2200);
+  };
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+  function tagChip(tag) { return '<span class="chip" style="--c:' + DD.DATA.tagColors[tag] + '">' + esc(tag) + '</span>'; }
+
+  // ── Patent reward ────────────────────────────────────────────────────────
+  UI.showReward = function (choices, onPick) {
+    rewardPick = (i) => { if (choices[i]) { DD.audio.play('pick'); UI.hide(); onPick(choices[i]); } };
+    const owned = DD.player.tagCounts;
+    $('reward-cards').innerHTML = choices.map((b, i) => {
+      const have = owned[b.tag] || 0, bt = DD.DATA.tagBonuses[b.tag], next = bt && bt[have + 1];
+      return '<button class="card ' + b.rarity + '" data-i="' + i + '">' +
+        '<div class="card-top">' + tagChip(b.tag) + '<span class="slot">' + esc(b.slot) + '</span><span class="key">' + (i + 1) + '</span></div>' +
+        '<h3>' + esc(b.name) + '</h3><p>' + esc(b.desc) + '</p>' +
+        '<div class="card-foot"><span class="rar">' + b.rarity + '</span>' + (next ? '<span class="syn">' + esc(b.tag) + ' ' + (have + 1) + ': ' + esc(next.desc) + '</span>' : '') + '</div></button>';
+    }).join('');
+    $('reward-cards').querySelectorAll('.card').forEach((el) => el.addEventListener('click', () => rewardPick(+el.dataset.i)));
+    UI.show('reward'); DD.audio.play('ui');
+  };
+
+  // ── Daedalus's desk ──────────────────────────────────────────────────────
+  UI.showBlueprint = function (ctx) {
+    const D = DD.DATA, G = DD.game;
+    const render = () => {
+      $('bp-line').textContent = '“' + ctx.line + '”';
+      $('bp-sev').textContent = DD.player.sev;
+      $('bp-hp').textContent = DD.player.hp + ' / ' + DD.player.maxHp;
+      const heatBtn = $('btn-heat'), healBtn = $('btn-heal');
+      heatBtn.textContent = G.heat >= D.run.maxHeat ? 'Icarus Clause (max Heat)' : 'Sign Icarus Clause: Heat ' + G.heat + ' → ' + (G.heat + 1);
+      heatBtn.disabled = G.heat >= D.run.maxHeat;
+      healBtn.textContent = 'Facilities repair: +1 HP (' + D.run.healCost + ')';
+      healBtn.disabled = DD.player.sev < D.run.healCost || DD.player.hp >= DD.player.maxHp;
+      $('bp-heat').textContent = G.heat ? 'Heat ' + G.heat + ': +' + Math.round(G.heat * D.run.heatThreat * 100) + '% enemies, +' + G.heat * 25 + '% Severance, rarer Patents.' : 'No Heat. Daedalus looks disappointed.';
+    };
+    $('bp-cards').innerHTML = ctx.options.map((b, i) =>
+      '<button class="card bp" data-i="' + i + '"><div class="card-top"><span class="slot">Blueprint</span><span class="key">' + (i + 1) + '</span></div><h3>' + esc(b.name) + '</h3><p>' + esc(b.desc) + '</p><div class="card-foot"><span class="rar">Descend →</span></div></button>').join('');
+    $('bp-cards').querySelectorAll('.card').forEach((el) => el.addEventListener('click', () => { DD.audio.play('ui'); UI.hide(); ctx.onChoose(ctx.options[+el.dataset.i]); }));
+    $('btn-heat').onclick = () => { G.heat = Math.min(D.run.maxHeat, G.heat + 1); DD.audio.play('alarm'); render(); };
+    $('btn-heal').onclick = () => { if (DD.player.sev >= D.run.healCost && DD.player.hp < DD.player.maxHp) { DD.player.sev -= D.run.healCost; DD.player.hp++; DD.audio.play('pick'); render(); } };
+    rewardPick = (i) => { if (ctx.options[i]) { UI.hide(); ctx.onChoose(ctx.options[i]); } };
+    render(); UI.show('blueprint');
+  };
+
+  UI.showDead = function (s) {
+    $('dead-stats').innerHTML = '<div><b>' + s.floor + '</b><span>Floor reached</span></div><div><b>' + s.kills + '</b><span>Colleagues terminated</span></div><div><b>' + s.sev + '</b><span>Severance earned</span></div><div><b>' + s.patents + '</b><span>Patents filed</span></div>';
+    UI.show('dead');
+  };
+
+  // ── HUD (updated every frame, DOM touched only on change) ────────────────
+  function setIfChanged(key, el, val, html) { if (cache[key] !== val) { cache[key] = val; if (html) el.innerHTML = val; else el.textContent = val; } }
+  UI.update = function () {
+    const P = DD.player, G = DD.game, D = DD.DATA;
+    const hudOn = G.state !== 'title';
+    $('hud').classList.toggle('on', hudOn);
+    if (!hudOn) return;
+    const hpKey = P.hp + '/' + P.maxHp;
+    if (cache.hp !== hpKey) {
+      cache.hp = hpKey; let h = '';
+      for (let i = 0; i < P.maxHp; i++) h += '<i class="pip ' + (i < P.hp ? 'full' : '') + '"></i>';
+      $('hp').innerHTML = h;
+    }
+    const maxCh = P.maxCharges();
+    if (cache.mc !== maxCh) { cache.mc = maxCh; let h = ''; for (let i = 0; i < maxCh; i++) h += '<i class="dpip"><b></b></i>'; $('dash').innerHTML = h; cache.dp = null; }
+    const fills = []; for (let i = 0; i < maxCh; i++) fills.push(Math.round(DD.clamp(P.charges - i, 0, 1) * 100));
+    const fk = fills.join(',');
+    if (cache.dp !== fk) { cache.dp = fk; const bs = $('dash').querySelectorAll('b'); fills.forEach((f, i) => { bs[i].style.width = f + '%'; bs[i].parentNode.classList.toggle('ready', f >= 100); }); }
+    const qf = Math.round((1 - P.qcd / D.player.stapler.cd) * 100), ef = Math.round((1 - P.ecd / (D.player.escalate.cd * Math.max(0.2, 1 + P.stats.escCd))) * 100);
+    if (cache.q !== qf) { cache.q = qf; $('sk-q').style.setProperty('--p', qf + '%'); $('sk-q').classList.toggle('ready', qf >= 100); }
+    if (cache.e !== ef) { cache.e = ef; $('sk-e').style.setProperty('--p', ef + '%'); $('sk-e').classList.toggle('ready', ef >= 100); }
+    setIfChanged('sev', $('sev'), P.sev);
+    setIfChanged('heat', $('heat'), G.heat ? 'HEAT ' + G.heat : '');
+    setIfChanged('floor', $('floorName'), G.floorLabel || '');
+    setIfChanged('wave', $('waveInfo'), G.waveLabel || '');
+    const bk = P.boons.map((b) => b.id).join(',');
+    if (cache.boons !== bk) {
+      cache.boons = bk;
+      $('patents').innerHTML = P.boons.map((b) => '<span class="pchip" style="--c:' + D.tagColors[b.tag] + '" title="' + esc(b.name + ': ' + b.desc) + '">' + esc(b.name) + '</span>').join('');
+    }
+    const syn = Object.keys(P.tagCounts).filter((t) => P.tagCounts[t] >= 2).map((t) => t + ' ' + P.tagCounts[t]).join(' · ');
+    setIfChanged('syn', $('synergy'), syn ? 'Synergy: ' + syn : '');
+    $('hint').classList.toggle('on', G.floorN === 1 && G.state === 'run' && G.time < 14);
+  };
+
+  window.addEventListener('keydown', (e) => {
+    const cur = UI.current();
+    if ((cur === 'reward' || cur === 'blueprint') && rewardPick && /^Digit[1-3]$/.test(e.code)) rewardPick(+e.code.slice(5) - 1);
+    if (e.code === 'Enter' && (cur === 'title' || cur === 'dead')) DD.game.newRun();
+  });
+})();

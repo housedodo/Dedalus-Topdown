@@ -1,0 +1,62 @@
+# Daedalus, Inc.: playtest build
+
+A fast isometric action-roguelike set in a corporate Labyrinth. This is the first playable slice: tight combat,
+five enemy roles, Patents (boons), Daedalus's Blueprint choice and Heat. **Arena size is fixed for now.**
+
+## Run it
+
+Open `index.html` in a desktop browser. No build step, no server, no dependencies.
+(`node tools/bundle.js out.html` produces a single self-contained file.)
+
+## Controls
+
+| Input | Action |
+|---|---|
+| WASD | Move (screen-relative) |
+| Mouse | Aim |
+| LMB (hold) | Light chain (3 hits, finisher is wide and hits hard) |
+| RMB (hold, release) | Heavy. Full charge (ring flashes) = +60% damage, bigger arc, poise break |
+| Space | Dash: 2 charges, i-frames, **cancels any attack**. Swing right after for a Dash Strike |
+| Q / E | Stapler volley / Escalate (shove, stagger, deletes enemy bullets) |
+| P / Esc, M | Pause, mute |
+| `` ` `` | Dev panel: god mode, hitboxes, time scale, spawn any enemy, skip floor, give Patents, Heat |
+
+## What to look at while playtesting
+
+- **Dash rhythm:** dash → light swing = Dash Strike. Dash cancels startup and recovery. Is it too generous or too stingy?
+- **Telegraphs:** every enemy attack draws its danger shape on the floor and fills as it winds up.
+- **Poise:** Talos and the VP shrug off light hits. Heavy attacks and Escalate break poise.
+- **Siren:** tethered allies are shielded. Kill the Siren and the shields drop.
+- **VP of Hunting:** its line charge stuns it when it hits a wall. Bait it, then punish.
+- **Heat / Blueprints:** the between-floor desk is where run-level risk and reward lives.
+
+## Architecture
+
+Classic scripts on one `DD` namespace, so it opens from `file://`. Simulation is flat 2D in tile units; isometric is
+only a render projection (`iso.js` + `render.js`).
+
+| File | Job |
+|---|---|
+| `src/data.js` | **All content and tuning**: player, weapon frame data, enemies, floors, waves, Patents, Blueprints |
+| `src/player.js` | Player state machine (free / attack / charge / dash), stat sheet built from Patents |
+| `src/enemies.js` | Enemy instances + one AI state machine per behaviour (`rusher`, `shooter`, `bruiser`, `buffer`, `elite`) |
+| `src/combat.js` | Damage rules: hits, poise, shields, burn/slow, kills, projectiles |
+| `src/hazards.js` | Coffee slow, fire alarm, shredder lane, scald |
+| `src/world.js` | Arena, obstacles, circle-vs-rect collision |
+| `src/main.js` | Run flow, wave Director, fixed 120 Hz sim step, camera |
+| `src/render.js` | All canvas drawing; enemy silhouettes are the `SH.*` functions |
+| `src/fx.js` / `audio.js` | Hitstop, shake, particles / synthesized sfx |
+| `src/ui.js` / `dev.js` | DOM HUD and screens / tuning panel |
+
+## Swap-out points
+
+1. **Theme:** names, blurbs and palettes are in `data.js`; silhouettes in `render.js` (`SH.*`).
+2. **Weapon:** add an entry under `weapons` (frame data), point `weapon:` at it.
+3. **Enemies:** add a def under `enemies` (pick an `ai` and `shape`), then list it in a floor's wave `pool`.
+4. **New behaviour:** add a state machine to `AI` in `enemies.js`.
+5. **Floors:** `floors[]` holds layouts (center-relative obstacles), hazards, rules and waves.
+6. **Shrinking floors:** set `run.shrinkPerFloor` (e.g. `2`) in `data.js`. Layouts are center-relative and are clipped as the arena shrinks.
+7. **Patents:** `boons[]` are `mods` added to the player stat sheet. New effect = new stat key + one read in the game code.
+8. **Risk system:** Heat is `run.heatThreat` plus the rarity and Severance bonuses. Replace it with any difficulty dial.
+9. **Seeded runs:** all randomness goes through `DD.rand`; `DD.seed(n)` makes a run reproducible.
+10. **Projection:** change `iso.js` and `render.js` to move to straight top-down. The sim doesn't care.

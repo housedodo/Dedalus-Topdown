@@ -1,0 +1,49 @@
+/* input.js — keyboard + mouse, with timestamped presses so the player can buffer actions. */
+(function () {
+  'use strict';
+  const DD = (window.DD = window.DD || {});
+
+  const I = (DD.input = {
+    keys: {}, mx: 0, my: 0, l: false, r: false,
+    at: { light: -9, heavy: -9, dash: -9, q: -9, e: -9 },
+    onPause: null,
+  });
+
+  I.buffered = (name, win) => DD.now() - I.at[name] <= win;
+  I.consume = (name) => { I.at[name] = -9; };
+  I.reset = () => { I.keys = {}; I.l = false; I.r = false; for (const k in I.at) I.at[k] = -9; };
+
+  // Screen-space WASD -> world-space direction (W = up on screen).
+  I.axis = () => {
+    const k = I.keys;
+    return { x: (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), y: (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0) };
+  };
+
+  const BLOCK = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab']);
+
+  window.addEventListener('keydown', (e) => {
+    if (BLOCK.has(e.code)) e.preventDefault();
+    if (e.repeat) return;
+    I.keys[e.code] = true;
+    if (e.code === 'Space') I.at.dash = DD.now();
+    else if (e.code === 'KeyQ') I.at.q = DD.now();
+    else if (e.code === 'KeyE') I.at.e = DD.now();
+    if (DD.audio) DD.audio.unlock();
+  });
+  window.addEventListener('keyup', (e) => { I.keys[e.code] = false; });
+  window.addEventListener('blur', () => I.reset());
+
+  window.addEventListener('mousemove', (e) => { I.mx = e.clientX; I.my = e.clientY; });
+  window.addEventListener('contextmenu', (e) => { if (e.target && e.target.id === 'game') e.preventDefault(); });
+  window.addEventListener('mousedown', (e) => {
+    I.mx = e.clientX; I.my = e.clientY;
+    if (!e.target || e.target.id !== 'game') return;
+    if (DD.audio) DD.audio.unlock();
+    if (e.button === 0) { I.l = true; I.at.light = DD.now(); }
+    else if (e.button === 2) { I.r = true; I.at.heavy = DD.now(); }
+  });
+  window.addEventListener('mouseup', (e) => {
+    if (e.button === 0) I.l = false;
+    else if (e.button === 2) I.r = false;
+  });
+})();

@@ -1,0 +1,128 @@
+/* combat.js — damage rules shared by everything: hitting enemies, hurting the player, projectiles, kills. */
+(function () {
+  'use strict';
+  const DD = (window.DD = window.DD || {});
+  const C = (DD.combat = { projs: [] });
+
+  C.clear = () => { C.projs.length = 0; };
+
+  // ── Projectiles (both sides) ─────────────────────────────────────────────
+  C.fireProj = function (o) {
+    C.projs.push(Object.assign({ r: 0.2, life: 1.5, t: 0, pierce: 0, hit: [], dmg: 1, friendly: false, color: '#ff5a5a' }, o, { vx: Math.cos(o.ang) * o.speed, vy: Math.sin(o.ang) * o.speed }));
+  };
+
+  C.update = function (dt) {
+    const P = DD.player, W = DD.world;
+    for (let i = C.projs.length - 1; i >= 0; i--) {
+      const p = C.projs[i];
+      p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      let dead = p.t >= p.life;
+      if (!dead && W.hitsObstacle(p.x, p.y, p.r * 0.6)) { dead = true; DD.fx.spark(p.x, p.y, p.color, 4, 3, 0.25); }
+      if (!dead) {
+        if (p.friendly) {
+          for (const e of DD.enemies.list) {
+            if (e.dead || e.spawnT > 0 || p.hit.indexOf(e) >= 0) continue;
+            if (Math.hypot(e.x - p.x, e.y - p.y) < e.r + p.r) {
+              p.hit.push(e);
+              C.playerHit(e, p.dmg, { kb: 0.3, ang: Math.atan2(p.vy, p.vx), poise: 0.5, hitstop: 0.025, shake: 0.5 });
+              if (p.pierce-- <= 0) { dead = true; break; }
+            }
+          }
+        } else if (Math.hypot(P.x - p.x, P.y - p.y) < P.r + p.r) {
+          if (C.hurtPlayer(p.dmg, p.x - p.vx, p.y - p.vy)) dead = true;
+          else if (P.iframe > 0) { /* dashed through it */ } else dead = true;
+        }
+      }
+      if (dead) { C.projs[i] = C.projs[C.projs.length - 1]; C.projs.pop(); }
+    }
+  };
+
+  // ── Player side ──────────────────────────────────────────────────────────
+  // Applies crit + on-hit statuses (burn, slow) from Patents, then damages.
+  C.playerHit = function (e, dmg, o) {
+    const S = DD.player.stats;
+    o = Object.assign({}, o);
+    if (S.crit > 0 && DD.rand() < S.crit) { dmg *= 2; o.crit = true; }
+    const ok = C.damageEnemy(e, dmg, o);
+    if (ok && !e.dead) {
+      if (S.burnDps > 0) { e.burnT = 2.5 + S.burnTime; e.burnDps = S.burnDps; }
+      if (S.slowOnHit > 0) { e.slowT = 1.5; e.slowAmt = Math.min(0.7, S.slowOnHit); }
+    }
+    return ok;
+  };
+
+  C.damageEnemy = function (e, dmg, o) {
+    o = o || {};
+    if (e.dead || e.spawnT > 0) return false;
+    const G = DD.game, def = e.def;
+    if (e.shield > 0 && !o.dot) { // Siren shield soaks one hit
+      e.shield--; e.flash = 0.08;
+      DD.fx.ring(e.x, e.y, 0.3, 1.2, '#8fe8ff', 0.25, 3);
+      DD.fx.float(e.x, e.y, 'BLOCKED', '#8fe8ff', 13);
+      DD.audio.play('block'); DD.fx.addHitstop(0.03);
+      if (e.shield <= 0) e.shieldSrc = null;
+      return false;
+    }
+    if (e.vuln) dmg *= 1.5;
+    e.hp -= dmg; e.flash = 0.09; e.lastHit = G.time;
+    DD.fx.float(e.x, e.y, (Math.round(dmg * 10) / 10) + (o.crit ? '!' : ''), o.crit ? '#ffd35a' : o.dot ? '#ffb347' : '#ffffff', o.crit ? 22 : 16);
+
+    if (!o.dot) {
+      const ang = o.ang === undefined ? 0 : o.ang;
+      const kb = (o.kb || 0) * (1 - def.kbResist);
+      e.kvx += Math.cos(ang) * kb * 9; e.kvy += Math.sin(ang) * kb * 9;
+      if (def.poise > 0) {
+        e.poise -= o.poise || 1;
+        if (e.poise <= 0 && e.state !== 'stun') {
+          e.poise = def.poise; C.stagger(e, o.stagger || 0.7);
+          DD.fx.float(e.x, e.y, 'POISE BREAK', '#ffd35a', 13); DD.fx.ring(e.x, e.y, 0.3, 1.6, '#ffd35a', 0.3, 3);
+        }
+      } else if (e.state !== 'stun') {
+        C.stagger(e, o.stagger || 0.28);
+      }
+      if (o.hitstop) DD.fx.addHitstop(o.hitstop);
+      if (o.shake) DD.fx.addShake(o.shake);
+      DD.fx.spark(e.x, e.y, o.crit ? '#ffd35a' : '#ffe9c0', o.crit ? 9 : 5, 5, 0.3);
+      DD.audio.play(o.crit ? 'crit' : 'hit');
+    }
+    if (e.hp <= 0) C.killEnemy(e, o);
+    return true;
+  };
+
+  C.stagger = function (e, t) {
+    e.stagger = Math.max(e.stagger, t); e.tele = null;
+    if (e.state !== 'stun') e.state = 'staggered';
+  };
+
+  C.killEnemy = function (e, o) {
+    if (e.dead) return;
+    e.dead = true;
+    const G = DD.game, P = DD.player, S = P.stats;
+    const amt = Math.max(1, Math.round(e.def.sev * (1 + S.sev + G.bp.sev + 0.25 * G.heat)));
+    P.sev += amt; G.runStats.kills++; G.runStats.sev += amt;
+    DD.fx.float(e.x, e.y - 0.3, '+' + amt, '#ffd35a', 13);
+    DD.fx.spark(e.x, e.y, e.def.color, 12, 6, 0.5, 20);
+    DD.fx.puff(e.x, e.y, '#2a2a2a', 4, 2, 0.5, 6);
+    DD.audio.play('kill'); DD.fx.addHitstop(e.def.cost >= 4 ? 0.12 : 0.045); DD.fx.addShake(e.def.cost >= 4 ? 6 : 2);
+    if (e.tethers) for (const t of e.tethers) if (t.shieldSrc === e) { t.shield = 0; t.shieldSrc = null; DD.fx.ring(t.x, t.y, 0.3, 1.2, '#c9a2ff', 0.3, 3); }
+    if (S.killExplode > 0 && !(o && o.explosion)) {
+      DD.fx.ring(e.x, e.y, 0.3, 2.2, '#ffb347', 0.3, 4); DD.fx.puff(e.x, e.y, '#ff9a3d', 8, 5, 0.4, 7);
+      for (const t of DD.enemies.list) if (!t.dead && t !== e && Math.hypot(t.x - e.x, t.y - e.y) < 2.2 + t.r) C.damageEnemy(t, S.killExplode, { explosion: true, kb: 0.8, ang: Math.atan2(t.y - e.y, t.x - e.x), poise: 1 });
+    }
+  };
+
+  // ── Player takes damage ──────────────────────────────────────────────────
+  C.hurtPlayer = function (dmg, fx, fy) {
+    const P = DD.player;
+    if (P.dead || P.invuln > 0 || P.iframe > 0 || DD.dev.god || DD.game.state !== 'run') return false;
+    P.hp -= dmg; P.invuln = DD.DATA.player.invuln; P.flash = 0.2;
+    const a = Math.atan2(P.y - fy, P.x - fx);
+    DD.world.move(P, Math.cos(a) * 0.5, Math.sin(a) * 0.5);
+    DD.fx.addHitstop(0.1); DD.fx.addShake(9); DD.fx.hurtFlash = 1;
+    DD.fx.spark(P.x, P.y, '#ff5a5a', 10, 6, 0.4);
+    DD.fx.float(P.x, P.y, '-' + dmg, '#ff5a5a', 22);
+    DD.audio.play('hurt');
+    if (P.hp <= 0) { P.hp = 0; P.dead = true; DD.game.onPlayerDeath(); }
+    return true;
+  };
+})();
