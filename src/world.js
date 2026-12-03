@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const DD = (window.DD = window.DD || {});
-  const W = (DD.world = { w: 26, h: 26, obstacles: [], staticHazards: [], rules: [], palette: null, def: null });
+  const W = (DD.world = { w: 26, h: 26, edge: 1, obstacles: [], staticHazards: [], rules: [], palette: null, def: null }); // edge = unwalkable baseboard strip (props live there)
 
   W.load = function (def, n, bp) {
     const D = DD.DATA.run, base = def.size || D.baseArena, shrink = D.shrinkPerFloor * (n - 1);
@@ -15,7 +15,7 @@
     for (const o of def.obstacles) {
       if (bp.walls === 'less' && o.opt) continue;
       const r = { kind: o.kind, x: cx + o.cx - o.w / 2, y: cy + o.cy - o.h / 2, w: o.w, h: o.h, z: o.z };
-      if (r.x < 1 || r.y < 1 || r.x + r.w > W.w - 1 || r.y + r.h > W.h - 1) continue; // dropped when the arena shrinks past it
+      if (r.x < 1.2 || r.y < 1.2 || r.x + r.w > W.w - 1.2 || r.y + r.h > W.h - 1.2) continue; // dropped when the arena shrinks past it
       W.obstacles.push(r);
     }
     if (bp.walls === 'more') {
@@ -35,7 +35,7 @@
   // Push a circle entity (needs x, y, r) out of walls and obstacles. Returns true if anything pushed back.
   W.resolve = function (e) {
     let blocked = false;
-    const r = e.r, m = 0.1;
+    const r = e.r, m = W.edge;
     if (e.x < r + m) { e.x = r + m; blocked = true; }
     if (e.y < r + m) { e.y = r + m; blocked = true; }
     if (e.x > W.w - r - m) { e.x = W.w - r - m; blocked = true; }
@@ -58,7 +58,8 @@
 
   // Does a circle at (x,y,r) overlap an obstacle or leave the arena? (projectiles, spawn picking)
   W.hitsObstacle = function (x, y, r) {
-    if (x < r || y < r || x > W.w - r || y > W.h - r) return true;
+    const m = W.edge;
+    if (x < r + m || y < r + m || x > W.w - r - m || y > W.h - r - m) return true;
     for (const o of W.obstacles) {
       const px = DD.clamp(x, o.x, o.x + o.w), py = DD.clamp(y, o.y, o.y + o.h);
       if ((x - px) * (x - px) + (y - py) * (y - py) < r * r) return true;

@@ -51,27 +51,27 @@
     enemies: {
       intern: {
         name: 'Spartoi Intern', role: 'Rushdown', ai: 'rusher', shape: 'intern', color: '#c4364a',
-        hp: 2, r: 0.34, speed: 3.7, cost: 1, sev: 2, poise: 0, kbResist: 0, hgt: 44,
+        hp: 2, r: 0.34, speed: 3.7, cost: 1, sev: 2, poise: 0, kbResist: 0, hgt: 66, gore: '#8a1f2a',
         rusher: { range: 3.4, windup: 0.5, lungeSpeed: 12, lungeTime: 0.22, recover: 0.75, cd: 1.1 },
       },
       harpy: {
         name: 'Paper Harpy', role: 'Ranged', ai: 'shooter', shape: 'harpy', color: '#d9d2bd',
-        hp: 3, r: 0.34, speed: 3.2, cost: 2, sev: 4, poise: 0, kbResist: 0.2, hgt: 64,
+        hp: 3, r: 0.34, speed: 3.2, cost: 2, sev: 4, poise: 0, kbResist: 0.2, hgt: 80, gore: '#f2eee2', paper: true,
         shooter: { minD: 5, maxD: 8, cd: 2.3, windup: 0.65, count: 3, spread: 0.36, speed: 8, dmg: 1, recover: 0.5 },
       },
       talos: {
         name: 'Talos Security', role: 'Bruiser', ai: 'bruiser', shape: 'talos', color: '#b0762e',
-        hp: 16, r: 0.8, speed: 2.1, cost: 4, sev: 9, poise: 4, kbResist: 0.85, hgt: 88,
+        hp: 16, r: 0.8, speed: 2.1, cost: 4, sev: 9, poise: 4, kbResist: 0.85, hgt: 100, gore: '#ffb347', metal: true,
         bruiser: { range: 3.2, windup: 0.95, radius: 2.4, reach: 1.5, dmg: 2, recover: 1.0, cd: 1.4, scaldLife: 3.5 },
       },
       siren: {
         name: 'HR Siren', role: 'Buffer', ai: 'buffer', shape: 'siren', color: '#8d5fd3',
-        hp: 5, r: 0.36, speed: 2.8, cost: 3, sev: 7, poise: 0, kbResist: 0, hgt: 70,
+        hp: 5, r: 0.36, speed: 2.8, cost: 3, sev: 7, poise: 0, kbResist: 0, hgt: 84, gore: '#a98be0',
         buffer: { keepD: 7.5, cd: 5.0, windup: 0.8, targets: 2, shieldHits: 1, haste: 1.45, hasteTime: 4, range: 12 },
       },
       vp: {
         name: 'VP of Hunting', role: 'Elite', ai: 'elite', shape: 'vp', color: '#8a3a2e',
-        hp: 46, r: 0.95, speed: 3.1, cost: 8, sev: 30, poise: 12, kbResist: 0.9, hgt: 104,
+        hp: 46, r: 0.95, speed: 3.1, cost: 8, sev: 30, poise: 12, kbResist: 0.9, hgt: 130, gore: '#7a1c24', title: 'Vice President of Hunting',
         elite: { cd: 1.0, chargeWindup: 1.0, chargeSpeed: 16, stunTime: 1.5, swingWindup: 0.45, swingRange: 3.0, swingArc: deg(130), dmg: 1, chargeDmg: 2 },
       },
     },
@@ -82,7 +82,8 @@
     floors: [
       {
         id: 'lobby', name: 'Lobby', tag: 'Floor 1', blurb: 'Reception is closed. The Spartoi are not.',
-        palette: { floorA: '#1e2f37', floorB: '#223640', seam: 'rgba(0,0,0,0.28)', rug: '#294652', rugLine: '#c9a24a', wall: '#2c404b', wallB: '#22333d', window: '#6f93a0', lip: '#0e171c', obsTop: '#52707c', obsA: '#2d424c', obsB: '#3a5360', trim: '#c9a24a' },
+        palette: { floorA: '#3b4144', floorB: '#40474a', border: '#2c3235', seam: 'rgba(0,0,0,0.3)', rug: '#4d575a', rugLine: '#c2b790', wall: '#66707a', wallB: '#555f68', wallLow: '#434c54', trim: '#c2b790', lip: '#262c30', light: '#dcefe4', obsTop: '#97a0a5', obsA: '#7d868b', obsB: '#69737a' },
+        decor: { wall: ['window', 'poster', 'plain', 'board', 'vent'], strip: { plant: 3, bust: 1, cabinet: 1, bin: 1, cooler: 1, extinguisher: 1 } },
         obstacles: [
           { kind: 'desk', cx: 0, cy: 0, w: 5, h: 1.5, z: 30, opt: true },
           { kind: 'pillar', cx: -7, cy: -7, w: 1.6, h: 1.6, z: 72 }, { kind: 'pillar', cx: 7, cy: -7, w: 1.6, h: 1.6, z: 72 },
@@ -98,7 +99,8 @@
       },
       {
         id: 'openplan', name: 'Open Plan', tag: 'Floor 2', blurb: 'Collaborative workspace. Fire alarm test in progress.',
-        palette: { floorA: '#222a3d', floorB: '#262f45', seam: 'rgba(0,0,0,0.3)', rug: '#2f3a57', rugLine: '#6f93d0', wall: '#2f3850', wallB: '#252d42', window: '#8da6d8', lip: '#0e1220', obsTop: '#5d6c92', obsA: '#303a57', obsB: '#3d4a6c', trim: '#8da6d8' },
+        palette: { floorA: '#363c46', floorB: '#3b424d', border: '#2a2f38', seam: 'rgba(0,0,0,0.3)', rug: '#46505e', rugLine: '#9fb2cc', wall: '#5f6b7c', wallB: '#4f5a69', wallLow: '#3e4756', trim: '#9fb2cc', lip: '#232830', light: '#d8e6f4', obsTop: '#8f9ba8', obsA: '#76828f', obsB: '#636f7c' },
+        decor: { wall: ['window', 'window', 'board', 'poster', 'clock', 'vent'], strip: { cabinet: 3, copier: 2, cooler: 2, boxes: 2, plant: 2, bin: 1, vending: 1 } },
         obstacles: [
           { kind: 'desk', cx: -6.5, cy: -4, w: 3.2, h: 1.3, z: 28 }, { kind: 'desk', cx: -6.5, cy: 4, w: 3.2, h: 1.3, z: 28 },
           { kind: 'desk', cx: 6.5, cy: -4, w: 3.2, h: 1.3, z: 28 },  { kind: 'desk', cx: 6.5, cy: 4, w: 3.2, h: 1.3, z: 28 },
@@ -115,7 +117,8 @@
       },
       {
         id: 'cubicles', name: 'Cubicle Maze', tag: 'Floor 3', blurb: 'Daedalus built this part himself. He is not proud of it.',
-        palette: { floorA: '#27332f', floorB: '#2b3935', seam: 'rgba(0,0,0,0.3)', rug: '#34453f', rugLine: '#b8c46a', wall: '#34423d', wallB: '#28342f', window: '#9fb89a', lip: '#0e1512', obsTop: '#6d8077', obsA: '#34443d', obsB: '#42554c', trim: '#b8c46a' },
+        palette: { floorA: '#3a4039', floorB: '#3f453e', border: '#2c312c', seam: 'rgba(0,0,0,0.3)', rug: '#4b5348', rugLine: '#bcc28a', wall: '#646d62', wallB: '#545c52', wallLow: '#424a40', trim: '#bcc28a', lip: '#252a25', light: '#e3efd6', obsTop: '#939d8e', obsA: '#7a8478', obsB: '#667062' },
+        decor: { wall: ['plain', 'board', 'board', 'vent', 'poster', 'window'], strip: { cabinet: 3, boxes: 3, rack: 2, copier: 1, bin: 1, extinguisher: 1 }, outer: { rack: 3, boxes: 3, cabinet: 2, pallet: 2, barrel: 2, pipe: 1, chairs: 2 } },
         obstacles: [
           { kind: 'wall', cx: -5, cy: -3.5, w: 7, h: 0.8, z: 46 }, { kind: 'wall', cx: 5, cy: 3.5, w: 7, h: 0.8, z: 46 },
           { kind: 'wall', cx: -3.5, cy: 5.5, w: 0.8, h: 6, z: 46 }, { kind: 'wall', cx: 3.5, cy: -5.5, w: 0.8, h: 6, z: 46 },

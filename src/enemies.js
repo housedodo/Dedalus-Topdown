@@ -180,6 +180,7 @@
             e.tele = null; e.state = 'recover'; e.t = 0;
             DD.fx.addShake(9); DD.fx.addHitstop(0.05); DD.audio.play('slam');
             DD.fx.ring(e.cx, e.cy, 0.5, d.radius, '#ff8a3d', 0.35, 5); DD.fx.puff(e.cx, e.cy, '#c7a36a', 12, 5, 0.5, 8);
+            DD.fx.flash(e.cx, e.cy, 70, '#ffd9a0', 6); DD.fx.decal('scorch', e.cx, e.cy, 1.5, '#ff7a2a'); DD.fx.spark(e.cx, e.cy, '#ffb347', 14, 8, 0.5, 8);
             if (hitCircle(e.cx, e.cy, d.radius)) DD.combat.hurtPlayer(d.dmg, e.cx, e.cy);
             DD.hazards.add({ type: 'scald', x: e.cx, y: e.cy, r: 1.5, state: 'active', t: 0, life: d.scaldLife, tick: 0.8, tickT: 0, dmg: 1 });
           }

@@ -16,6 +16,8 @@
     for (let i = C.projs.length - 1; i >= 0; i--) {
       const p = C.projs[i];
       p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      p.tt = (p.tt || 0) + dt;
+      if (p.tt >= 0.016) { p.tt = 0; (p.trail || (p.trail = [])).push(p.x, p.y); if (p.trail.length > 16) p.trail.splice(0, 2); }
       let dead = p.t >= p.life;
       if (!dead && W.hitsObstacle(p.x, p.y, p.r * 0.6)) { dead = true; DD.fx.spark(p.x, p.y, p.color, 4, 3, 0.25); }
       if (!dead) {
@@ -82,7 +84,10 @@
       }
       if (o.hitstop) DD.fx.addHitstop(o.hitstop);
       if (o.shake) DD.fx.addShake(o.shake);
-      DD.fx.spark(e.x, e.y, o.crit ? '#ffd35a' : '#ffe9c0', o.crit ? 9 : 5, 5, 0.3);
+      DD.fx.spark(e.x, e.y, o.crit ? '#ffd35a' : '#ffe9c0', o.crit ? 12 : 7, 7, 0.32);
+      DD.fx.flash(e.x, e.y, (o.crit ? 30 : 20) + (o.kb || 0) * 6, o.crit ? '#ffd35a' : '#ffffff', def.hgt * 0.45);
+      if (def.metal) DD.fx.spark(e.x, e.y, '#ffb347', 6, 6, 0.4, def.hgt * 0.4);
+      else DD.fx.gore(e.x, e.y, ang, def.paper ? 5 : 3, def.gore, false);
       DD.audio.play(o.crit ? 'crit' : 'hit');
     }
     if (e.hp <= 0) C.killEnemy(e, o);
@@ -101,8 +106,11 @@
     const amt = Math.max(1, Math.round(e.def.sev * (1 + S.sev + G.bp.sev + 0.25 * G.heat)));
     P.sev += amt; G.runStats.kills++; G.runStats.sev += amt;
     DD.fx.float(e.x, e.y - 0.3, '+' + amt, '#ffd35a', 13);
-    DD.fx.spark(e.x, e.y, e.def.color, 12, 6, 0.5, 20);
-    DD.fx.puff(e.x, e.y, '#2a2a2a', 4, 2, 0.5, 6);
+    DD.fx.spark(e.x, e.y, e.def.color, 14, 7, 0.55, 22);
+    DD.fx.puff(e.x, e.y, '#2a2d33', 6, 2.5, 0.6, 8);
+    DD.fx.flash(e.x, e.y, 46, '#ffffff', e.def.hgt * 0.45);
+    DD.fx.decal(e.def.metal ? 'scorch' : 'splat', e.x, e.y, 0.6 + e.r * 1.4, e.def.gore);
+    if (!e.def.metal) DD.fx.gore(e.x, e.y, DD.rand() * 6.28, 9, e.def.gore, true);
     DD.audio.play('kill'); DD.fx.addHitstop(e.def.cost >= 4 ? 0.12 : 0.045); DD.fx.addShake(e.def.cost >= 4 ? 6 : 2);
     if (e.tethers) for (const t of e.tethers) if (t.shieldSrc === e) { t.shield = 0; t.shieldSrc = null; DD.fx.ring(t.x, t.y, 0.3, 1.2, '#c9a2ff', 0.3, 3); }
     if (S.killExplode > 0 && !(o && o.explosion)) {
@@ -119,7 +127,9 @@
     const a = Math.atan2(P.y - fy, P.x - fx);
     DD.world.move(P, Math.cos(a) * 0.5, Math.sin(a) * 0.5);
     DD.fx.addHitstop(0.1); DD.fx.addShake(9); DD.fx.hurtFlash = 1;
-    DD.fx.spark(P.x, P.y, '#ff5a5a', 10, 6, 0.4);
+    DD.fx.spark(P.x, P.y, '#ff5a5a', 12, 7, 0.4);
+    DD.fx.flash(P.x, P.y, 44, '#ff6a5a', 30);
+    DD.fx.gore(P.x, P.y, a, 6, '#a3262e', false);
     DD.fx.float(P.x, P.y, '-' + dmg, '#ff5a5a', 22);
     DD.audio.play('hurt');
     if (P.hp <= 0) { P.hp = 0; P.dead = true; DD.game.onPlayerDeath(); }

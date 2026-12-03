@@ -60,3 +60,9 @@ only a render projection (`iso.js` + `render.js`).
 8. **Risk system:** Heat is `run.heatThreat` plus the rarity and Severance bonuses. Replace it with any difficulty dial.
 9. **Seeded runs:** all randomness goes through `DD.rand`; `DD.seed(n)` makes a run reproducible.
 10. **Projection:** change `iso.js` and `render.js` to move to straight top-down. The sim doesn't care.
+
+
+## Art pipeline
+- `src/art.js` — characters: ink outlines, 3-tone cel shading, rim light, flowing cloth (`DD.art.shapes`).
+- `src/decor.js` — baked environment per floor (carpet, walls, props, outer rooms) + obstacle drawing.
+- `src/render.js` — layering, telegraphs, crescent slashes, projectile trails, additive glow, floor decals.
