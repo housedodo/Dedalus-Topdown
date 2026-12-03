@@ -11,7 +11,7 @@
   const EX = 45.25; // world radius -> screen horizontal radius (sqrt(2) * 32)
   const INK = A.INK;
 
-  let cv, ctx, dpr = 1, vw = 1, vh = 1, ground = null, dcv = null, dctx = null, vig = null, lastT = 0;
+  let vigR = null, cv, ctx, dpr = 1, vw = 1, vh = 1, ground = null, dcv = null, dctx = null, vig = null, lastT = 0;
 
   R.init = function (canvas) {
     cv = canvas; ctx = cv.getContext('2d');
@@ -326,8 +326,70 @@
       else if (h.type === 'lane' && h.state === 'sweep') gl(h.axis === 'x' ? h.bx : h.pos, h.axis === 'x' ? h.pos : h.bx, 16, 90, 70, '#ffd35a', 0.5);
     }
     for (const m of DD.director.markers) gl(m.x, m.y, 0, 70, 36, '#ff5a46', 0.2 * (1 - m.t / m.T));
+    for (const o of DD.world.obstacles) {
+      const cxo = o.x + o.w / 2, cyo = o.y + o.h / 2, fl = 0.85 + 0.15 * Math.sin(DD.game.time * 2 + cxo);
+      if (o.kind === 'pillar') { gl(cxo, cyo, 0, 130, 62, '#22e0a8', 0.34 * fl); gl(cxo, cyo, (o.z || 60) * 0.55, 34, 70, '#3dffc0', 0.3 * fl); }
+      else if (o.kind === 'desk') gl(cxo, cyo, 34, 70, 34, '#4fd0ff', 0.28 * fl);
+    }
     for (const f of F.flashes) gl(f.x, f.y, f.z, f.size * 2.4, f.size * 2.4, f.color, 0.55 * (f.life / f.max));
     ctx.globalCompositeOperation = 'source-over';
+  }
+
+
+  // ── shrinking-floor containment edge: hazard trim, energy line, colour shifts amber -> crimson with depth ──
+  function drawBoundary() {
+    const W = DD.world, e = W.edge, n = DD.game.floorN || 1, t = DD.game.time, k = Math.min(1, (n - 1) / 6), bw = 0.55;
+    const col = 'rgb(255,' + Math.round(176 - 110 * k) + ',' + Math.round(50 - 10 * k) + ')';
+    const pulse = 0.55 + 0.3 * Math.sin(t * (2 + 4 * k));
+    const x0 = e, y0 = e, x1 = W.w - e, y1 = W.h - e;
+    const bands = [[x0, y0, x1, y0 + bw], [x0, y1 - bw, x1, y1], [x0, y0, x0 + bw, y1], [x1 - bw, y0, x1, y1]];
+    ctx.save(); ctx.lineJoin = 'round';
+    ctx.fillStyle = 'rgba(6,8,12,0.5)';
+    for (const b of bands) { poly(ctx, [P3(b[0], b[1]), P3(b[2], b[1]), P3(b[2], b[3]), P3(b[0], b[3])]); ctx.fill(); }
+    // hazard chevrons along the band
+    ctx.strokeStyle = col; ctx.globalAlpha = 0.5 + 0.2 * k; ctx.lineWidth = 3.2;
+    const seg = 0.9;
+    for (let a = x0; a < x1 - 0.2; a += seg) for (const yy of [y0, y1 - bw]) { ctx.beginPath(); ctx.moveTo(...P3(a, yy)); ctx.lineTo(...P3(Math.min(x1, a + seg * 0.45), yy + bw)); ctx.stroke(); }
+    for (let a = y0; a < y1 - 0.2; a += seg) for (const xx of [x0, x1 - bw]) { ctx.beginPath(); ctx.moveTo(...P3(xx, a)); ctx.lineTo(...P3(xx + bw, Math.min(y1, a + seg * 0.45))); ctx.stroke(); }
+    // containment line
+    const ring = [P3(x0 + bw, y0 + bw), P3(x1 - bw, y0 + bw), P3(x1 - bw, y1 - bw), P3(x0 + bw, y1 - bw)];
+    ctx.globalAlpha = 1; ctx.strokeStyle = INK; ctx.lineWidth = 5; poly(ctx, ring); ctx.stroke();
+    ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = col;
+    ctx.globalAlpha = 0.28 * pulse; ctx.lineWidth = 14 + 6 * k; poly(ctx, ring); ctx.stroke();
+    ctx.globalAlpha = 0.5 + 0.4 * pulse; ctx.lineWidth = 2.6; poly(ctx, ring); ctx.stroke();
+    ctx.restore();
+  }
+
+  // ── lightmap: dark indigo ambience with holes punched for everything that should be lit ──
+  let lc = null, lg = null, lspr = null;
+  function lightSprite() {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.45, 'rgba(255,255,255,0.55)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 128, 128); return c;
+  }
+  function drawLightmap() {
+    const S = 0.5, w = Math.ceil(vw * S), h = Math.ceil(vh * S), P = DD.player, n = DD.game.floorN || 1;
+    if (!lc) { lc = document.createElement('canvas'); lg = lc.getContext('2d'); lspr = lightSprite(); }
+    if (lc.width !== w || lc.height !== h) { lc.width = w; lc.height = h; }
+    lg.globalCompositeOperation = 'source-over'; lg.globalAlpha = 1; lg.clearRect(0, 0, w, h);
+    lg.fillStyle = 'rgba(4,8,20,' + Math.min(0.78, 0.6 + n * 0.015).toFixed(3) + ')'; lg.fillRect(0, 0, w, h);
+    lg.globalCompositeOperation = 'destination-out';
+    const z = iso.zoom * S;
+    const L = (wx, wy, zp, rad, a) => { // rad in world-ish screen px (pre-zoom)
+      const x = (sx(wx, wy) - iso.camSX) * z + w / 2, y = (sy(wx, wy) - (zp || 0) - iso.camSY) * z + h / 2, r = rad * z;
+      lg.globalAlpha = a; lg.drawImage(lspr, x - r, y - r * 0.8, r * 2, r * 1.6);
+    };
+    if (!P.dead) L(P.x, P.y, 20, 330, 0.95);
+    for (const e of DD.enemies.list) if (!e.dead) L(e.x, e.y, 30, e.def.role === 'Elite' ? 190 : 110, 0.8);
+    for (const p of DD.combat.projs) L(p.x, p.y, 18, 120, 0.9);
+    for (const o of DD.world.obstacles) L(o.x + o.w / 2, o.y + o.h / 2, 30, o.kind === 'pillar' ? 210 : 130, 0.6);
+    for (const h of DD.hazards.list) { if (h.type === 'lane') L(h.axis === 'x' ? h.bx : h.pos, h.axis === 'x' ? h.pos : h.bx, 16, 200, 0.9); else L(h.x, h.y, 0, h.r * EX * 1.6, h.type === 'coffee' ? 0.2 : 0.8); }
+    for (const m of DD.director.markers) L(m.x, m.y, 0, 130, 0.5);
+    for (const f of DD.fx.flashes) L(f.x, f.y, f.z, f.size * 5, 0.8 * (f.life / f.max));
+    // a few static pools so the room has its own pockets of light
+    const W = DD.world, cx = W.w / 2, cy = W.h / 2; L(cx, cy, 0, 420, 0.4);
+    lg.globalAlpha = 1; lg.globalCompositeOperation = 'source-over';
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(lc, 0, 0, w, h, 0, 0, vw, vh);
   }
 
   // ── frame ────────────────────────────────────────────────────────────────
@@ -342,6 +404,7 @@
     ctx.translate(vw / 2, vh / 2); ctx.scale(iso.zoom, iso.zoom); ctx.translate(-iso.camSX, -iso.camSY);
     ctx.drawImage(ground.c, ground.ox, ground.oy);
     ctx.drawImage(dcv, ground.ox, ground.oy);
+    drawBoundary();
     drawHazards(); drawMarkers();
     for (const e of DD.enemies.list) if (e.tele && !e.dead) drawTele(e.tele);
     drawReticle();
@@ -359,9 +422,10 @@
     if (DD.dev.hitboxes) drawHitboxes();
     ctx.restore();
 
-    if (!vig) { vig = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.32, vw / 2, vh / 2, Math.max(vw, vh) * 0.72); vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(2,4,8,0.78)'); }
+    drawLightmap();
+    if (!vig) { vig = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.3, vw / 2, vh / 2, Math.max(vw, vh) * 0.7); vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(1,3,8,0.88)'); vigR = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.34, vw / 2, vh / 2, Math.max(vw, vh) * 0.68); vigR.addColorStop(0, 'rgba(160,10,10,0)'); vigR.addColorStop(1, 'rgba(190,14,14,1)'); }
     ctx.fillStyle = vig; ctx.fillRect(0, 0, vw, vh);
     if (DD.fx.hurtFlash > 0) { ctx.fillStyle = 'rgba(255,40,30,' + (DD.fx.hurtFlash * 0.3).toFixed(3) + ')'; ctx.fillRect(0, 0, vw, vh); }
-    if (!DD.dev.god && DD.game.state === 'run' && P.hp === 1) { ctx.fillStyle = 'rgba(255,40,30,' + (0.07 + 0.05 * Math.sin(DD.game.time * 6)).toFixed(3) + ')'; ctx.fillRect(0, 0, vw, vh); }
+    if (!DD.dev.god && DD.game.state === 'run' && !P.dead && P.hp / P.maxHp <= 0.34) { ctx.globalAlpha = 0.28 + 0.2 * Math.sin(DD.game.time * 5.5); ctx.fillStyle = vigR; ctx.fillRect(0, 0, vw, vh); ctx.globalAlpha = 1; }
   };
 })();

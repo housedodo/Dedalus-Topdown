@@ -66,3 +66,5 @@ only a render projection (`iso.js` + `render.js`).
 - `src/art.js` — characters: ink outlines, 3-tone cel shading, rim light, flowing cloth (`DD.art.shapes`).
 - `src/decor.js` — baked environment per floor (carpet, walls, props, outer rooms) + obstacle drawing.
 - `src/render.js` — layering, telegraphs, crescent slashes, projectile trails, additive glow, floor decals.
+
+- Lighting: `render.js` draws a half-res dark lightmap (holes punched for player, enemies, projectiles, pillars, hazards). Shrink hook is now `shrinkPerFloor: 1.5` in data.js (set 0 to disable).

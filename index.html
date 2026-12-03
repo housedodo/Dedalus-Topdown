@@ -6,7 +6,7 @@
 <title>Daedalus, Inc.</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Oswald:wght@500;600;700&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
 <style>
   /* Layout: one full-viewport stage. Canvas underneath, DOM HUD + screens on top. Single committed dark look (it is a game). */
   :root {
@@ -14,7 +14,7 @@
     --ink: #0b0e11; --panel: #12191e; --panel2: #182229; --line: #2a3a44;
     --text: #ece4cf; --muted: #8c9aa3; --gold: #e5a823; --wax: #ffd37a; --danger: #ff4a3d;
     --common: #8c9aa3; --rare: #7fd0ff; --epic: #c9a2ff;
-    --display: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+    --serif: 'Cinzel', 'Trajan Pro', Georgia, serif; --bronze: #b98a4a; --bronze2: #6e4f26; --display: 'Oswald', 'Arial Narrow', Impact, sans-serif;
     --ui: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
   }
   html, body { height: 100%; margin: 0; background: var(--ink); color: var(--text); font-family: var(--ui); overflow: hidden; }
@@ -26,36 +26,50 @@
   /* HUD */
   #hud { position: absolute; inset: 0; pointer-events: none; display: none; padding: 14px max(16px, env(safe-area-inset-left, 0px)) 14px max(16px, env(safe-area-inset-right, 0px)); }
   #hud.on { display: block; }
-  .hud-tl { position: absolute; top: 14px; left: max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 8px; }
-  .hud-tc { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); text-align: center; }
-  .hud-tr { position: absolute; top: 14px; right: max(16px, env(safe-area-inset-right, 0px)); text-align: right; display: grid; gap: 6px; justify-items: end; max-width: 42vw; }
-  #hp { display: flex; gap: 4px; }
-  .pip { width: 22px; height: 12px; background: #2a1518; border: 1px solid #5a2a2e; transform: skewX(-18deg); display: block; }
-  .pip.full { background: var(--danger); border-color: #ff9a8f; box-shadow: 0 0 8px rgba(255, 74, 61, .45); }
-  #dash { display: flex; gap: 4px; }
-  .dpip { width: 30px; height: 7px; background: #1a2430; border: 1px solid #36506a; display: block; transform: skewX(-18deg); position: relative; overflow: hidden; }
-  .dpip b { position: absolute; inset: 0 auto 0 0; background: #6fb6ff; width: 0; display: block; }
+  .hud-tl { position: absolute; top: 14px; left: max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 3px; }
+  .hud-bl { position: absolute; bottom: 18px; left: max(16px, env(safe-area-inset-left, 0px)); display: flex; align-items: flex-end; gap: 14px; }
+  .hud-br { position: absolute; bottom: 18px; right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 8px; justify-items: end; max-width: 46vw; }
+  .vitals { display: grid; gap: 7px; }
+  #hp { position: relative; width: 250px; height: 26px; background: #1a0b0e; border: 2px solid var(--bronze); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000, 0 2px 12px rgba(0,0,0,.7); }
+  #hp .fill { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#ff5a4c, #b3202a 55%, #8a1520); box-shadow: 0 0 14px rgba(255,74,61,.5); transition: width .18s; }
+  #hp .ghost { position: absolute; inset: 0 auto 0 0; background: #fff3; transition: width .7s .15s; }
+  #hp .num { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--serif); font-weight: 700; font-size: 14px; letter-spacing: .08em; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+  #dash { display: flex; gap: 6px; padding-left: 4px; }
+  .dpip { width: 15px; height: 15px; background: #101820; border: 2px solid #4b6f94; display: block; transform: rotate(45deg); position: relative; overflow: hidden; margin: 2px 4px; }
+  .dpip b { position: absolute; inset: auto 0 0 0; background: #6fb6ff; height: 0; display: block; }
+  .dpip.ready { border-color: var(--wax); box-shadow: 0 0 8px rgba(255,211,122,.55); }
   .dpip.ready b { background: var(--wax); }
   .skills { display: flex; gap: 8px; }
-  .skill { position: relative; width: 54px; height: 54px; background: var(--panel); border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; font-family: var(--display); }
-  .skill::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--p, 100%); background: rgba(229, 168, 35, .16); }
-  .skill.ready { border-color: var(--gold); }
-  .skill b { font-size: 20px; line-height: 1; position: relative; }
-  .skill span { position: absolute; bottom: 3px; font-family: var(--ui); font-size: 8px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-  #floorName { font-family: var(--display); font-size: 17px; letter-spacing: .14em; text-transform: uppercase; color: var(--text); text-shadow: 0 2px 0 #000; }
-  #waveInfo { font-size: 11px; letter-spacing: .12em; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
+  .skill { position: relative; width: 56px; height: 56px; background: radial-gradient(#1c262e, #0b1014); border: 2px solid var(--bronze2); transform: rotate(45deg) scale(.82); display: grid; place-items: center; overflow: hidden; font-family: var(--display); margin: 6px; box-shadow: 0 0 0 1px #000, 0 2px 10px rgba(0,0,0,.7); }
+  .skill > * { transform: rotate(-45deg); }
+  .skill::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--p, 100%); background: rgba(229, 168, 35, .22); }
+  .skill.ready { border-color: var(--wax); box-shadow: 0 0 0 1px #000, 0 0 14px rgba(255,211,122,.5); }
+  .skill b { font-size: 21px; line-height: 1; position: relative; }
+  .skill span { display: none; position: absolute; bottom: 5px; font-family: var(--ui); font-size: 7px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .coins { display: flex; align-items: center; gap: 9px; }
+  .coin { display: block; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff1b8, #e5a823 55%, #8a5d10); border: 2px solid #3a2606; box-shadow: 0 0 10px rgba(229,168,35,.5); }
+  #bossbar { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); width: min(560px, 54vw); text-align: center; opacity: 0; transition: opacity .35s; }
+  #bossbar.on { opacity: 1; }
+  #bossname { font-family: var(--serif); font-weight: 700; font-size: 17px; letter-spacing: .16em; text-transform: uppercase; text-shadow: 0 2px 0 #000, 0 0 14px #000; margin-bottom: 5px; }
+  #bossname small { display: block; font-family: var(--ui); font-size: 10px; color: var(--muted); letter-spacing: .12em; font-weight: 400; }
+  .bossrail { position: relative; height: 15px; background: #170c0f; border: 2px solid var(--bronze); box-shadow: 0 0 0 1px #000, 0 3px 14px rgba(0,0,0,.8); }
+  .bossrail i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#ff5a4c, #a01c26); display: block; transition: width .15s; }
+  .bossrail u { position: absolute; inset: 0 auto 0 0; background: #fff4; display: block; transition: width .6s .2s; }
+  #floorName { font-family: var(--serif); font-weight: 700; font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--text); text-shadow: 0 2px 0 #000; }
+  #waveInfo { font-size: 10px; letter-spacing: .12em; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
   .sev-line { font-family: var(--display); font-size: 22px; letter-spacing: .04em; color: var(--wax); text-shadow: 0 2px 0 #000; }
   .sev-line small { font-family: var(--ui); font-size: 10px; color: var(--muted); letter-spacing: .1em; margin-left: 6px; text-transform: uppercase; }
-  #heat { font-family: var(--display); font-size: 14px; letter-spacing: .16em; color: var(--danger); min-height: 0; }
+  #heat { font-family: var(--display); font-size: 12px; letter-spacing: .16em; color: var(--danger); min-height: 0; }
   #patents { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+  #synergy { text-align: right; }
   .pchip, .chip { font-size: 10px; padding: 2px 6px; border: 1px solid var(--c); color: var(--c); background: rgba(8, 12, 16, .7); letter-spacing: .04em; pointer-events: auto; }
   #synergy { font-size: 10px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
-  #hint { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); font-size: 11px; color: var(--muted); letter-spacing: .06em; background: rgba(8, 12, 16, .75); border: 1px solid var(--line); padding: 8px 14px; opacity: 0; transition: opacity .5s; white-space: nowrap; max-width: 94vw; overflow: hidden; text-overflow: ellipsis; }
+  #hint { position: absolute; left: 50%; bottom: 140px; transform: translateX(-50%); font-size: 11px; color: var(--muted); letter-spacing: .06em; background: rgba(8, 12, 16, .75); border: 1px solid var(--line); padding: 8px 14px; opacity: 0; transition: opacity .5s; white-space: nowrap; max-width: 94vw; overflow: hidden; text-overflow: ellipsis; }
   #hint.on { opacity: 1; }
   #hint b { color: var(--wax); font-weight: 600; }
   #banner { position: absolute; left: 0; right: 0; top: 22%; text-align: center; pointer-events: none; opacity: 0; transform: translateY(-8px); transition: opacity .4s, transform .4s; padding: 0 16px; }
   #banner.on { opacity: 1; transform: none; }
-  #banner-title { font-family: var(--display); font-size: clamp(26px, 5vw, 54px); font-weight: 700; letter-spacing: .12em; text-shadow: 0 3px 0 #000, 0 0 30px rgba(0, 0, 0, .8); }
+  #banner-title { font-family: var(--serif); font-size: clamp(26px, 5vw, 54px); font-weight: 700; letter-spacing: .12em; text-shadow: 0 3px 0 #000, 0 0 30px rgba(0, 0, 0, .8); }
   #banner-sub { font-size: 13px; color: var(--wax); margin-top: 6px; letter-spacing: .04em; text-shadow: 0 2px 0 #000; }
   #fps-note { display: none; }
 
@@ -117,8 +131,7 @@
 
   @media (max-width: 720px) {
     .title-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-    .hud-tc { top: 70px; }
-    .hud-tr { max-width: 55vw; }
+    #hp { width: 180px; }
     .narrow-note { display: block; }
     #hint { display: none; }
   }
@@ -130,20 +143,19 @@
   <canvas id="game"></canvas>
 
   <div id="hud">
-    <div class="hud-tl">
-      <div id="hp"></div>
-      <div id="dash"></div>
+    <div class="hud-tl"><div id="floorName"></div><div id="waveInfo"></div><div id="heat"></div></div>
+    <div id="bossbar"><div id="bossname"></div><div class="bossrail"><u id="bossghost"></u><i id="bossfill"></i></div></div>
+    <div class="hud-bl">
+      <div class="vitals"><div id="hp"><div class="ghost"></div><div class="fill"></div><div class="num"></div></div><div id="dash"></div></div>
       <div class="skills">
         <div class="skill ready" id="sk-q"><b>Q</b><span>Stapler</span></div>
         <div class="skill ready" id="sk-e"><b>E</b><span>Escalate</span></div>
       </div>
     </div>
-    <div class="hud-tc"><div id="floorName"></div><div id="waveInfo"></div></div>
-    <div class="hud-tr">
-      <div class="sev-line"><span id="sev">0</span><small>Severance</small></div>
-      <div id="heat"></div>
+    <div class="hud-br">
       <div id="synergy"></div>
       <div id="patents"></div>
+      <div class="sev-line"><i class="coin"></i><span id="sev">0</span><small>Severance</small></div>
     </div>
     <div id="hint"><b>WASD</b> move · <b>LMB</b> light chain · <b>RMB</b> hold: heavy · <b>SPACE</b> dash (cancels anything) · <b>Q</b> stapler · <b>E</b> escalate · <b>P</b> pause · <b>`</b> dev panel</div>
   </div>

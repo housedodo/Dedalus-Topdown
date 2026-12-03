@@ -13,7 +13,7 @@
     // ───────────────────────── RUN RULES ─────────────────────────
     run: {
       baseArena: { w: 26, h: 26 }, // tiles
-      shrinkPerFloor: 0,           // ← the shrinking-floor hook. 0 = off. Try 2 to shrink 2 tiles per floor.
+      shrinkPerFloor: 1.5,         // ← the shrinking-floor hook. 0 = off. Tiles lost per floor (arena never below minArena).
       minArena: 12,
       threatPerDepth: 0.22,        // +22% threat budget per floor beyond the first
       heatThreat: 0.3,             // +30% threat per Heat level

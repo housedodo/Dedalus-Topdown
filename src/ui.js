@@ -72,15 +72,21 @@
     if (!hudOn) return;
     const hpKey = P.hp + '/' + P.maxHp;
     if (cache.hp !== hpKey) {
-      cache.hp = hpKey; let h = '';
-      for (let i = 0; i < P.maxHp; i++) h += '<i class="pip ' + (i < P.hp ? 'full' : '') + '"></i>';
-      $('hp').innerHTML = h;
+      cache.hp = hpKey; const f = Math.max(0, P.hp / P.maxHp) * 100 + '%', hp = $('hp');
+      hp.querySelector('.fill').style.width = f; hp.querySelector('.ghost').style.width = f; hp.querySelector('.num').textContent = P.hp + ' / ' + P.maxHp;
+    }
+    // boss bar: shown while an Elite is alive
+    let boss = null; for (const e of DD.enemies.list) if (!e.dead && e.def.role === 'Elite' && e.spawnT <= 0) { boss = e; break; }
+    const bk = boss ? Math.round(boss.hp / boss.maxHp * 100) : -1;
+    if (cache.boss !== bk) {
+      cache.boss = bk; $('bossbar').classList.toggle('on', !!boss);
+      if (boss) { $('bossname').innerHTML = esc(boss.def.title || boss.def.name); $('bossfill').style.width = bk + '%'; $('bossghost').style.width = bk + '%'; }
     }
     const maxCh = P.maxCharges();
     if (cache.mc !== maxCh) { cache.mc = maxCh; let h = ''; for (let i = 0; i < maxCh; i++) h += '<i class="dpip"><b></b></i>'; $('dash').innerHTML = h; cache.dp = null; }
     const fills = []; for (let i = 0; i < maxCh; i++) fills.push(Math.round(DD.clamp(P.charges - i, 0, 1) * 100));
     const fk = fills.join(',');
-    if (cache.dp !== fk) { cache.dp = fk; const bs = $('dash').querySelectorAll('b'); fills.forEach((f, i) => { bs[i].style.width = f + '%'; bs[i].parentNode.classList.toggle('ready', f >= 100); }); }
+    if (cache.dp !== fk) { cache.dp = fk; const bs = $('dash').querySelectorAll('b'); fills.forEach((f, i) => { bs[i].style.height = f + '%'; bs[i].parentNode.classList.toggle('ready', f >= 100); }); }
     const qf = Math.round((1 - P.qcd / D.player.stapler.cd) * 100), ef = Math.round((1 - P.ecd / (D.player.escalate.cd * Math.max(0.2, 1 + P.stats.escCd))) * 100);
     if (cache.q !== qf) { cache.q = qf; $('sk-q').style.setProperty('--p', qf + '%'); $('sk-q').classList.toggle('ready', qf >= 100); }
     if (cache.e !== ef) { cache.e = ef; $('sk-e').style.setProperty('--p', ef + '%'); $('sk-e').classList.toggle('ready', ef >= 100); }
@@ -88,9 +94,9 @@
     setIfChanged('heat', $('heat'), G.heat ? 'HEAT ' + G.heat : '');
     setIfChanged('floor', $('floorName'), G.floorLabel || '');
     setIfChanged('wave', $('waveInfo'), G.waveLabel || '');
-    const bk = P.boons.map((b) => b.id).join(',');
-    if (cache.boons !== bk) {
-      cache.boons = bk;
+    const pk = P.boons.map((b) => b.id).join(',');
+    if (cache.boons !== pk) {
+      cache.boons = pk;
       $('patents').innerHTML = P.boons.map((b) => '<span class="pchip" style="--c:' + D.tagColors[b.tag] + '" title="' + esc(b.name + ': ' + b.desc) + '">' + esc(b.name) + '</span>').join('');
     }
     const syn = Object.keys(P.tagCounts).filter((t) => P.tagCounts[t] >= 2).map((t) => t + ' ' + P.tagCounts[t]).join(' · ');
