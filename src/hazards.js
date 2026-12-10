@@ -7,7 +7,8 @@
   H.reset = function () {
     H.list.length = 0;
     const W = DD.world;
-    for (const s of W.staticHazards) H.list.push({ type: s.type, x: W.w / 2 + s.cx, y: W.h / 2 + s.cy, r: s.r, state: 'active', t: 0, life: Infinity, slow: s.slow || (s.type === 'styx' ? 0.55 : 0.5) });
+    for (const s of W.staticHazards) H.list.push({ type: s.type, x: W.w / 2 + s.cx + DD.rr(-0.8, 0.8), y: W.h / 2 + s.cy + DD.rr(-0.8, 0.8), r: s.r * DD.rr(0.88, 1.18), state: 'active', t: 0, life: Infinity, slow: s.slow || (s.type === 'styx' ? 0.55 : 0.5) });
+    const sty = H.list.filter((h) => h.type === 'styx'); if (sty.length) sty[Math.floor(sty.length / 2)].boat = true; // the ferryman works the middle channel
     for (const r of W.rules) r.timer = r.every * 0.7;
   };
   H.add = (h) => { H.list.push(h); return h; };
@@ -62,6 +63,19 @@
         } else {
           if (h.t >= h.life) { H.list.splice(i, 1); continue; }
           damageZone(h, dt);
+        }
+      } else if (h.type === 'cloud') { // lingering effect fields left by broken props: act on enemies (and the player for fire)
+        if (h.t >= h.life) { H.list.splice(i, 1); continue; }
+        h.tickT = (h.tickT || 0) - dt;
+        if (h.tickT <= 0) {
+          h.tickT = 0.5;
+          for (const e of DD.enemies.list) {
+            if (e.dead || e.spawnT > 0 || Math.hypot(e.x - h.x, e.y - h.y) > h.r + e.r) continue;
+            if (h.fx === 'puddle') { e.slowT = 1.2; e.slowAmt = 0.5; }
+            else if (h.fx === 'toner') { e.slowT = 0.8; e.slowAmt = 0.25; DD.combat.damageEnemy(e, 0.5, { dot: true }); }
+            else if (h.fx === 'fire') { e.burnT = 2; e.burnDps = 1.5; DD.combat.damageEnemy(e, 0.5, { dot: true }); }
+          }
+          if (h.fx === 'fire' && Math.hypot(P.x - h.x, P.y - h.y) < h.r) DD.combat.hurtPlayer(1, h.x, h.y);
         }
       } else if (h.type === 'scald') {
         if (h.t >= h.life) { H.list.splice(i, 1); continue; }

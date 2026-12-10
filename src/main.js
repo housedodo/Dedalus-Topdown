@@ -73,7 +73,7 @@
     DD.enemies.clear(); DD.combat.clear(); DD.hazards.reset(); DD.fx.reset(); DD.input.reset();
     P.x = W.w / 2; P.y = W.h / 2 + 5; P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.charges = P.maxCharges(); P.invuln = 1; P.iframe = 0;
     W.resolve(P);
-    DD.render.buildGround();
+    DD.render.buildGround(); DD.live.reset(W);
     dir.start(def);
     G.floorLabel = 'Floor ' + G.floorN + ' · ' + def.name;
     G.state = 'run'; G.clearT = 0; G.deadT = 0; G.timeScale = 1;
@@ -121,7 +121,7 @@
     DD.player.update(dt);
     DD.enemies.update(dt);
     DD.combat.update(dt);
-    DD.hazards.update(dt);
+    DD.hazards.update(dt); DD.live.update(dt);
     dir.update(dt);
     DD.fx.update(dt);
     if (dir.state === 'clear' && G.state === 'run') { G.clearT -= dt; if (G.clearT <= 0) G.toReward(); }

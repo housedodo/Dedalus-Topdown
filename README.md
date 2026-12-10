@@ -79,4 +79,8 @@ Sprite atlases: empty-row gaps in VP charge and Talos slam frames were filled.
 - **Overtime:** standing in a Styx pool sets a 5s debuff that lingers after you leave (-20% swing speed, slower dash recharge, -12% move speed). HUD chip top-left, clock over the player's head.
 - **Destructibles:** glass pods (4 HP) and desks (6 HP) are `brk` obstacles. Light/heavy swings, Stapler, Escalate, sonic rings and the VP's charge all damage them. Shattering a pod cuts nearby enemies. Cracks grow with damage.
 - **Environment depth:** bevelled tiles, marble veining + window sheen, carpet fibre and foot-traffic wear, painted lanes / acoustic ripples / floor stencils, wainscot panels, wall light cones and floor-AO, window light shafts, cast + contact shadows for every obstacle, per-floor lightmap tint and drifting atmosphere (mist, dust, embers), reflections on marble.
-- Still not implemented: ferryman boat.
+
+## v7: chaos, moods, living world
+- **Chaos:** every floor visit is rearranged: obstacles nudged/resized/rotated, pools and hazards jittered, random scatter props, noise-driven tile tone, random grime, cracks, litter clusters, irregular wall features, broken lane paint, dead/flickering lights. Nothing sits on a grid.
+- **Moods:** each floor has three colour grades picked at random per visit (e.g. Styx: Drowned / Sickly Neon / Pale Morgue; Tartarus: Ember / Ashfall / Blood Moon) driving lightmap tint, grade, fog, motes. `DD.render.moodName` exposes the pick. Plus film grain.
+- **Interactive world** (`src/interact.js`): litter is physical (kicked by actors, blown by gusts and blasts); flickering tubes and screens; drips, wall sparks, lava pops, river ripples; ferryman boat on the middle Styx channel. Scatter props (all breakable, marked by a floating diamond): toner copier (ink cloud), server rack (shock burst, chains), water cooler (flood slows enemies, shorts servers), fuel drum (explosion + fire, chains), crates (cover).

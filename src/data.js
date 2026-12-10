@@ -82,6 +82,7 @@
     floors: [
       {
         id: 'styx', name: 'Styx Lobby', tag: 'Floor 1', blurb: 'Reception is closed. The river is not.',
+        scatter: { crate: [2, 4], cooler: [1, 2], toner: [1, 1], server: [0, 1] },
         palette: { floorA: '#4a4944', floorB: '#51504a', border: '#34332f', seam: 'rgba(0,0,0,0.34)', rug: '#5a5547', rugLine: '#c9a45a', wall: '#55575c', wallB: '#47494e', wallLow: '#3a3b40', trim: '#c9a45a', lip: '#26262a', light: '#fff1d6', obsTop: '#9a9a95', obsA: '#7b7c7a', obsB: '#5f6368' },
         decor: { floor: 'marble', stencil: 'QUEUE HERE', wall: ['screen', 'poster', 'plain', 'board', 'window', 'screen'], strip: { kiosk: 3, bench: 2, plant: 2, cooler: 1, cabinet: 1, trophy: 1, bin: 1 }, low: { stanchion: 5, mat: 1, wetsign: 1 }, outer: { kiosk: 2, bench: 2, cabinet: 2, boxes: 2, plant: 1, pallet: 1, chairs: 1 } },
         obstacles: [
@@ -101,6 +102,7 @@
       },
       {
         id: 'bullpen', name: 'Labyrinth Bullpen', tag: 'Floor 2', blurb: 'Daedalus built this part himself. He is not proud of it.',
+        scatter: { toner: [2, 3], crate: [3, 5], cooler: [1, 2], server: [0, 1], barrel: [0, 1] },
         palette: { floorA: '#3a3c40', floorB: '#3f4145', border: '#2b2c30', seam: 'rgba(0,0,0,0.3)', rug: '#4a4c50', rugLine: '#a8864a', wall: '#6a695c', wallB: '#5b5a4e', wallLow: '#46453c', trim: '#a8864a', lip: '#222326', light: '#e8ecd8', obsTop: '#9a9da1', obsA: '#7a7d82', obsB: '#8d9094' },
         decor: { floor: 'carpet', lanes: true, stencil: 'LANE B', cables: true, wall: ['plain', 'board', 'bull', 'board', 'vent', 'poster'], strip: { cabinet: 4, copier: 1, bin: 2, boxes: 1, plant: 1, extinguisher: 1 }, low: { shreds: 3, lowbox: 1, mat: 1 }, outer: { cabinet: 3, chairs: 3, boxes: 2, rack: 1, pallet: 1, bin: 1 } },
         obstacles: [
@@ -121,6 +123,7 @@
       },
       {
         id: 'callcenter', name: 'Siren Call Center', tag: 'Floor 3', blurb: 'Your call is important to us. Please hold. Do not hold.',
+        scatter: { server: [1, 2], cooler: [1, 2], crate: [1, 3], toner: [0, 1] },
         palette: { floorA: '#3a3548', floorB: '#403b4f', border: '#2a2636', seam: 'rgba(0,0,0,0.32)', rug: '#4a4260', rugLine: '#a98be0', wall: '#554a6b', wallB: '#483f5c', wallLow: '#3a3249', trim: '#a98be0', lip: '#221e2c', light: '#e6d8ff', obsTop: '#9d94b0', obsA: '#7d7592', obsB: '#6a6280' },
         decor: { floor: 'carpet', waves: true, stencil: 'PLEASE HOLD', wall: ['foam', 'foam', 'wave', 'door', 'foam', 'window'], strip: { cabinet: 2, sofa: 2, cooler: 1, plant: 2, bin: 1, extinguisher: 1 }, low: { mat: 2, wetsign: 1, cone: 1 }, outer: { cabinet: 2, chairs: 3, sofa: 1, plant: 1, boxes: 1 } },
         obstacles: [
@@ -139,6 +142,7 @@
       },
       {
         id: 'tartarus', name: 'Tartarus Sky-Suite', tag: 'Floor 4', blurb: 'The view is incredible. So is the drop.',
+        scatter: { barrel: [2, 3], server: [1, 2], crate: [1, 2] },
         palette: { floorA: '#24252b', floorB: '#2a2b32', border: '#17181c', seam: 'rgba(0,0,0,0.45)', rug: '#2f2a30', rugLine: '#d6b45a', wall: '#3a3236', wallB: '#2f2a2e', wallLow: '#241f22', trim: '#d6b45a', lip: '#15151a', light: '#ffd9b0', obsTop: '#8a6a4a', obsA: '#7a5a3e', obsB: '#6b4a36' },
         decor: { floor: 'marble', stencil: 'EXECUTIVE ONLY', inlay: true, noRug: true, lava: 6, wall: ['city', 'city', 'redscreen', 'plain', 'city'], strip: { server: 2, trophy: 2, plant: 1, brazier: 2, cabinet: 1 }, low: { mat: 1, wetsign: 1, shreds: 1 }, outer: { server: 2, cabinet: 2, boxes: 1, chairs: 2, brazier: 1 } },
         obstacles: [

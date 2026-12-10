@@ -28,6 +28,7 @@
   };
 
   R.buildGround = function () {
+    pickMood(DD.world.def.id); amFor = null;
     ground = DD.decor.bake(DD.world, DD.world.def, DD.game.floorN || 1);
     dcv = document.createElement('canvas'); dcv.width = ground.c.width; dcv.height = ground.c.height;
     dctx = dcv.getContext('2d'); dctx.translate(-ground.ox, -ground.oy);
@@ -269,9 +270,41 @@
     sonic: { tele: '176,122,255', edge: '#c79bff', act: '150,90,255', core: '235,208,255', rim: '#d9b8ff', spark: '#f0dcff', glow: '#b07aff' },
     vent: { tele: '255,122,42', edge: '#ff8a3d', act: '255,90,30', core: '255,214,122', rim: '#ff9a52', spark: '#ffd27a', glow: '#ff6a2a' },
   };
+  function drawLitter() {
+    const T = DD.game.time;
+    for (const p of DD.live.litter) {
+      const x = sx(p.x, p.y), y = sy(p.x, p.y), lift = p.z * 22;
+      ctx.save(); ctx.translate(x, y - lift);
+      if (lift > 1) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(0, lift, 5, 2.4, 0, 0, TAU); ctx.fill(); }
+      ctx.transform(0.5, 0.25, -0.5, 0.25, 0, 0); ctx.rotate(p.rot); const s = p.s * 64 * 0.62;
+      if (lift > 1) ctx.scale(1, 0.4 + 0.6 * Math.abs(Math.cos(p.rot * 2 + T * 9)));
+      ctx.fillStyle = p.c; ctx.strokeStyle = 'rgba(8,8,10,0.65)'; ctx.lineWidth = 1.2;
+      if (p.crumple) { ctx.beginPath(); ctx.arc(0, 0, s * 0.55, 0, TAU); ctx.fill(); ctx.stroke(); } else { ctx.fillRect(-s, -s * 0.7, s * 2, s * 1.4); ctx.strokeRect(-s, -s * 0.7, s * 2, s * 1.4); ctx.fillStyle = 'rgba(20,20,30,0.28)'; ctx.fillRect(-s * 0.7, -s * 0.3, s * 1.2, 1); ctx.fillRect(-s * 0.7, s * 0.1, s * 0.9, 1); }
+      ctx.restore();
+    }
+  }
+  function drawBoat(h, t) {
+    const a = t * 0.27, px = h.x + Math.cos(a) * h.r * 0.42, py = h.y + Math.sin(a) * h.r * 0.2, dir = Math.sin(a) > 0 ? -1 : 1, bob = Math.sin(t * 2.1) * 1.4;
+    ctx.save(); ctx.translate(sx(px, py), sy(px, py) - 3 + bob); ctx.scale(dir, 1);
+    ctx.strokeStyle = 'rgba(160,205,225,0.4)'; ctx.lineWidth = 1.6; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(-8 - i * 9, 6, 26 + i * 8, 7 + i * 2, 0, 0.2, Math.PI - 0.2); ctx.stroke(); }
+    A.cel(ctx, A.poly([[-36, -8], [-30, 6], [26, 6], [40, -16], [33, -11], [-31, -13]]), '#5a3a22', { lw: 2.4 });
+    ctx.strokeStyle = '#2c1c10'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-30, -2); ctx.lineTo(28, -2); ctx.stroke();
+    A.cel(ctx, A.poly([[-5, -10], [-7, -32], [0, -42], [7, -32], [5, -10]]), '#0d0e12', { lw: 2 }); A.cel(ctx, A.ell(0, -42, 5.4, 6.4), '#15161b', { lw: 2 });
+    A.line(ctx, 5, -28, 17, 8, 2.6, INK); A.line(ctx, 5, -28, 17, 8, 1.4, '#6a5a3a');
+    ctx.globalCompositeOperation = 'lighter'; A.glow(ctx, 38, -14, 22, 18, '#7fe0d0', 0.5 + 0.2 * Math.sin(t * 5)); A.glow(ctx, 0, -42, 10, 8, '#7fe0d0', 0.3);
+    ctx.restore();
+  }
   function drawHazards() {
     const t = DD.game.time;
     for (const h of DD.hazards.list) {
+      if (h.type === 'cloud') {
+        const k = DD.clamp((h.life - h.t) / 1.2, 0, 1) * Math.min(1, h.t / 0.3), col = { toner: '#101215', puddle: '#8fc4d8', fire: '#ff7a22' }[h.fx] || '#888888';
+        ctx.save(); if (h.fx === 'fire') ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 6; i++) { const a = i * 1.05 + t * (h.fx === 'puddle' ? 0.1 : 0.45), rr2 = h.r * (h.fx === 'puddle' ? 0.2 : 0.4); ctx.globalAlpha = k * (h.fx === 'toner' ? 0.5 : h.fx === 'puddle' ? 0.35 : 0.3); ctx.fillStyle = col; groundCircle(ctx, h.x + Math.cos(a) * rr2, h.y + Math.sin(a) * rr2, h.r * (h.fx === 'puddle' ? 0.6 : 0.5)); ctx.fill(); }
+        if (h.fx === 'puddle') { ctx.globalAlpha = k * 0.6; ctx.strokeStyle = 'rgba(190,225,240,0.7)'; ctx.lineWidth = 1.4; groundCircle(ctx, h.x, h.y, h.r * (0.9 + 0.03 * Math.sin(t * 3))); ctx.stroke(); }
+        ctx.restore(); continue;
+      }
+      if (h.type === 'styx' && h.boat) { /* drawn after the water below */ }
       if (h.type === 'styx') {
         const k = h.r;
         ctx.fillStyle = 'rgba(6,12,20,0.94)'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
@@ -286,6 +319,7 @@
         ctx.lineWidth = 1.6; for (let i = 0; i < 3; i++) { const ph = (t * 0.35 + i / 3 + h.x * 0.13) % 1; ctx.strokeStyle = 'rgba(130,180,210,' + (0.32 * (1 - ph)).toFixed(2) + ')'; groundCircle(ctx, h.x, h.y, h.r * (0.2 + 0.75 * ph)); ctx.stroke(); }
         for (let i = 0; i < 4; i++) { const a = i * 1.7 + h.x, rr = h.r * (0.25 + 0.4 * ((i * 0.37) % 1)), q = P3(h.x + Math.cos(a + t * 0.12) * rr, h.y + Math.sin(a + t * 0.12) * rr, 0); ctx.fillStyle = 'rgba(232,228,214,0.55)'; ctx.fillRect(q[0] - 3, q[1] - 1.4, 6, 2.8); }
         ctx.strokeStyle = INK; ctx.lineWidth = 2.6; groundCircle(ctx, h.x, h.y, h.r); ctx.stroke(); ctx.strokeStyle = 'rgba(120,170,200,0.4)'; ctx.lineWidth = 1.4; groundCircle(ctx, h.x, h.y, h.r * 0.97); ctx.stroke();
+        if (h.boat) drawBoat(h, t);
       } else if (h.type === 'coffee') {
         ctx.fillStyle = 'rgba(48,30,20,0.9)'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
         ctx.fillStyle = 'rgba(112,72,44,0.7)'; groundCircle(ctx, h.x - 0.1, h.y - 0.08, h.r * 0.72); ctx.fill();
@@ -449,6 +483,7 @@
       else if (K === 'glasspod') gl(cxo, cyo, 30, 80, 46, '#b898ff', 0.22 * fl);
       else if (K === 'brazier') { const q = 0.85 + 0.15 * Math.sin(tt * 13 + cxo); gl(cxo, cyo, 0, 170, 82, '#ff8a3d', 0.4 * q); gl(cxo, cyo, 36, 56, 56, '#ffb35a', 0.45 * q); }
       else if (K === 'table') gl(cxo, cyo, 30, 150, 62, '#ffb35a', 0.12);
+      else if (o.fx) gl(cxo, cyo, o.z + 16, 34, 34, { toner: '#c9ccd2', shock: '#7fe8ff', puddle: '#8fc4d8', fire: '#ff8a3d' }[o.fx], 0.35 * fl);
     }
     if (DD.world.def.decor && DD.world.def.decor.floor === 'marble') { // polished stone mirrors light sources
       for (const o of DD.world.obstacles) {
@@ -458,6 +493,7 @@
         else if (K === 'pillar') gl(cxo, cyo, -30, 22, 90, DD.world.def.id === 'tartarus' ? '#ffb070' : '#3dffc0', 0.16);
       }
     }
+    for (const l of ground.lamps || []) { const v = lampLevel(l, DD.game.time); if (v > 0.03) A.glow(ctx, l.x, l.y, l.rx, l.ry, l.col, l.a * v); }
     for (const f of F.flashes) gl(f.x, f.y, f.z, f.size * 2.4, f.size * 2.4, f.color, 0.55 * (f.life / f.max));
     ctx.globalCompositeOperation = 'source-over';
   }
@@ -489,19 +525,46 @@
 
   // ── per-floor mood: lightmap tint + drifting atmosphere ───────────────────
   const MOOD = {
-    styx: { amb: '3,14,20', a: 0.6, mote: '#bfeee6', fog: '#2f9a94', fogA: 0.07, n: 26 },
-    bullpen: { amb: '8,10,18', a: 0.6, mote: '#ffe9b8', fog: '#7a7a68', fogA: 0.035, n: 34 },
-    callcenter: { amb: '16,6,30', a: 0.62, mote: '#d9b8ff', fog: '#8a5ad0', fogA: 0.06, n: 30 },
-    tartarus: { amb: '26,4,6', a: 0.62, mote: '#ff9a4a', fog: '#c0381a', fogA: 0.05, n: 40, ember: true },
+    styx: { n: 26, v: [
+      { nm: 'Drowned', amb: '3,14,20', a: 0.6, grade: '#8fd0c8', ga: 0.45, fog: '#2f9a94', fogA: 0.07, mote: '#bfeee6' },
+      { nm: 'Sickly Neon', amb: '8,18,6', a: 0.62, grade: '#c0d870', ga: 0.4, fog: '#7aa82a', fogA: 0.06, mote: '#e0ff9a' },
+      { nm: 'Pale Morgue', amb: '6,10,26', a: 0.62, grade: '#9bb0e0', ga: 0.45, fog: '#5a78b0', fogA: 0.06, mote: '#d0e0ff' }] },
+    bullpen: { n: 34, v: [
+      { nm: 'Fluorescent Grey', amb: '8,10,18', a: 0.6, grade: '#c8ccb8', ga: 0.35, fog: '#7a7a68', fogA: 0.035, mote: '#ffe9b8' },
+      { nm: 'Brownout', amb: '22,12,4', a: 0.64, grade: '#e0a860', ga: 0.5, fog: '#a8742a', fogA: 0.05, mote: '#ffc878' },
+      { nm: 'Night Shift', amb: '4,6,24', a: 0.64, grade: '#7890d0', ga: 0.5, fog: '#3a4a90', fogA: 0.05, mote: '#b8c8ff' }] },
+    callcenter: { n: 30, v: [
+      { nm: 'Violet Hush', amb: '16,6,30', a: 0.62, grade: '#c8a0f0', ga: 0.45, fog: '#8a5ad0', fogA: 0.06, mote: '#d9b8ff' },
+      { nm: 'Hot Line', amb: '30,4,18', a: 0.64, grade: '#f080b0', ga: 0.5, fog: '#c03a80', fogA: 0.06, mote: '#ffb8d8' },
+      { nm: 'Dead Air', amb: '4,16,28', a: 0.64, grade: '#80c8e0', ga: 0.5, fog: '#2a8ab0', fogA: 0.06, mote: '#b8f0ff' }] },
+    tartarus: { n: 40, ember: true, v: [
+      { nm: 'Ember', amb: '26,4,6', a: 0.62, grade: '#f09060', ga: 0.5, fog: '#c0381a', fogA: 0.05, mote: '#ff9a4a' },
+      { nm: 'Ashfall', amb: '16,10,10', a: 0.64, grade: '#b8a098', ga: 0.5, fog: '#6a5a58', fogA: 0.06, mote: '#d8c8c0' },
+      { nm: 'Blood Moon', amb: '32,2,10', a: 0.66, grade: '#e04860', ga: 0.55, fog: '#a01830', fogA: 0.06, mote: '#ff6a7a' }] },
   };
+  let curMood = Object.assign({ n: 30 }, MOOD.bullpen.v[0]);
+  R.moodName = '';
+  function pickMood(id) { const m = MOOD[id] || MOOD.bullpen; curMood = Object.assign({ n: m.n, ember: m.ember }, m.v[Math.floor(DD.rand() * m.v.length)]); R.moodName = curMood.nm; }
+  // flickering fixtures: dying tubes stutter, screens pulse and glitch
+  function lampLevel(l, t) {
+    if (l.kind === 'screen' || l.kind === 'redscreen') return Math.max(0.1, 0.78 + 0.22 * Math.sin(t * 3 + l.ph) * Math.sin(t * 7.3 + l.ph) - (((t * 0.9 + l.ph) % 6) < 0.07 ? 0.55 : 0));
+    const bad = l.kind === 'bad', cyc = (t + l.ph) % (bad ? 5.5 : 23);
+    if (cyc < (bad ? 0.7 : 0.35)) return Math.sin(t * 95 + l.ph) > 0 ? 1 : 0.12;
+    return 1 - (bad ? 0.1 : 0.02) * Math.sin(t * 40 + l.ph);
+  }
+  let grainPat = null;
+  function grain() {
+    if (!grainPat) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), d = g.createImageData(128, 128); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); grainPat = ctx.createPattern(c, 'repeat'); }
+    return grainPat;
+  }
   let AM = [], amFor = null;
   function atmosInit(W) {
-    const m = MOOD[W.def.id] || MOOD.bullpen; AM = [];
+    const m = curMood; AM = [];
     for (let i = 0; i < m.n; i++) AM.push({ x: DD.rr(1, W.w - 1), y: DD.rr(1, W.h - 1), z: DD.rr(5, 110), vx: DD.rr(-0.25, 0.25), vy: DD.rr(-0.25, 0.25), vz: m.ember ? DD.rr(14, 40) : DD.rr(-3, 6), s: DD.rr(1, 2.4), ph: DD.rand() * 6.28, fog: i < 6 });
     amFor = W.def.id + ':' + W.w;
   }
   function drawAtmos() {
-    const W = DD.world, m = MOOD[W.def.id] || MOOD.bullpen, dt = R.dt, t = DD.game.time;
+    const W = DD.world, m = curMood, dt = R.dt, t = DD.game.time;
     if (amFor !== W.def.id + ':' + W.w) atmosInit(W);
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (const p of AM) {
@@ -543,7 +606,7 @@
     if (!lc) { lc = document.createElement('canvas'); lg = lc.getContext('2d'); lspr = lightSprite(); }
     if (lc.width !== w || lc.height !== h) { lc.width = w; lc.height = h; }
     lg.globalCompositeOperation = 'source-over'; lg.globalAlpha = 1; lg.clearRect(0, 0, w, h);
-    const mood = MOOD[DD.world.def.id] || MOOD.bullpen; lg.fillStyle = 'rgba(' + mood.amb + ',' + Math.min(0.8, mood.a + n * 0.012).toFixed(3) + ')'; lg.fillRect(0, 0, w, h);
+    const mood = curMood; lg.fillStyle = 'rgba(' + mood.amb + ',' + Math.min(0.8, mood.a + n * 0.012).toFixed(3) + ')'; lg.fillRect(0, 0, w, h);
     lg.globalCompositeOperation = 'destination-out';
     const z = iso.zoom * S;
     const L = (wx, wy, zp, rad, a) => { // rad in world-ish screen px (pre-zoom)
@@ -553,6 +616,7 @@
     if (!P.dead) L(P.x, P.y, 20, 330, 0.95);
     for (const e of DD.enemies.list) if (!e.dead) L(e.x, e.y, 30, e.def.role === 'Elite' ? 190 : 110, 0.8);
     for (const p of DD.combat.projs) L(p.x, p.y, 18, 120, 0.9);
+    for (const l of ground.lamps || []) { const v = lampLevel(l, DD.game.time); if (v > 0.03) { const x = (l.x - iso.camSX) * z + w / 2, y = (l.y - iso.camSY) * z + h / 2, r = l.rx * 1.9 * z; lg.globalAlpha = 0.6 * v; lg.drawImage(lspr, x - r, y - r * 0.8, r * 2, r * 1.6); } }
     for (const o of DD.world.obstacles) { const R_ = { pillar: 210, brazier: 260, lyre: 200, kiosk: 150, table: 190, bullpillar: 180, glasspod: 150 }[o.kind] || 120; L(o.x + o.w / 2, o.y + o.h / 2, 30, R_, o.kind === 'brazier' ? 0.95 : o.kind === 'turnstile' ? 0.35 : 0.6); }
     for (const h of DD.hazards.list) { if (h.type === 'lane') L(h.axis === 'x' ? h.bx : h.pos, h.axis === 'x' ? h.pos : h.bx, 16, 200, 0.9); else L(h.x, h.y, 0, h.r * EX * 1.6, h.type === 'coffee' ? 0.2 : 0.8); }
     for (const m of DD.director.markers) L(m.x, m.y, 0, 130, 0.5);
@@ -576,7 +640,7 @@
     ctx.drawImage(ground.c, ground.ox, ground.oy);
     ctx.drawImage(dcv, ground.ox, ground.oy);
     drawBoundary();
-    drawObstacleShadows();
+    drawObstacleShadows(); drawLitter();
     drawHazards(); drawMarkers();
     for (const e of DD.enemies.list) if (e.tele && !e.dead) drawTele(e.tele);
     drawReticle();
@@ -597,6 +661,9 @@
     drawLightmap();
     if (!vig) { vig = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.3, vw / 2, vh / 2, Math.max(vw, vh) * 0.7); vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(1,3,8,0.88)'); vigR = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.34, vw / 2, vh / 2, Math.max(vw, vh) * 0.68); vigR.addColorStop(0, 'rgba(160,10,10,0)'); vigR.addColorStop(1, 'rgba(190,14,14,1)'); }
     ctx.fillStyle = vig; ctx.fillRect(0, 0, vw, vh);
+    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = curMood.ga * 0.28; ctx.fillStyle = curMood.grade; ctx.fillRect(0, 0, vw, vh);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.045; ctx.translate(Math.floor(Math.random() * 128), Math.floor(Math.random() * 128)); ctx.fillStyle = grain(); ctx.fillRect(-128, -128, vw + 256, vh + 256);
+    ctx.restore();
     if (DD.fx.hurtFlash > 0) { ctx.fillStyle = 'rgba(255,40,30,' + (DD.fx.hurtFlash * 0.3).toFixed(3) + ')'; ctx.fillRect(0, 0, vw, vh); }
     if (!DD.dev.god && DD.game.state === 'run' && !P.dead && P.hp / P.maxHp <= 0.34) { ctx.globalAlpha = 0.28 + 0.2 * Math.sin(DD.game.time * 5.5); ctx.fillStyle = vigR; ctx.fillRect(0, 0, vw, vh); ctx.globalAlpha = 1; }
   };

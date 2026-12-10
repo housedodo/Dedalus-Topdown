@@ -374,6 +374,7 @@
     floors: [
       {
         id: 'styx', name: 'Styx Lobby', tag: 'Floor 1', blurb: 'Reception is closed. The river is not.',
+        scatter: { crate: [2, 4], cooler: [1, 2], toner: [1, 1], server: [0, 1] },
         palette: { floorA: '#4a4944', floorB: '#51504a', border: '#34332f', seam: 'rgba(0,0,0,0.34)', rug: '#5a5547', rugLine: '#c9a45a', wall: '#55575c', wallB: '#47494e', wallLow: '#3a3b40', trim: '#c9a45a', lip: '#26262a', light: '#fff1d6', obsTop: '#9a9a95', obsA: '#7b7c7a', obsB: '#5f6368' },
         decor: { floor: 'marble', stencil: 'QUEUE HERE', wall: ['screen', 'poster', 'plain', 'board', 'window', 'screen'], strip: { kiosk: 3, bench: 2, plant: 2, cooler: 1, cabinet: 1, trophy: 1, bin: 1 }, low: { stanchion: 5, mat: 1, wetsign: 1 }, outer: { kiosk: 2, bench: 2, cabinet: 2, boxes: 2, plant: 1, pallet: 1, chairs: 1 } },
         obstacles: [
@@ -393,6 +394,7 @@
       },
       {
         id: 'bullpen', name: 'Labyrinth Bullpen', tag: 'Floor 2', blurb: 'Daedalus built this part himself. He is not proud of it.',
+        scatter: { toner: [2, 3], crate: [3, 5], cooler: [1, 2], server: [0, 1], barrel: [0, 1] },
         palette: { floorA: '#3a3c40', floorB: '#3f4145', border: '#2b2c30', seam: 'rgba(0,0,0,0.3)', rug: '#4a4c50', rugLine: '#a8864a', wall: '#6a695c', wallB: '#5b5a4e', wallLow: '#46453c', trim: '#a8864a', lip: '#222326', light: '#e8ecd8', obsTop: '#9a9da1', obsA: '#7a7d82', obsB: '#8d9094' },
         decor: { floor: 'carpet', lanes: true, stencil: 'LANE B', cables: true, wall: ['plain', 'board', 'bull', 'board', 'vent', 'poster'], strip: { cabinet: 4, copier: 1, bin: 2, boxes: 1, plant: 1, extinguisher: 1 }, low: { shreds: 3, lowbox: 1, mat: 1 }, outer: { cabinet: 3, chairs: 3, boxes: 2, rack: 1, pallet: 1, bin: 1 } },
         obstacles: [
@@ -413,6 +415,7 @@
       },
       {
         id: 'callcenter', name: 'Siren Call Center', tag: 'Floor 3', blurb: 'Your call is important to us. Please hold. Do not hold.',
+        scatter: { server: [1, 2], cooler: [1, 2], crate: [1, 3], toner: [0, 1] },
         palette: { floorA: '#3a3548', floorB: '#403b4f', border: '#2a2636', seam: 'rgba(0,0,0,0.32)', rug: '#4a4260', rugLine: '#a98be0', wall: '#554a6b', wallB: '#483f5c', wallLow: '#3a3249', trim: '#a98be0', lip: '#221e2c', light: '#e6d8ff', obsTop: '#9d94b0', obsA: '#7d7592', obsB: '#6a6280' },
         decor: { floor: 'carpet', waves: true, stencil: 'PLEASE HOLD', wall: ['foam', 'foam', 'wave', 'door', 'foam', 'window'], strip: { cabinet: 2, sofa: 2, cooler: 1, plant: 2, bin: 1, extinguisher: 1 }, low: { mat: 2, wetsign: 1, cone: 1 }, outer: { cabinet: 2, chairs: 3, sofa: 1, plant: 1, boxes: 1 } },
         obstacles: [
@@ -431,6 +434,7 @@
       },
       {
         id: 'tartarus', name: 'Tartarus Sky-Suite', tag: 'Floor 4', blurb: 'The view is incredible. So is the drop.',
+        scatter: { barrel: [2, 3], server: [1, 2], crate: [1, 2] },
         palette: { floorA: '#24252b', floorB: '#2a2b32', border: '#17181c', seam: 'rgba(0,0,0,0.45)', rug: '#2f2a30', rugLine: '#d6b45a', wall: '#3a3236', wallB: '#2f2a2e', wallLow: '#241f22', trim: '#d6b45a', lip: '#15151a', light: '#ffd9b0', obsTop: '#8a6a4a', obsA: '#7a5a3e', obsB: '#6b4a36' },
         decor: { floor: 'marble', stencil: 'EXECUTIVE ONLY', inlay: true, noRug: true, lava: 6, wall: ['city', 'city', 'redscreen', 'plain', 'city'], strip: { server: 2, trophy: 2, plant: 1, brazier: 2, cabinet: 1 }, low: { mat: 1, wetsign: 1, shreds: 1 }, outer: { server: 2, cabinet: 2, boxes: 1, chairs: 2, brazier: 1 } },
         obstacles: [
@@ -719,8 +723,15 @@
     const cx = W.w / 2, cy = W.h / 2;
 
     W.obstacles = [];
-    for (const o of def.obstacles) {
-      if (bp.walls === 'less' && o.opt) continue;
+    const spawn = { x: cx, y: cy + 5 };
+    for (const o0 of def.obstacles) {
+      if (bp.walls === 'less' && o0.opt) continue;
+      // chaos: every visit the room is rearranged a little: nudged, slightly resized, long partitions sometimes turned
+      const o = Object.assign({}, o0), big = o.w >= 3 || o.h >= 3;
+      o.cx += DD.rr(-0.7, 0.7); o.cy += DD.rr(-0.7, 0.7);
+      o.w *= DD.rr(0.9, 1.12); o.h *= DD.rr(0.9, 1.12);
+      if ((o.kind === 'wall' || o.kind === 'partition' || o.kind === 'desk') && big && DD.rand() < 0.3) { const t = o.w; o.w = o.h; o.h = t; }
+      if (Math.hypot(o.cx - 0, o.cy - 5) < 2.4) continue; // never rearrange into the spawn point
       const r = { kind: o.kind, x: cx + o.cx - o.w / 2, y: cy + o.cy - o.h / 2, w: o.w, h: o.h, z: o.z, brk: !!o.brk, hp: o.brk ? (o.kind === 'glasspod' ? 4 : 6) : 0, hitT: -9 };
       r.maxHp = r.hp;
       if (r.x < 1.2 || r.y < 1.2 || r.x + r.w > W.w - 1.2 || r.y + r.h > W.h - 1.2) continue; // dropped when the arena shrinks past it
@@ -734,6 +745,26 @@
         let ok = true;
         for (const o of W.obstacles) if (cand.x < o.x + o.w + 1.2 && cand.x + cand.w > o.x - 1.2 && cand.y < o.y + o.h + 1.2 && cand.y + cand.h > o.y - 1.2) ok = false;
         if (ok) { W.obstacles.push(cand); i++; }
+      }
+    }
+    // scatter: random interactive props and cover, different every run
+    const SC = {
+      crate: { w: [1.0, 1.8], h: [1.0, 1.6], z: [24, 46], hp: 4 },
+      toner: { w: [1.25, 1.35], h: [0.85, 0.95], z: [36, 36], hp: 3, fx: 'toner' },
+      server: { w: [0.9, 0.95], h: [0.9, 0.95], z: [70, 70], hp: 4, fx: 'shock' },
+      cooler: { w: [0.7, 0.75], h: [0.7, 0.75], z: [44, 44], hp: 2, fx: 'puddle' },
+      barrel: { w: [0.85, 0.9], h: [0.85, 0.9], z: [32, 32], hp: 2, fx: 'fire' },
+    };
+    for (const kind in (def.scatter || {})) {
+      const [a, b] = def.scatter[kind], n = a + Math.floor(DD.rand() * (b - a + 1)), d = SC[kind];
+      for (let i = 0, tries = 0; i < n && tries < 80; tries++) {
+        const w = DD.rr(d.w[0], d.w[1]), h = DD.rr(d.h[0], d.h[1]), x = DD.rr(2.4, W.w - 2.4 - w), y = DD.rr(2.4, W.h - 2.4 - h);
+        if (Math.hypot(x + w / 2 - spawn.x, y + h / 2 - spawn.y) < 4.5) continue;
+        let ok = true;
+        for (const o of W.obstacles) if (x < o.x + o.w + 1.1 && x + w > o.x - 1.1 && y < o.y + o.h + 1.1 && y + h > o.y - 1.1) ok = false;
+        for (const s2 of (def.hazards || [])) if (Math.hypot(x + w / 2 - (cx + s2.cx), y + h / 2 - (cy + s2.cy)) < s2.r + 0.9) ok = false;
+        if (!ok) continue;
+        W.obstacles.push({ kind, x, y, w, h, z: DD.rr(d.z[0], d.z[1]), brk: true, hp: d.hp, maxHp: d.hp, hitT: -9, fx: d.fx || null, v: DD.rand() }); i++;
       }
     }
     W.staticHazards = def.hazards || [];
@@ -781,6 +812,8 @@
     F.ring(cx, cy, 0.3, glass ? 2.4 : 1.6, glass ? '#cfeaff' : '#d8c9a8', 0.35, 4);
     F.puff(cx, cy, glass ? '#9fc4dc' : '#8a7a6a', 8, 4, 0.5, 8);
     DD.audio.play(glass ? 'crit' : 'slam');
+    if (o.fx && DD.live) DD.live.propBreak(o, cx, cy);
+    if (DD.live) DD.live.blast(cx, cy, 2.6, 5);
     if (glass) { // the shatter bursts outward and cuts anything standing near
       for (const e of DD.enemies.list) {
         if (e.dead || e.spawnT > 0) continue;
@@ -844,7 +877,8 @@
   H.reset = function () {
     H.list.length = 0;
     const W = DD.world;
-    for (const s of W.staticHazards) H.list.push({ type: s.type, x: W.w / 2 + s.cx, y: W.h / 2 + s.cy, r: s.r, state: 'active', t: 0, life: Infinity, slow: s.slow || (s.type === 'styx' ? 0.55 : 0.5) });
+    for (const s of W.staticHazards) H.list.push({ type: s.type, x: W.w / 2 + s.cx + DD.rr(-0.8, 0.8), y: W.h / 2 + s.cy + DD.rr(-0.8, 0.8), r: s.r * DD.rr(0.88, 1.18), state: 'active', t: 0, life: Infinity, slow: s.slow || (s.type === 'styx' ? 0.55 : 0.5) });
+    const sty = H.list.filter((h) => h.type === 'styx'); if (sty.length) sty[Math.floor(sty.length / 2)].boat = true; // the ferryman works the middle channel
     for (const r of W.rules) r.timer = r.every * 0.7;
   };
   H.add = (h) => { H.list.push(h); return h; };
@@ -899,6 +933,19 @@
         } else {
           if (h.t >= h.life) { H.list.splice(i, 1); continue; }
           damageZone(h, dt);
+        }
+      } else if (h.type === 'cloud') { // lingering effect fields left by broken props: act on enemies (and the player for fire)
+        if (h.t >= h.life) { H.list.splice(i, 1); continue; }
+        h.tickT = (h.tickT || 0) - dt;
+        if (h.tickT <= 0) {
+          h.tickT = 0.5;
+          for (const e of DD.enemies.list) {
+            if (e.dead || e.spawnT > 0 || Math.hypot(e.x - h.x, e.y - h.y) > h.r + e.r) continue;
+            if (h.fx === 'puddle') { e.slowT = 1.2; e.slowAmt = 0.5; }
+            else if (h.fx === 'toner') { e.slowT = 0.8; e.slowAmt = 0.25; DD.combat.damageEnemy(e, 0.5, { dot: true }); }
+            else if (h.fx === 'fire') { e.burnT = 2; e.burnDps = 1.5; DD.combat.damageEnemy(e, 0.5, { dot: true }); }
+          }
+          if (h.fx === 'fire' && Math.hypot(P.x - h.x, P.y - h.y) < h.r) DD.combat.hurtPlayer(1, h.x, h.y);
         }
       } else if (h.type === 'scald') {
         if (h.t >= h.life) { H.list.splice(i, 1); continue; }
@@ -1611,6 +1658,109 @@
 
 </script>
 <script>
+/* interact.js — the living room: loose litter that actors kick around, flickering lamps, ambient events (drips, sparks, lava pops, wind),
+ * and what interactive props do when they are smashed (toner cloud, server shock, cooler flood, fuel-drum fire). Sim only; render.js draws it. */
+(function () {
+  'use strict';
+  const DD = (window.DD = window.DD || {});
+  const L = (DD.live = { litter: [], lamps: [], t: 0, wind: null });
+  const rr = (a, b) => DD.rr(a, b);
+  const PAPER = ['#ebe7d8', '#d9d3bd', '#f4f0e4', '#c9d6dc', '#e8d36a', '#e9c9c0'];
+
+  L.reset = function (W) {
+    const id = W.def.id;
+    L.litter.length = 0; L.t = 0; L.wind = null; L.next = { drip: rr(1, 3), spark: rr(2, 5), pop: rr(0.5, 2), gust: rr(6, 12), step: 0 };
+    const n = id === 'bullpen' ? 90 : id === 'tartarus' ? 40 : 60;
+    for (let i = 0; i < n; i++) {
+      // clustered along walls and in corners: chaos, not a scatter plot
+      const wall = DD.rand() < 0.55, x = wall ? (DD.rand() < 0.5 ? rr(1.6, 3.2) : rr(1.6, W.w - 1.6)) : rr(2, W.w - 2), y = wall ? (DD.rand() < 0.5 ? rr(1.6, W.h - 1.6) : rr(1.6, 3.2)) : rr(2, W.h - 2);
+      L.litter.push({ x, y, z: 0, vx: 0, vy: 0, vz: 0, rot: rr(0, 6.28), vr: 0, s: rr(0.07, 0.13), c: PAPER[Math.floor(DD.rand() * PAPER.length)], crumple: DD.rand() < 0.12 });
+    }
+  };
+
+  // push every loose sheet away from a point (explosions, shatters, gusts)
+  L.blast = function (x, y, r, force) {
+    for (const p of L.litter) {
+      const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy);
+      if (d > r || d < 0.01) continue;
+      const k = (1 - d / r) * force;
+      p.vx += (dx / d) * k * 1.4; p.vy += (dy / d) * k * 1.4; p.vz = Math.max(p.vz, k * 0.9); p.vr += rr(-8, 8) * (1 - d / r);
+    }
+  };
+
+  // ── interactive props ──
+  L.propBreak = function (o, cx, cy) {
+    const F = DD.fx, H = DD.hazards, C = DD.combat, P = DD.player, W = DD.world, fx = o.fx;
+    const hitEnemies = (r, dmg, o2) => { for (const e of DD.enemies.list) { if (e.dead || e.spawnT > 0) continue; if (Math.hypot(e.x - cx, e.y - cy) < r + e.r) C.damageEnemy(e, dmg, Object.assign({ kb: 0.8, ang: Math.atan2(e.y - cy, e.x - cx), poise: 2, hitstop: 0.03 }, o2)); } };
+    const chain = (r, dmg) => { for (const q of W.obstacles.slice()) if (q.brk && q !== o && Math.hypot(q.x + q.w / 2 - cx, q.y + q.h / 2 - cy) < r) W.hurtObstacle(q, dmg); };
+    if (fx === 'toner') {
+      F.puff(cx, cy, '#15171a', 16, 4, 0.9, 12); F.puff(cx, cy, '#3a3c40', 10, 3, 0.9, 10); F.float(cx, cy, 'TONER SPILL', '#c9ccd2', 13);
+      H.add({ type: 'cloud', fx: 'toner', x: cx, y: cy, r: 2.0, t: 0, life: 6, tickT: 0 });
+    } else if (fx === 'shock') {
+      F.ring(cx, cy, 0.3, 2.8, '#7fe8ff', 0.35, 5); F.ring(cx, cy, 0.2, 1.6, '#ffffff', 0.25, 3); F.spark(cx, cy, '#7fe8ff', 22, 10, 0.6, 30); F.flash(cx, cy, 60, '#9ff0ff', 30);
+      F.float(cx, cy, 'SHORT CIRCUIT', '#7fe8ff', 14); F.addShake(6);
+      hitEnemies(2.8, 2, { stagger: 1.0 });
+      if (Math.hypot(P.x - cx, P.y - cy) < 1.8) C.hurtPlayer(1, cx, cy);
+      chain(2.6, 4);
+    } else if (fx === 'puddle') {
+      F.puff(cx, cy, '#8fc4d8', 12, 4, 0.6, 9); F.ring(cx, cy, 0.3, 1.8, '#8fc4d8', 0.4, 3); F.float(cx, cy, 'FLOODED', '#8fc4d8', 13);
+      H.add({ type: 'cloud', fx: 'puddle', x: cx, y: cy, r: 1.9, t: 0, life: 10, tickT: 0 });
+      for (const q of W.obstacles.slice()) if (q.fx === 'shock' && Math.hypot(q.x + q.w / 2 - cx, q.y + q.h / 2 - cy) < 4.5) W.hurtObstacle(q, 4); // water finds the servers
+    } else if (fx === 'fire') {
+      F.ring(cx, cy, 0.3, 2.6, '#ffb347', 0.35, 6); F.puff(cx, cy, '#ff7a22', 18, 7, 0.6, 10); F.spark(cx, cy, '#ffd27a', 20, 9, 0.6, 24); F.flash(cx, cy, 70, '#ff9a3d', 24);
+      F.float(cx, cy, 'BOOM', '#ffb347', 18); F.addShake(9); F.addHitstop(0.06);
+      hitEnemies(2.4, 3, { stagger: 0.8 }); for (const e of DD.enemies.list) if (!e.dead && Math.hypot(e.x - cx, e.y - cy) < 2.4 + e.r) { e.burnT = 2.5; e.burnDps = 1.5; }
+      if (Math.hypot(P.x - cx, P.y - cy) < 1.7) C.hurtPlayer(1, cx, cy);
+      H.add({ type: 'cloud', fx: 'fire', x: cx, y: cy, r: 1.6, t: 0, life: 4.5, tickT: 0 });
+      chain(2.8, 4); L.blast(cx, cy, 5, 9); DD.fx.decal('scorch', cx, cy, 1.1, '#ff7a2a');
+    }
+  };
+
+  L.update = function (dt) {
+    const W = DD.world, P = DD.player, F = DD.fx, id = W.def && W.def.id, N = L.next;
+    if (!N) return;
+    L.t += dt;
+    // ── litter reacts to anyone walking through it ──
+    const actors = [P]; for (const e of DD.enemies.list) if (!e.dead) actors.push(e);
+    for (const a of actors) { const sp = Math.hypot(a.x - (a._lx === undefined ? a.x : a._lx), a.y - (a._ly === undefined ? a.y : a._ly)) / Math.max(dt, 1e-3); a._sp = sp; a._lx = a.x; a._ly = a.y; }
+    const wind = L.wind;
+    for (const p of L.litter) {
+      for (const a of actors) {
+        const dx = p.x - a.x, dy = p.y - a.y, d2 = dx * dx + dy * dy;
+        if (d2 > 1.0 || a._sp < 1.2) continue;
+        const d = Math.sqrt(d2) || 0.01, k = (1 - d) * Math.min(a._sp, 10) * 0.9;
+        p.vx += (dx / d) * k * dt * 6; p.vy += (dy / d) * k * dt * 6; p.vz = Math.max(p.vz, k * 0.18); p.vr += (DD.rand() - 0.5) * k * dt * 30;
+      }
+      if (wind) { p.vx += wind.x * dt * 3; p.vy += wind.y * dt * 3; if (p.z <= 0.01 && DD.rand() < dt * 2) p.vz = 1.6; }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      if (p.z > 0 || p.vz > 0) { p.z += p.vz * 60 * dt; p.vz -= 5 * dt; if (p.z <= 0) { p.z = 0; p.vz = 0; } else { p.vx += Math.sin(L.t * 9 + p.rot) * dt * 1.5; } }
+      const fr = Math.pow(p.z > 0 ? 0.4 : 0.02, dt); p.vx *= fr; p.vy *= fr; p.vr *= Math.pow(0.05, dt);
+      if (p.x < 1.3 || p.x > W.w - 1.3) { p.x = DD.clamp(p.x, 1.3, W.w - 1.3); p.vx *= -0.3; }
+      if (p.y < 1.3 || p.y > W.h - 1.3) { p.y = DD.clamp(p.y, 1.3, W.h - 1.3); p.vy *= -0.3; }
+    }
+    if (wind) { wind.t -= dt; if (wind.t <= 0) L.wind = null; }
+
+    // ── wading through the river leaves ripples ──
+    if (!P.dead && DD.hazards.styxAt(P.x, P.y) && P._sp > 1.5) { N.step -= dt; if (N.step <= 0) { N.step = 0.22; F.ring(P.x, P.y, 0.1, 0.9, '#8fc4d8', 0.45, 2); F.puff(P.x, P.y, '#6a9fb0', 2, 1.5, 0.3, 4); } }
+
+    // ── ambient events: the room is never still ──
+    if (DD.game.state !== 'run') return;
+    if ((N.gust -= dt) <= 0) { N.gust = rr(9, 18); const a = rr(0, 6.28); L.wind = { x: Math.cos(a) * rr(2, 4), y: Math.sin(a) * rr(2, 4), t: rr(1.2, 2.4) }; }
+    if (id !== 'tartarus' && (N.drip -= dt) <= 0) { N.drip = rr(1.2, 4); const x = rr(2, W.w - 2), y = rr(2, W.h - 2); F.ring(x, y, 0.05, 0.45, '#9fc4d0', 0.55, 1.6); F.spark(x, y, '#cfe8f0', 2, 1.5, 0.3, 4); }
+    if ((N.spark -= dt) <= 0) { // frayed wiring spitting out of the walls
+      N.spark = rr(2.5, 7); const onA = DD.rand() < 0.5, t = rr(2, (onA ? W.w : W.h) - 2), x = onA ? t : 0.25, y = onA ? 0.25 : t;
+      F.spark(x, y, '#ffd27a', 8, 6, 0.55, rr(40, 90)); F.flash(x, y, 30, '#ffd27a', rr(40, 90));
+    }
+    if (id === 'tartarus' && (N.pop -= dt) <= 0) { // magma bubbling through the cracks
+      N.pop = rr(0.4, 1.6); const e = DD.rand() < 0.5, x = e ? rr(1.4, W.w - 1.4) : (DD.rand() < 0.5 ? 1.5 : W.w - 1.5), y = e ? (DD.rand() < 0.5 ? 1.5 : W.h - 1.5) : rr(1.4, W.h - 1.4);
+      F.puff(x, y, '#ff7a2a', 3, 3, 0.5, 5); F.spark(x, y, '#ffd27a', 5, 6, 0.8, 8);
+    }
+    if (id === 'styx' && (N.pop -= dt) <= 0) { N.pop = rr(1, 3); const h = DD.hazards.list.find((q) => q.type === 'styx' && DD.rand() < 0.4); if (h) { const a = rr(0, 6.28), r = rr(0.2, h.r * 0.8); F.ring(h.x + Math.cos(a) * r, h.y + Math.sin(a) * r, 0.05, 0.7, '#8fc4d8', 0.7, 1.6); } }
+  };
+})();
+
+</script>
+<script>
 /* art.js — the "ink and cel" toolkit plus every character silhouette.
  * Look: thick ink outline, 3-tone cel shading (base / shade crescent / rim light), saturated accents on muted ground.
  * All characters are drawn facing RIGHT in local screen px (origin = feet); render.js mirrors them when needed.
@@ -2048,18 +2198,44 @@
       if (a > 0.005) fillPoly(g, Q(t0, t1, z0, z1), 'rgba(2,4,8,' + a.toFixed(3) + ')', 0);
     }
     if (t0 <= 0.01) for (let s2 = 0; s2 < 6; s2++) fillPoly(g, Q(s2 * 0.3, s2 * 0.3 + 0.3, 0, WALLH), 'rgba(0,0,0,' + (0.24 * (1 - s2 / 6)).toFixed(3) + ')', 0);
-    const names = dc.wall || ['window', 'plain', 'board', 'poster'];
-    for (let k = Math.floor(t0 / 3) * 3; k < t1; k += 3) {
-      if (k + 3 <= t0 + 0.01 || k >= t1) continue;
-      const r = rng32(seed ^ (wall === 'a' ? 0x9e37 : 0x7f4a) ^ (k * 2654435761));
-      const name = k === 0 && wall === 'a' ? 'door' : names[Math.floor(r() * names.length)];
-      const ta = k + 0.35, tb = k + 2.65;
-      if (ta >= t0 - 0.01 && tb <= t1 + 0.01) { FEATURE[name](g, wall, ta, tb, Q, W2, r); if (name === 'window' || name === 'city' || name === 'redscreen' || name === 'screen') SHAFTS.push([wall, ta, tb, name]); }
-      if (k % 6 === 0 && ta >= t0 && tb <= t1) { fillPoly(g, Q(ta + 0.2, tb - 0.2, WALLH + 30, WALLH + 35), '#eaf5ee', 1.6); const c = W2((ta + tb) / 2, WALLH + 32); glows.push([c[0], c[1], 90, 60, '#cfe6dc', 0.35]);
-        g.save(); g.globalCompositeOperation = 'lighter'; const cm = (ta + tb) / 2; // wall-washer cone
-        for (let b = 0; b < 8; b++) { const za = WALLH - 2 - b * (WALLH / 8), zb = za - WALLH / 8, hw = (z) => 0.35 + (1 - z / WALLH) * 1.1; fillPoly(g, [W2(cm - hw(za), za), W2(cm + hw(za), za), W2(cm + hw(zb), zb), W2(cm - hw(zb), zb)], 'rgba(255,244,214,' + (0.012 + 0.05 * (1 - b / 8)).toFixed(3) + ')', 0); }
-        g.restore(); }
+    const names = dc.wall || ['window', 'plain', 'board', 'poster'], rw = rng32(seed ^ (wall === 'a' ? 0x9e37 : 0x7f4a) ^ 0x51ed);
+    // features: irregular widths and gaps, never on a grid
+    for (let t = t0 <= 0.01 ? 0.25 + rw() * 0.4 : Math.ceil(t0) + rw() * 0.6, first = true; t < t1 - 1.3;) {
+      const ta = t, tb = Math.min(t1 - 0.05, t + 1.5 + rw() * 2.5);
+      if (tb - ta < 1.3) break;
+      const name = first && wall === 'a' && t0 <= 0.01 ? 'door' : rw() < 0.3 ? 'plain' : names[Math.floor(rw() * names.length)], rf = rng32((rw() * 1e9) | 0);
+      first = false;
+      if (ta >= t0 - 0.01 && tb <= t1 + 0.01) {
+        FEATURE[name](g, wall, ta, tb, Q, W2, rf);
+        if (name === 'window' || name === 'city' || name === 'redscreen' || name === 'screen') SHAFTS.push([wall, ta, tb, name]);
+        if (name === 'screen' || name === 'redscreen' || name === 'wave') { const c = W2((ta + tb) / 2, 58); glows.push([c[0], c[1], 70, 42, name === 'redscreen' ? '#ff5a3a' : name === 'wave' ? '#c79bff' : '#7fe0f0', 0.22, 'lamp', name === 'redscreen' ? 'redscreen' : 'screen']); }
+      }
+      t = tb + 0.2 + rw() * 1.5;
     }
+    // ceiling fixtures: random spacing; some dead, some flickering
+    for (let t = t0 + 0.8 + rw() * 2.2; t < t1 - 0.8; t += 3.2 + rw() * 4.6) {
+      const dead = rw() < 0.16, bad = !dead && rw() < 0.35, ln = 0.7 + rw() * 0.3;
+      fillPoly(g, Q(t - ln, t + ln, WALLH + 30, WALLH + 35), dead ? '#343a3c' : '#eaf5ee', 1.6);
+      if (dead) continue;
+      const c = W2(t, WALLH + 32); glows.push([c[0], c[1], 90, 60, pal.light, 0.4, 'lamp', bad ? 'bad' : 'tube']);
+      g.save(); g.globalCompositeOperation = 'lighter'; // wall-washer cone
+      for (let b = 0; b < 8; b++) { const za = WALLH - 2 - b * (WALLH / 8), zb = za - WALLH / 8, hw = (z) => 0.35 + (1 - z / WALLH) * 1.1; fillPoly(g, [W2(t - hw(za), za), W2(t + hw(za), za), W2(t + hw(zb), zb), W2(t - hw(zb), zb)], 'rgba(255,244,214,' + (0.01 + 0.04 * (1 - b / 8)).toFixed(3) + ')', 0); }
+      g.restore();
+    }
+    // grime: drip streaks, stains, cracks, torn patches, holes
+    const span = t1 - t0;
+    g.save();
+    for (let n = 0, N = Math.round(span * 0.9); n < N; n++) { const t = t0 + rw() * span, z = WALLH - rw() * 14, ln = 14 + rw() * 60; fillPoly(g, [W2(t - 0.03, z), W2(t + 0.03 + rw() * 0.05, z), W2(t + 0.02, z - ln), W2(t - 0.02, z - ln)], 'rgba(0,0,0,' + (0.07 + rw() * 0.16).toFixed(2) + ')', 0); }
+    for (let n = 0, N = Math.round(span * 0.5); n < N; n++) { const t = t0 + rw() * span, z = 8 + rw() * 60, wd = 0.2 + rw() * 0.7, hh = 6 + rw() * 22; fillPoly(g, Q(t, t + wd, z, z + hh), rw() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(60,40,20,0.1)', 0); }
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (let n = 0, N = Math.round(span * 0.35); n < N; n++) {
+      let t = t0 + rw() * span, z = 10 + rw() * 70; g.beginPath(); g.moveTo(...W2(t, z)); const L = 3 + Math.floor(rw() * 6);
+      for (let k = 0; k < L; k++) { t = DD.clamp(t + (rw() - 0.5) * 0.35, t0, t1); z = DD.clamp(z + (rw() - 0.6) * 22, 2, WALLH - 2); g.lineTo(...W2(t, z)); }
+      g.strokeStyle = 'rgba(8,8,10,0.7)'; g.lineWidth = 1.5; g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.07)'; g.lineWidth = 1; g.translate(1, 0); g.stroke(); g.translate(-1, 0);
+    }
+    for (let n = 0, N = Math.round(span * 0.25); n < N; n++) { const t = t0 + rw() * span, z = 6 + rw() * 22, wd = 0.25 + rw() * 0.5; fillPoly(g, Q(t, t + wd, z, z + 5 + rw() * 10), '#15171a', 1.2); } // missing wainscot
+    for (let n = 0, N = Math.round(span * 0.3); n < N; n++) { const c = W2(t0 + rw() * span, 14 + rw() * 60); g.fillStyle = '#0a0b0d'; g.beginPath(); g.ellipse(c[0], c[1], 1.8, 1.2, 0, 0, TAU); g.fill(); }
+    g.restore();
     g.lineWidth = 3; g.strokeStyle = INK; g.lineJoin = 'round';
     g.beginPath(); g.moveTo(...W2(t0, 0)); g.lineTo(...W2(t0, WALLH + CEIL)); g.moveTo(...W2(t1, 0)); g.lineTo(...W2(t1, WALLH + CEIL)); g.moveTo(...W2(t0, WALLH)); g.lineTo(...W2(t1, WALLH)); g.stroke();
     g.strokeStyle = pal.trim; g.lineWidth = 2; g.globalAlpha = 0.7; g.beginPath(); g.moveTo(...W2(t0, WALLH - 1)); g.lineTo(...W2(t1, WALLH - 1)); g.stroke(); g.globalAlpha = 1;
@@ -2077,7 +2253,7 @@
 
   // ── bake ─────────────────────────────────────────────────────────────────
   D.bake = function (W, def, floorN) {
-    const w = W.w, h = W.h, pal = W.palette, dc = def.decor || {}, seed = hash(def.id) + floorN * 7919, r = rng32(seed);
+    const w = W.w, h = W.h, pal = W.palette, dc = def.decor || {}, seed = hash(def.id) + floorN * 7919 + ((Math.random() * 1e9) | 0), r = rng32(seed);
     const minX = -(h + M) * 32 - 10, maxX = (w + M) * 32 + 10, minY = -(WALLH + CEIL) - 12, maxY = (w + h + 2 * M) * 16 + LIP + 44;
     const cw = Math.ceil(maxX - minX), ch = Math.ceil(maxY - minY), glows = []; SHAFTS = [];
     const c = mk(cw, ch), g = c.getContext('2d'); g.translate(-minX, -minY);
@@ -2109,10 +2285,13 @@
     og.fillStyle = mg; og.fillRect(-4000, -4000, 8000, 8000); og.restore();
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(oc, 0, 0); g.restore();
 
-    // 2) arena carpet
+    for (let q = 0; q < glows.length;) if (glows[q][6] === 'lamp') glows.splice(q, 1); else q++; // outer-room fixtures stay dark
+    // 2) arena carpet: tone drifts with smooth noise, so no two neighbourhoods look alike
+    const gs = 3, gw = Math.ceil(w / gs) + 2, gh = Math.ceil(h / gs) + 2, GN = []; for (let q = 0; q < gw * gh; q++) GN.push(r());
+    const tn = (i, j) => { const u = i / gs, v = j / gs, iu = Math.floor(u), iv = Math.floor(v), fu = u - iu, fv = v - iv; return (GN[iv * gw + iu] * (1 - fu) + GN[iv * gw + iu + 1] * fu) * (1 - fv) + (GN[(iv + 1) * gw + iu] * (1 - fu) + GN[(iv + 1) * gw + iu + 1] * fu) * fv; };
     for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) {
-      const border = i < 1 || j < 1 || i >= w - 1 || j >= h - 1, k = (i + j) & 1, jit = (r() - 0.5) * 0.06;
-      const col = border ? pal.border : A.mix(k ? pal.floorA : pal.floorB, '#ffffff', jit > 0 ? jit : 0);
+      const border = i < 1 || j < 1 || i >= w - 1 || j >= h - 1, nv = DD.clamp(tn(i, j) * 0.7 + r() * 0.3, 0, 1), jit = (r() - 0.5) * 0.06;
+      const col = border ? pal.border : A.mix(A.mix(pal.floorA, pal.floorB, nv), nv > 0.5 ? '#ffffff' : '#000000', Math.abs(nv - 0.5) * 0.34 + (jit > 0 ? jit : 0));
       const tile = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)];
       fillPoly(g, jit < 0 && !border ? tile : tile, jit < 0 && !border ? A.dark(col, -jit) : col, 0);
       for (let s = 0; s < 7; s++) { g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.09)'; const p = P(i + r(), j + r()); g.fillRect(p[0], p[1], 2, 1); }
@@ -2206,10 +2385,17 @@
         }
         g.restore();
       }
-      if (dc.lanes) { // painted safety lanes
-        g.save(); poly(g, arena); g.clip(); g.setLineDash([13, 9]); g.lineWidth = 2.6;
-        for (const off of [-5.2, 5.2]) for (const [a1, b1, a2, b2] of [[1.4, h / 2 + off, w - 1.4, h / 2 + off], [w / 2 + off, 1.4, w / 2 + off, h - 1.4]]) { g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = 5; g.beginPath(); g.moveTo(...P(a1, b1)); g.lineTo(...P(a2, b2)); g.stroke(); g.strokeStyle = 'rgba(232,190,64,0.62)'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(...P(a1, b1)); g.lineTo(...P(a2, b2)); g.stroke(); }
-        g.setLineDash([]); g.restore();
+      if (dc.lanes) { // painted safety lanes: worn, broken, never straight
+        g.save(); poly(g, arena); g.clip();
+        for (const off of [-5.2, 5.2]) for (const horiz of [true, false]) {
+          const wob = off + (r() - 0.5) * 1.4, len = horiz ? w : h;
+          for (let t = 1.2; t < len - 1.2;) {
+            const dl = 0.25 + r() * 0.55, gp = 0.12 + r() * 0.8, lat = (r() - 0.5) * 0.1;
+            if (r() > 0.18) { const a1 = horiz ? [t, h / 2 + wob + lat] : [w / 2 + wob + lat, t], b1 = horiz ? [t + dl, h / 2 + wob + lat] : [w / 2 + wob + lat, t + dl]; g.lineCap = 'butt'; g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 5; g.beginPath(); g.moveTo(...P(...a1)); g.lineTo(...P(...b1)); g.stroke(); g.strokeStyle = 'rgba(232,190,64,' + (0.3 + r() * 0.4).toFixed(2) + ')'; g.lineWidth = 2.4; g.stroke(); }
+            t += dl + gp;
+          }
+        }
+        g.restore();
       }
       if (dc.waves) { // acoustic ripple + glowing floor strips
         g.save(); poly(g, arena); g.clip(); g.translate(cc[0], cc[1]); g.scale(1, 0.5); g.globalCompositeOperation = 'lighter';
@@ -2223,6 +2409,33 @@
         ground(2.4, h - 2.2, (gg) => gg.fillText(dc.stencil, 0, 0)); ground(w - 2.6 - dc.stencil.length * 0.42, 2.9, (gg) => gg.fillText(dc.stencil, 0, 0));
         g.globalAlpha = 1;
       }
+      // ── chaos layer: grime, stains, cracks and litter, placed with no regard for the tile grid ──
+      g.save(); poly(g, arena); g.clip();
+      for (let n = 0; n < 80; n++) { const q = P(r() * w, r() * h); A.glow(g, q[0], q[1], 30 + r() * 140, 15 + r() * 70, '#000000', 0.05 + r() * 0.17); }
+      const stain = { styx: '#1f6a72', bullpen: '#08080a', callcenter: '#5a3a8a', tartarus: '#0a0606' }[def.id] || '#000000';
+      for (let n = 0; n < 16; n++) { const q = P(r() * w, r() * h); A.glow(g, q[0], q[1], 20 + r() * 70, 10 + r() * 35, stain, 0.1 + r() * 0.18); }
+      g.globalCompositeOperation = 'lighter'; for (let n = 0; n < 40; n++) { const q = P(r() * w, r() * h); g.save(); g.translate(q[0], q[1]); g.rotate(0.46 + (r() - 0.5) * 0.3); g.fillStyle = 'rgba(255,255,255,' + (0.015 + r() * 0.03).toFixed(3) + ')'; g.fillRect(-10 - r() * 40, -1, 20 + r() * 80, 2 + r() * 3); g.restore(); } g.globalCompositeOperation = 'source-over';
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      const crack = (u, v, a, L, depth) => {
+        const pts = [[u, v]]; for (let k = 0; k < L; k++) { a += (r() - 0.5) * 1.1; u += Math.cos(a) * (0.35 + r() * 0.8); v += Math.sin(a) * (0.35 + r() * 0.8); pts.push([u, v]); if (depth < 2 && r() < 0.16) crack(u, v, a + (r() < 0.5 ? 1 : -1) * (0.6 + r()), 2 + Math.floor(r() * 4), depth + 1); }
+        for (const [lw, col, dx] of [[1.8, 'rgba(4,4,6,0.7)', 0], [1, 'rgba(255,255,255,0.07)', 1.3]]) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); pts.forEach(([a1, b1], i2) => { const q = P(a1, b1); if (i2) g.lineTo(q[0] + dx, q[1]); else g.moveTo(q[0] + dx, q[1]); }); g.stroke(); }
+      };
+      for (let n = 0; n < 10; n++) crack(r() * w, r() * h, r() * TAU, 5 + Math.floor(r() * 9), 0);
+      const centers = []; for (let n = 0; n < 10; n++) centers.push([1.5 + r() * (w - 3), 1.5 + r() * (h - 3), 0.8 + r() * 1.8]);
+      const gz = () => (r() + r() + r() - 1.5) / 1.5, TONE = ['#ebe7d8', '#d9d3bd', '#f4f0e4', '#c9d6dc', '#e8d36a', '#e9c9c0', '#bfc7b0'];
+      for (let n = 0; n < 300; n++) {
+        let x, y; if (r() < 0.78) { const c = centers[Math.floor(r() * centers.length)]; x = c[0] + gz() * c[2]; y = c[1] + gz() * c[2]; } else { x = r() * w; y = r() * h; }
+        x = DD.clamp(x, 0.7, w - 0.7); y = DD.clamp(y, 0.7, h - 0.7); const kind = r();
+        ground(x, y, (gg) => {
+          gg.rotate(r() * TAU);
+          if (kind < 0.62) { const pw = 5 + r() * 5, ph = 4 + r() * 4; gg.fillStyle = TONE[Math.floor(r() * TONE.length)]; gg.strokeStyle = 'rgba(8,8,10,0.65)'; gg.lineWidth = 1.2; gg.fillRect(-pw, -ph, pw * 2, ph * 2); gg.strokeRect(-pw, -ph, pw * 2, ph * 2); gg.fillStyle = 'rgba(20,20,30,0.28)'; for (let l = 0; l < 3; l++) gg.fillRect(-pw + 1.5, -ph + 1.5 + l * (ph * 0.6), pw * (0.8 + r() * 1.0), 1); }
+          else if (kind < 0.74) { gg.fillStyle = '#cfcab8'; gg.strokeStyle = 'rgba(8,8,10,0.7)'; gg.lineWidth = 1.2; gg.beginPath(); gg.arc(0, 0, 2.6 + r() * 2, 0, TAU); gg.fill(); gg.stroke(); }
+          else if (kind < 0.86) { for (let l = 0; l < 6; l++) { gg.fillStyle = r() < 0.5 ? '#e8e4d6' : '#c9c4b0'; gg.fillRect((r() - 0.5) * 16, (r() - 0.5) * 12, 1.4, 7 + r() * 6); } }
+          else if (kind < 0.94) { gg.fillStyle = r() < 0.5 ? 'rgba(190,225,245,0.75)' : 'rgba(150,150,160,0.8)'; gg.beginPath(); gg.moveTo(0, -3); gg.lineTo(4, 2); gg.lineTo(-3, 3); gg.closePath(); gg.fill(); }
+          else { gg.fillStyle = '#e9e5d6'; gg.strokeStyle = 'rgba(8,8,10,0.75)'; gg.lineWidth = 1.3; gg.beginPath(); gg.ellipse(0, 0, 4, 3.2, 0, 0, TAU); gg.fill(); gg.stroke(); gg.fillStyle = '#4a2f1c'; gg.beginPath(); gg.ellipse(0, -0.5, 2.6, 2, 0, 0, TAU); gg.fill(); }
+        });
+      }
+      g.restore();
       // ambient occlusion where the floor meets the back walls
       for (let k = 0; k < 9; k++) { const a = (0.34 * Math.pow(1 - k / 9, 2)).toFixed(3), d0 = k * 0.28, d1 = d0 + 0.3; g.fillStyle = 'rgba(0,0,0,' + a + ')'; poly(g, [P(0, d0), P(w, d0), P(w, d1), P(0, d1)]); g.fill(); poly(g, [P(d0, 0), P(d1, 0), P(d1, h), P(d0, h)]); g.fill(); }
     }
@@ -2270,8 +2483,10 @@
     for (const it of list) drawProp(g, it.name, it.x, it.y, it.front, rng32(it.seedv), glows);
 
     // 6) baked light glows (ceiling tubes, vending machines)
-    g.save(); g.globalCompositeOperation = 'lighter'; for (const gl of glows) A.glow(g, gl[0], gl[1], gl[2], gl[3], gl[4], gl[5]); g.restore();
-    return { c, ox: minX, oy: minY };
+    const lamps = []; g.save(); g.globalCompositeOperation = 'lighter';
+    for (const gl of glows) { if (gl[6] === 'lamp') lamps.push({ x: gl[0], y: gl[1], rx: gl[2], ry: gl[3], col: gl[4], a: gl[5], kind: gl[7], ph: r() * 100 }); else A.glow(g, gl[0], gl[1], gl[2], gl[3], gl[4], gl[5]); }
+    g.restore();
+    return { c, ox: minX, oy: minY, lamps };
   };
 
   // ── dynamic obstacles (depth-sorted with actors) ─────────────────────────
@@ -2355,6 +2570,21 @@
       box(g, x, y, w, h, 24, '#6a5230', { lw: 2.2 }); const c = P(x + w / 2, y + h / 2, 24); g.save(); g.translate(c[0], c[1]);
       A.cel(g, (gg) => { gg.moveTo(-15, -4); gg.lineTo(-10, 11); gg.lineTo(10, 11); gg.lineTo(15, -4); gg.ellipse(0, -4, 15, 6, 0, 0, Math.PI, true); }, '#a8793a', { lw: 2.4 });
       const f = 1 + 0.12 * Math.sin(t * 13), f2 = 1 + 0.18 * Math.sin(t * 9 + 1); A.flat(g, A.poly([[-9, -6], [-4, -26 * f], [0, -14], [4, -32 * f2], [10, -6]]), '#ff7a22', 1.8); A.flat(g, A.poly([[-4, -6], [0, -20 * f2], [5, -6]]), '#ffd878', 0); g.restore();
+    } else if (o.kind === 'toner' || o.kind === 'server' || o.kind === 'cooler' || o.kind === 'barrel' || o.kind === 'crate') {
+      const rc = rng32(Math.floor(x * 131 + y * 71));
+      if (o.kind === 'crate') {
+        const tone = ['#b59a72', '#a58a64', '#c4a97c', '#8f7b5a'][Math.floor((o.v || 0) * 4) % 4];
+        box(g, x, y, w, h, z, tone, { lw: 2.2 }); fillPoly(g, quadY(y + h, x + w * 0.42, x + w * 0.58, 0, z), '#d8c9a8', 0);
+        box(g, x + w * 0.12, y + h * 0.1, w * 0.5, h * 0.6, z + 14, A.lite(tone, 0.08), { z0: z, lw: 1.8 });
+        fillPoly(g, quadY(y + h, x + w * 0.1, x + w * 0.4, z * 0.3, z * 0.3 + 10), '#f2eee2', 1);
+      } else { const nm = { toner: 'copier', server: 'server', cooler: 'cooler', barrel: 'barrel' }[o.kind]; PROPS[nm].draw(g, x, y, w, h, 'y', rc); }
+      if (o.fx) { // readable "this is volatile" beacon floating above the prop
+        const col = { toner: '#c9ccd2', shock: '#7fe8ff', puddle: '#8fc4d8', fire: '#ff8a3d' }[o.fx], c = P(x + w / 2, y + h / 2, z + 16 + Math.sin(tNow * 3 + x) * 2.5);
+        g.save(); g.translate(c[0], c[1]); g.fillStyle = INK; g.beginPath(); g.moveTo(0, -8); g.lineTo(7, 0); g.lineTo(0, 8); g.lineTo(-7, 0); g.closePath(); g.fill();
+        g.fillStyle = col; g.beginPath(); g.moveTo(0, -5.5); g.lineTo(4.5, 0); g.lineTo(0, 5.5); g.lineTo(-4.5, 0); g.closePath(); g.fill();
+        g.globalCompositeOperation = 'lighter'; A.glow(g, 0, 0, 16, 16, col, 0.35); g.restore();
+      }
+      if (o.hp < o.maxHp && o.kind === 'crate') { g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(...P(x + w * 0.2, y + h, z - 4)); g.lineTo(...P(x + w * 0.45, y + h, z * 0.45)); g.lineTo(...P(x + w * 0.35, y + h, 6)); g.stroke(); }
     } else { // partition
       const col = pal.obsB;
       box(g, x, y, w, h, z, col, { lw: 2.4 });
@@ -2420,6 +2650,7 @@
   };
 
   R.buildGround = function () {
+    pickMood(DD.world.def.id); amFor = null;
     ground = DD.decor.bake(DD.world, DD.world.def, DD.game.floorN || 1);
     dcv = document.createElement('canvas'); dcv.width = ground.c.width; dcv.height = ground.c.height;
     dctx = dcv.getContext('2d'); dctx.translate(-ground.ox, -ground.oy);
@@ -2661,9 +2892,41 @@
     sonic: { tele: '176,122,255', edge: '#c79bff', act: '150,90,255', core: '235,208,255', rim: '#d9b8ff', spark: '#f0dcff', glow: '#b07aff' },
     vent: { tele: '255,122,42', edge: '#ff8a3d', act: '255,90,30', core: '255,214,122', rim: '#ff9a52', spark: '#ffd27a', glow: '#ff6a2a' },
   };
+  function drawLitter() {
+    const T = DD.game.time;
+    for (const p of DD.live.litter) {
+      const x = sx(p.x, p.y), y = sy(p.x, p.y), lift = p.z * 22;
+      ctx.save(); ctx.translate(x, y - lift);
+      if (lift > 1) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(0, lift, 5, 2.4, 0, 0, TAU); ctx.fill(); }
+      ctx.transform(0.5, 0.25, -0.5, 0.25, 0, 0); ctx.rotate(p.rot); const s = p.s * 64 * 0.62;
+      if (lift > 1) ctx.scale(1, 0.4 + 0.6 * Math.abs(Math.cos(p.rot * 2 + T * 9)));
+      ctx.fillStyle = p.c; ctx.strokeStyle = 'rgba(8,8,10,0.65)'; ctx.lineWidth = 1.2;
+      if (p.crumple) { ctx.beginPath(); ctx.arc(0, 0, s * 0.55, 0, TAU); ctx.fill(); ctx.stroke(); } else { ctx.fillRect(-s, -s * 0.7, s * 2, s * 1.4); ctx.strokeRect(-s, -s * 0.7, s * 2, s * 1.4); ctx.fillStyle = 'rgba(20,20,30,0.28)'; ctx.fillRect(-s * 0.7, -s * 0.3, s * 1.2, 1); ctx.fillRect(-s * 0.7, s * 0.1, s * 0.9, 1); }
+      ctx.restore();
+    }
+  }
+  function drawBoat(h, t) {
+    const a = t * 0.27, px = h.x + Math.cos(a) * h.r * 0.42, py = h.y + Math.sin(a) * h.r * 0.2, dir = Math.sin(a) > 0 ? -1 : 1, bob = Math.sin(t * 2.1) * 1.4;
+    ctx.save(); ctx.translate(sx(px, py), sy(px, py) - 3 + bob); ctx.scale(dir, 1);
+    ctx.strokeStyle = 'rgba(160,205,225,0.4)'; ctx.lineWidth = 1.6; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(-8 - i * 9, 6, 26 + i * 8, 7 + i * 2, 0, 0.2, Math.PI - 0.2); ctx.stroke(); }
+    A.cel(ctx, A.poly([[-36, -8], [-30, 6], [26, 6], [40, -16], [33, -11], [-31, -13]]), '#5a3a22', { lw: 2.4 });
+    ctx.strokeStyle = '#2c1c10'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-30, -2); ctx.lineTo(28, -2); ctx.stroke();
+    A.cel(ctx, A.poly([[-5, -10], [-7, -32], [0, -42], [7, -32], [5, -10]]), '#0d0e12', { lw: 2 }); A.cel(ctx, A.ell(0, -42, 5.4, 6.4), '#15161b', { lw: 2 });
+    A.line(ctx, 5, -28, 17, 8, 2.6, INK); A.line(ctx, 5, -28, 17, 8, 1.4, '#6a5a3a');
+    ctx.globalCompositeOperation = 'lighter'; A.glow(ctx, 38, -14, 22, 18, '#7fe0d0', 0.5 + 0.2 * Math.sin(t * 5)); A.glow(ctx, 0, -42, 10, 8, '#7fe0d0', 0.3);
+    ctx.restore();
+  }
   function drawHazards() {
     const t = DD.game.time;
     for (const h of DD.hazards.list) {
+      if (h.type === 'cloud') {
+        const k = DD.clamp((h.life - h.t) / 1.2, 0, 1) * Math.min(1, h.t / 0.3), col = { toner: '#101215', puddle: '#8fc4d8', fire: '#ff7a22' }[h.fx] || '#888888';
+        ctx.save(); if (h.fx === 'fire') ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 6; i++) { const a = i * 1.05 + t * (h.fx === 'puddle' ? 0.1 : 0.45), rr2 = h.r * (h.fx === 'puddle' ? 0.2 : 0.4); ctx.globalAlpha = k * (h.fx === 'toner' ? 0.5 : h.fx === 'puddle' ? 0.35 : 0.3); ctx.fillStyle = col; groundCircle(ctx, h.x + Math.cos(a) * rr2, h.y + Math.sin(a) * rr2, h.r * (h.fx === 'puddle' ? 0.6 : 0.5)); ctx.fill(); }
+        if (h.fx === 'puddle') { ctx.globalAlpha = k * 0.6; ctx.strokeStyle = 'rgba(190,225,240,0.7)'; ctx.lineWidth = 1.4; groundCircle(ctx, h.x, h.y, h.r * (0.9 + 0.03 * Math.sin(t * 3))); ctx.stroke(); }
+        ctx.restore(); continue;
+      }
+      if (h.type === 'styx' && h.boat) { /* drawn after the water below */ }
       if (h.type === 'styx') {
         const k = h.r;
         ctx.fillStyle = 'rgba(6,12,20,0.94)'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
@@ -2678,6 +2941,7 @@
         ctx.lineWidth = 1.6; for (let i = 0; i < 3; i++) { const ph = (t * 0.35 + i / 3 + h.x * 0.13) % 1; ctx.strokeStyle = 'rgba(130,180,210,' + (0.32 * (1 - ph)).toFixed(2) + ')'; groundCircle(ctx, h.x, h.y, h.r * (0.2 + 0.75 * ph)); ctx.stroke(); }
         for (let i = 0; i < 4; i++) { const a = i * 1.7 + h.x, rr = h.r * (0.25 + 0.4 * ((i * 0.37) % 1)), q = P3(h.x + Math.cos(a + t * 0.12) * rr, h.y + Math.sin(a + t * 0.12) * rr, 0); ctx.fillStyle = 'rgba(232,228,214,0.55)'; ctx.fillRect(q[0] - 3, q[1] - 1.4, 6, 2.8); }
         ctx.strokeStyle = INK; ctx.lineWidth = 2.6; groundCircle(ctx, h.x, h.y, h.r); ctx.stroke(); ctx.strokeStyle = 'rgba(120,170,200,0.4)'; ctx.lineWidth = 1.4; groundCircle(ctx, h.x, h.y, h.r * 0.97); ctx.stroke();
+        if (h.boat) drawBoat(h, t);
       } else if (h.type === 'coffee') {
         ctx.fillStyle = 'rgba(48,30,20,0.9)'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
         ctx.fillStyle = 'rgba(112,72,44,0.7)'; groundCircle(ctx, h.x - 0.1, h.y - 0.08, h.r * 0.72); ctx.fill();
@@ -2841,6 +3105,7 @@
       else if (K === 'glasspod') gl(cxo, cyo, 30, 80, 46, '#b898ff', 0.22 * fl);
       else if (K === 'brazier') { const q = 0.85 + 0.15 * Math.sin(tt * 13 + cxo); gl(cxo, cyo, 0, 170, 82, '#ff8a3d', 0.4 * q); gl(cxo, cyo, 36, 56, 56, '#ffb35a', 0.45 * q); }
       else if (K === 'table') gl(cxo, cyo, 30, 150, 62, '#ffb35a', 0.12);
+      else if (o.fx) gl(cxo, cyo, o.z + 16, 34, 34, { toner: '#c9ccd2', shock: '#7fe8ff', puddle: '#8fc4d8', fire: '#ff8a3d' }[o.fx], 0.35 * fl);
     }
     if (DD.world.def.decor && DD.world.def.decor.floor === 'marble') { // polished stone mirrors light sources
       for (const o of DD.world.obstacles) {
@@ -2850,6 +3115,7 @@
         else if (K === 'pillar') gl(cxo, cyo, -30, 22, 90, DD.world.def.id === 'tartarus' ? '#ffb070' : '#3dffc0', 0.16);
       }
     }
+    for (const l of ground.lamps || []) { const v = lampLevel(l, DD.game.time); if (v > 0.03) A.glow(ctx, l.x, l.y, l.rx, l.ry, l.col, l.a * v); }
     for (const f of F.flashes) gl(f.x, f.y, f.z, f.size * 2.4, f.size * 2.4, f.color, 0.55 * (f.life / f.max));
     ctx.globalCompositeOperation = 'source-over';
   }
@@ -2881,19 +3147,46 @@
 
   // ── per-floor mood: lightmap tint + drifting atmosphere ───────────────────
   const MOOD = {
-    styx: { amb: '3,14,20', a: 0.6, mote: '#bfeee6', fog: '#2f9a94', fogA: 0.07, n: 26 },
-    bullpen: { amb: '8,10,18', a: 0.6, mote: '#ffe9b8', fog: '#7a7a68', fogA: 0.035, n: 34 },
-    callcenter: { amb: '16,6,30', a: 0.62, mote: '#d9b8ff', fog: '#8a5ad0', fogA: 0.06, n: 30 },
-    tartarus: { amb: '26,4,6', a: 0.62, mote: '#ff9a4a', fog: '#c0381a', fogA: 0.05, n: 40, ember: true },
+    styx: { n: 26, v: [
+      { nm: 'Drowned', amb: '3,14,20', a: 0.6, grade: '#8fd0c8', ga: 0.45, fog: '#2f9a94', fogA: 0.07, mote: '#bfeee6' },
+      { nm: 'Sickly Neon', amb: '8,18,6', a: 0.62, grade: '#c0d870', ga: 0.4, fog: '#7aa82a', fogA: 0.06, mote: '#e0ff9a' },
+      { nm: 'Pale Morgue', amb: '6,10,26', a: 0.62, grade: '#9bb0e0', ga: 0.45, fog: '#5a78b0', fogA: 0.06, mote: '#d0e0ff' }] },
+    bullpen: { n: 34, v: [
+      { nm: 'Fluorescent Grey', amb: '8,10,18', a: 0.6, grade: '#c8ccb8', ga: 0.35, fog: '#7a7a68', fogA: 0.035, mote: '#ffe9b8' },
+      { nm: 'Brownout', amb: '22,12,4', a: 0.64, grade: '#e0a860', ga: 0.5, fog: '#a8742a', fogA: 0.05, mote: '#ffc878' },
+      { nm: 'Night Shift', amb: '4,6,24', a: 0.64, grade: '#7890d0', ga: 0.5, fog: '#3a4a90', fogA: 0.05, mote: '#b8c8ff' }] },
+    callcenter: { n: 30, v: [
+      { nm: 'Violet Hush', amb: '16,6,30', a: 0.62, grade: '#c8a0f0', ga: 0.45, fog: '#8a5ad0', fogA: 0.06, mote: '#d9b8ff' },
+      { nm: 'Hot Line', amb: '30,4,18', a: 0.64, grade: '#f080b0', ga: 0.5, fog: '#c03a80', fogA: 0.06, mote: '#ffb8d8' },
+      { nm: 'Dead Air', amb: '4,16,28', a: 0.64, grade: '#80c8e0', ga: 0.5, fog: '#2a8ab0', fogA: 0.06, mote: '#b8f0ff' }] },
+    tartarus: { n: 40, ember: true, v: [
+      { nm: 'Ember', amb: '26,4,6', a: 0.62, grade: '#f09060', ga: 0.5, fog: '#c0381a', fogA: 0.05, mote: '#ff9a4a' },
+      { nm: 'Ashfall', amb: '16,10,10', a: 0.64, grade: '#b8a098', ga: 0.5, fog: '#6a5a58', fogA: 0.06, mote: '#d8c8c0' },
+      { nm: 'Blood Moon', amb: '32,2,10', a: 0.66, grade: '#e04860', ga: 0.55, fog: '#a01830', fogA: 0.06, mote: '#ff6a7a' }] },
   };
+  let curMood = Object.assign({ n: 30 }, MOOD.bullpen.v[0]);
+  R.moodName = '';
+  function pickMood(id) { const m = MOOD[id] || MOOD.bullpen; curMood = Object.assign({ n: m.n, ember: m.ember }, m.v[Math.floor(DD.rand() * m.v.length)]); R.moodName = curMood.nm; }
+  // flickering fixtures: dying tubes stutter, screens pulse and glitch
+  function lampLevel(l, t) {
+    if (l.kind === 'screen' || l.kind === 'redscreen') return Math.max(0.1, 0.78 + 0.22 * Math.sin(t * 3 + l.ph) * Math.sin(t * 7.3 + l.ph) - (((t * 0.9 + l.ph) % 6) < 0.07 ? 0.55 : 0));
+    const bad = l.kind === 'bad', cyc = (t + l.ph) % (bad ? 5.5 : 23);
+    if (cyc < (bad ? 0.7 : 0.35)) return Math.sin(t * 95 + l.ph) > 0 ? 1 : 0.12;
+    return 1 - (bad ? 0.1 : 0.02) * Math.sin(t * 40 + l.ph);
+  }
+  let grainPat = null;
+  function grain() {
+    if (!grainPat) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), d = g.createImageData(128, 128); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); grainPat = ctx.createPattern(c, 'repeat'); }
+    return grainPat;
+  }
   let AM = [], amFor = null;
   function atmosInit(W) {
-    const m = MOOD[W.def.id] || MOOD.bullpen; AM = [];
+    const m = curMood; AM = [];
     for (let i = 0; i < m.n; i++) AM.push({ x: DD.rr(1, W.w - 1), y: DD.rr(1, W.h - 1), z: DD.rr(5, 110), vx: DD.rr(-0.25, 0.25), vy: DD.rr(-0.25, 0.25), vz: m.ember ? DD.rr(14, 40) : DD.rr(-3, 6), s: DD.rr(1, 2.4), ph: DD.rand() * 6.28, fog: i < 6 });
     amFor = W.def.id + ':' + W.w;
   }
   function drawAtmos() {
-    const W = DD.world, m = MOOD[W.def.id] || MOOD.bullpen, dt = R.dt, t = DD.game.time;
+    const W = DD.world, m = curMood, dt = R.dt, t = DD.game.time;
     if (amFor !== W.def.id + ':' + W.w) atmosInit(W);
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (const p of AM) {
@@ -2935,7 +3228,7 @@
     if (!lc) { lc = document.createElement('canvas'); lg = lc.getContext('2d'); lspr = lightSprite(); }
     if (lc.width !== w || lc.height !== h) { lc.width = w; lc.height = h; }
     lg.globalCompositeOperation = 'source-over'; lg.globalAlpha = 1; lg.clearRect(0, 0, w, h);
-    const mood = MOOD[DD.world.def.id] || MOOD.bullpen; lg.fillStyle = 'rgba(' + mood.amb + ',' + Math.min(0.8, mood.a + n * 0.012).toFixed(3) + ')'; lg.fillRect(0, 0, w, h);
+    const mood = curMood; lg.fillStyle = 'rgba(' + mood.amb + ',' + Math.min(0.8, mood.a + n * 0.012).toFixed(3) + ')'; lg.fillRect(0, 0, w, h);
     lg.globalCompositeOperation = 'destination-out';
     const z = iso.zoom * S;
     const L = (wx, wy, zp, rad, a) => { // rad in world-ish screen px (pre-zoom)
@@ -2945,6 +3238,7 @@
     if (!P.dead) L(P.x, P.y, 20, 330, 0.95);
     for (const e of DD.enemies.list) if (!e.dead) L(e.x, e.y, 30, e.def.role === 'Elite' ? 190 : 110, 0.8);
     for (const p of DD.combat.projs) L(p.x, p.y, 18, 120, 0.9);
+    for (const l of ground.lamps || []) { const v = lampLevel(l, DD.game.time); if (v > 0.03) { const x = (l.x - iso.camSX) * z + w / 2, y = (l.y - iso.camSY) * z + h / 2, r = l.rx * 1.9 * z; lg.globalAlpha = 0.6 * v; lg.drawImage(lspr, x - r, y - r * 0.8, r * 2, r * 1.6); } }
     for (const o of DD.world.obstacles) { const R_ = { pillar: 210, brazier: 260, lyre: 200, kiosk: 150, table: 190, bullpillar: 180, glasspod: 150 }[o.kind] || 120; L(o.x + o.w / 2, o.y + o.h / 2, 30, R_, o.kind === 'brazier' ? 0.95 : o.kind === 'turnstile' ? 0.35 : 0.6); }
     for (const h of DD.hazards.list) { if (h.type === 'lane') L(h.axis === 'x' ? h.bx : h.pos, h.axis === 'x' ? h.pos : h.bx, 16, 200, 0.9); else L(h.x, h.y, 0, h.r * EX * 1.6, h.type === 'coffee' ? 0.2 : 0.8); }
     for (const m of DD.director.markers) L(m.x, m.y, 0, 130, 0.5);
@@ -2968,7 +3262,7 @@
     ctx.drawImage(ground.c, ground.ox, ground.oy);
     ctx.drawImage(dcv, ground.ox, ground.oy);
     drawBoundary();
-    drawObstacleShadows();
+    drawObstacleShadows(); drawLitter();
     drawHazards(); drawMarkers();
     for (const e of DD.enemies.list) if (e.tele && !e.dead) drawTele(e.tele);
     drawReticle();
@@ -2989,6 +3283,9 @@
     drawLightmap();
     if (!vig) { vig = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.3, vw / 2, vh / 2, Math.max(vw, vh) * 0.7); vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(1,3,8,0.88)'); vigR = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.34, vw / 2, vh / 2, Math.max(vw, vh) * 0.68); vigR.addColorStop(0, 'rgba(160,10,10,0)'); vigR.addColorStop(1, 'rgba(190,14,14,1)'); }
     ctx.fillStyle = vig; ctx.fillRect(0, 0, vw, vh);
+    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = curMood.ga * 0.28; ctx.fillStyle = curMood.grade; ctx.fillRect(0, 0, vw, vh);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.045; ctx.translate(Math.floor(Math.random() * 128), Math.floor(Math.random() * 128)); ctx.fillStyle = grain(); ctx.fillRect(-128, -128, vw + 256, vh + 256);
+    ctx.restore();
     if (DD.fx.hurtFlash > 0) { ctx.fillStyle = 'rgba(255,40,30,' + (DD.fx.hurtFlash * 0.3).toFixed(3) + ')'; ctx.fillRect(0, 0, vw, vh); }
     if (!DD.dev.god && DD.game.state === 'run' && !P.dead && P.hp / P.maxHp <= 0.34) { ctx.globalAlpha = 0.28 + 0.2 * Math.sin(DD.game.time * 5.5); ctx.fillStyle = vigR; ctx.fillRect(0, 0, vw, vh); ctx.globalAlpha = 1; }
   };
@@ -3187,7 +3484,7 @@
     DD.enemies.clear(); DD.combat.clear(); DD.hazards.reset(); DD.fx.reset(); DD.input.reset();
     P.x = W.w / 2; P.y = W.h / 2 + 5; P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.charges = P.maxCharges(); P.invuln = 1; P.iframe = 0;
     W.resolve(P);
-    DD.render.buildGround();
+    DD.render.buildGround(); DD.live.reset(W);
     dir.start(def);
     G.floorLabel = 'Floor ' + G.floorN + ' · ' + def.name;
     G.state = 'run'; G.clearT = 0; G.deadT = 0; G.timeScale = 1;
@@ -3235,7 +3532,7 @@
     DD.player.update(dt);
     DD.enemies.update(dt);
     DD.combat.update(dt);
-    DD.hazards.update(dt);
+    DD.hazards.update(dt); DD.live.update(dt);
     dir.update(dt);
     DD.fx.update(dt);
     if (dir.state === 'clear' && G.state === 'run') { G.clearT -= dt; if (G.clearT <= 0) G.toReward(); }

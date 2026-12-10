@@ -12,8 +12,15 @@
     const cx = W.w / 2, cy = W.h / 2;
 
     W.obstacles = [];
-    for (const o of def.obstacles) {
-      if (bp.walls === 'less' && o.opt) continue;
+    const spawn = { x: cx, y: cy + 5 };
+    for (const o0 of def.obstacles) {
+      if (bp.walls === 'less' && o0.opt) continue;
+      // chaos: every visit the room is rearranged a little: nudged, slightly resized, long partitions sometimes turned
+      const o = Object.assign({}, o0), big = o.w >= 3 || o.h >= 3;
+      o.cx += DD.rr(-0.7, 0.7); o.cy += DD.rr(-0.7, 0.7);
+      o.w *= DD.rr(0.9, 1.12); o.h *= DD.rr(0.9, 1.12);
+      if ((o.kind === 'wall' || o.kind === 'partition' || o.kind === 'desk') && big && DD.rand() < 0.3) { const t = o.w; o.w = o.h; o.h = t; }
+      if (Math.hypot(o.cx - 0, o.cy - 5) < 2.4) continue; // never rearrange into the spawn point
       const r = { kind: o.kind, x: cx + o.cx - o.w / 2, y: cy + o.cy - o.h / 2, w: o.w, h: o.h, z: o.z, brk: !!o.brk, hp: o.brk ? (o.kind === 'glasspod' ? 4 : 6) : 0, hitT: -9 };
       r.maxHp = r.hp;
       if (r.x < 1.2 || r.y < 1.2 || r.x + r.w > W.w - 1.2 || r.y + r.h > W.h - 1.2) continue; // dropped when the arena shrinks past it
@@ -27,6 +34,26 @@
         let ok = true;
         for (const o of W.obstacles) if (cand.x < o.x + o.w + 1.2 && cand.x + cand.w > o.x - 1.2 && cand.y < o.y + o.h + 1.2 && cand.y + cand.h > o.y - 1.2) ok = false;
         if (ok) { W.obstacles.push(cand); i++; }
+      }
+    }
+    // scatter: random interactive props and cover, different every run
+    const SC = {
+      crate: { w: [1.0, 1.8], h: [1.0, 1.6], z: [24, 46], hp: 4 },
+      toner: { w: [1.25, 1.35], h: [0.85, 0.95], z: [36, 36], hp: 3, fx: 'toner' },
+      server: { w: [0.9, 0.95], h: [0.9, 0.95], z: [70, 70], hp: 4, fx: 'shock' },
+      cooler: { w: [0.7, 0.75], h: [0.7, 0.75], z: [44, 44], hp: 2, fx: 'puddle' },
+      barrel: { w: [0.85, 0.9], h: [0.85, 0.9], z: [32, 32], hp: 2, fx: 'fire' },
+    };
+    for (const kind in (def.scatter || {})) {
+      const [a, b] = def.scatter[kind], n = a + Math.floor(DD.rand() * (b - a + 1)), d = SC[kind];
+      for (let i = 0, tries = 0; i < n && tries < 80; tries++) {
+        const w = DD.rr(d.w[0], d.w[1]), h = DD.rr(d.h[0], d.h[1]), x = DD.rr(2.4, W.w - 2.4 - w), y = DD.rr(2.4, W.h - 2.4 - h);
+        if (Math.hypot(x + w / 2 - spawn.x, y + h / 2 - spawn.y) < 4.5) continue;
+        let ok = true;
+        for (const o of W.obstacles) if (x < o.x + o.w + 1.1 && x + w > o.x - 1.1 && y < o.y + o.h + 1.1 && y + h > o.y - 1.1) ok = false;
+        for (const s2 of (def.hazards || [])) if (Math.hypot(x + w / 2 - (cx + s2.cx), y + h / 2 - (cy + s2.cy)) < s2.r + 0.9) ok = false;
+        if (!ok) continue;
+        W.obstacles.push({ kind, x, y, w, h, z: DD.rr(d.z[0], d.z[1]), brk: true, hp: d.hp, maxHp: d.hp, hitT: -9, fx: d.fx || null, v: DD.rand() }); i++;
       }
     }
     W.staticHazards = def.hazards || [];
@@ -74,6 +101,8 @@
     F.ring(cx, cy, 0.3, glass ? 2.4 : 1.6, glass ? '#cfeaff' : '#d8c9a8', 0.35, 4);
     F.puff(cx, cy, glass ? '#9fc4dc' : '#8a7a6a', 8, 4, 0.5, 8);
     DD.audio.play(glass ? 'crit' : 'slam');
+    if (o.fx && DD.live) DD.live.propBreak(o, cx, cy);
+    if (DD.live) DD.live.blast(cx, cy, 2.6, 5);
     if (glass) { // the shatter bursts outward and cuts anything standing near
       for (const e of DD.enemies.list) {
         if (e.dead || e.spawnT > 0) continue;
