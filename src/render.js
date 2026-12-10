@@ -23,7 +23,7 @@
     vw = cv.clientWidth || window.innerWidth; vh = cv.clientHeight || window.innerHeight;
     cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
     iso.vw = vw; iso.vh = vh;
-    iso.zoom = DD.clamp(Math.min(vw / 1300, vh / 720), 0.55, 1.4);
+    const raw = Math.min(vw / 1300, vh / 720) * 1.08; iso.zoom = raw >= 2 ? 2 : raw >= 1 ? 1 : raw >= 0.75 ? 0.75 : 0.5; // snapped so sprite pixels stay crisp
     vig = null;
   };
 
@@ -85,6 +85,66 @@
   }
   function baseH(v, flash, t) { return { c: (col) => (flash ? '#ffffff' : col), lx: v.lx, ly: v.ly, t, tx: v.tx, ty: v.ty, hx: v.hx, hy: v.hy, flip: v.flip, prog: 0, walk: 0, moving: false, dash: false, swing: 0, blade: 26, attacking: false, charging: false }; }
 
+
+  // ── pixel-art sprites ────────────────────────────────────────────────────
+  const SP = {};
+  function loadSprites() {
+    for (const k in (DD.spriteData || {})) {
+      const d = DD.spriteData[k], img = new Image(), o = (SP[k] = { d, img, white: null, ready: false });
+      img.onload = () => {
+        o.ready = true; const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+        const g = c.getContext('2d'); g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); o.white = c; // hit-flash silhouette
+      };
+      img.src = d.src;
+    }
+  }
+  loadSprites();
+  function spr(key, anim, frame, flash) {
+    const o = SP[key]; if (!o || !o.ready) return false;
+    const a = o.d.anims[anim]; if (!a) return false;
+    const f = ((Math.floor(frame) % a.n) + a.n) % a.n;
+    ctx.drawImage(flash && o.white ? o.white : o.img, f * o.d.cw, a.row * o.d.ch, o.d.cw, o.d.ch, -o.d.cw / 2, -o.d.ch + 1, o.d.cw, o.d.ch);
+    return true;
+  }
+  const c01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+  // Map each enemy's AI state to an animation row + frame. Returns [anim, frame, liftPx].
+  function enemyPose(e, v) {
+    const st = e.state, T = e.clock, pr = e.dur > 0 ? c01(e.t / e.dur) : 0, mv = Math.hypot(v.vx, v.vy) > 24, lp = (fps, n) => Math.floor(T * fps) % n;
+    const hit = st === 'staggered' || e.stagger > 0, k = e.def.shape;
+    if (k === 'intern') {
+      if (hit) return ['hit', Math.min(3, Math.floor((1 - c01(e.stagger / 0.4)) * 4)), 0];
+      if (st === 'windup') return ['attack', pr < 0.65 ? 0 : 1, 0];
+      if (st === 'lunge') return ['attack', e.t < 0.08 ? 2 : 3, 0];
+      if (st === 'recover') return ['attack', 4, 0];
+      return mv ? ['run', lp(11, 5), 0] : ['idle', lp(5, 4), 0];
+    }
+    if (k === 'harpy') {
+      const lift = 14 + Math.sin(T * 5) * 3;
+      if (hit) return ['idle', 2, lift];
+      if (st === 'windup') return ['slash', pr < 0.6 ? 0 : 1, lift];
+      if (st === 'recover') return ['slash', e.t < 0.2 ? 2 : 3, lift];
+      return mv ? ['glide', lp(9, 4), lift] : ['idle', lp(7, 4), lift];
+    }
+    if (k === 'talos') {
+      if (hit) return ['idle', 1, 0];
+      if (st === 'windup') return ['slam', pr < 0.55 ? 0 : 1, 0];
+      if (st === 'recover') return ['slam', e.t < 0.15 ? 2 : e.t < 0.5 ? 3 : 4, 0];
+      return mv ? ['march', lp(8, 5), 0] : ['idle', lp(5, 4), 0];
+    }
+    if (k === 'siren') {
+      if (hit) return ['dodge', 0, 0];
+      if (st === 'cast') return ['attack', Math.min(4, Math.floor(pr * 5)), 0];
+      return mv ? ['walk', lp(8, 5), 0] : ['idle', lp(5, 4), 0];
+    }
+    // vp
+    if (st === 'stun') return ['hit', e.t < 0.35 ? 0 : 2 + (Math.floor(T * 3) % 2), 0];
+    if (st === 'swing') return ['slam', pr < 0.85 ? 0 : 1, 0];
+    if (st === 'cwind') return ['charge', 0, 0];
+    if (st === 'charge') return ['charge', lp(14, 5), 0];
+    if (st === 'recover') return ['slam', e.t < 0.2 ? 2 : e.t < 0.4 ? 3 : 4, 0];
+    return mv ? ['charge', lp(8, 5), 0] : ['idle', lp(5, 4), 0];
+  }
+
   // ── actors ───────────────────────────────────────────────────────────────
   function drawEnemy(e) {
     const x = sx(e.x, e.y), y = sy(e.x, e.y), v = updVis(e, e.x, e.y, e.face);
@@ -93,7 +153,10 @@
     ctx.save(); ctx.translate(x, y);
     shadow(e.r * (e.def.shape === 'harpy' ? 0.8 : 1.1), e.def.shape === 'harpy' ? 0.35 : 0.6);
     if (e.spawnT > 0) { const k = 1 - e.spawnT / 0.55; ctx.globalAlpha = k; ctx.translate(0, (1 - k) * 24); }
-    ctx.save(); ctx.scale(v.flip, 1); A.shapes[e.def.shape](ctx, e, H); ctx.restore();
+    ctx.save(); ctx.scale(v.flip, 1);
+    const pose = SP[e.def.shape] && SP[e.def.shape].ready ? enemyPose(e, v) : null;
+    if (pose) { ctx.translate(0, -pose[2]); spr(e.def.shape, pose[0], pose[1], e.flash > 0); } else A.shapes[e.def.shape](ctx, e, H);
+    ctx.restore();
     if (e.shield > 0) {
       ctx.strokeStyle = 'rgba(143,232,255,0.85)'; ctx.fillStyle = 'rgba(143,232,255,0.12)'; ctx.lineWidth = 3; ctx.globalAlpha *= 0.7 + 0.3 * Math.sin(e.clock * 8);
       ctx.beginPath(); ctx.ellipse(0, -e.def.hgt * 0.5, e.r * 56 + 8, e.def.hgt * 0.62, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.globalAlpha = 1;
@@ -127,7 +190,19 @@
       const k = DD.clamp(P.chargeT / DD.DATA.player.charge.full, 0, 1), rr = 1.5 - k * 0.9;
       ctx.save(); ctx.scale(1, 0.5); ctx.strokeStyle = k >= 1 ? '#ffffff' : '#ffd37a'; ctx.lineWidth = 3.5; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(0, 0, (rr + 0.4) * EX, 0, TAU); ctx.stroke(); ctx.restore();
     }
-    ctx.save(); ctx.scale(v.flip, 1); A.shapes.player(ctx, P, H); ctx.restore();
+    ctx.save(); ctx.scale(v.flip, 1);
+    let pp = null;
+    if (SP.player && SP.player.ready) {
+      const a = P.atk, T = G.time;
+      if (P.state === 'dash') pp = ['dodge', Math.min(3, Math.floor(DD.clamp(P.t / DD.DATA.player.dash.time, 0, 0.999) * 4))];
+      else if (P.state === 'charge') pp = ['slash', 1];
+      else if (P.state === 'attack' && a) {
+        const e1 = a.startup, e2 = a.startup + a.active;
+        pp = P.t < e1 ? ['slash', P.t / e1 < 0.5 ? 0 : 1] : P.t < e2 ? ['slash', 2] : ['slash', P.t < e2 + a.recover * 0.5 ? 3 : 4];
+      } else pp = P.moving ? ['run', Math.floor(P.walkT * 1.1)] : ['idle', Math.floor(T * 5) % 4];
+    }
+    if (pp) spr('player', pp[0], pp[1], P.flash > 0); else A.shapes.player(ctx, P, H);
+    ctx.restore();
     ctx.restore();
   }
 
@@ -395,7 +470,7 @@
   // ── frame ────────────────────────────────────────────────────────────────
   R.draw = function () {
     const now = performance.now() / 1000; R.dt = DD.clamp(now - (lastT || now - 1 / 60), 0.001, 0.05); lastT = now;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = '#07090c'; ctx.fillRect(0, 0, vw, vh);
     if (!ground || !DD.world.palette) return;
     const W = DD.world, P = DD.player;

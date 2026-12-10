@@ -51,27 +51,27 @@
     enemies: {
       intern: {
         name: 'Spartoi Intern', role: 'Rushdown', ai: 'rusher', shape: 'intern', color: '#c4364a',
-        hp: 2, r: 0.34, speed: 3.7, cost: 1, sev: 2, poise: 0, kbResist: 0, hgt: 66, gore: '#8a1f2a',
+        hp: 2, r: 0.34, speed: 3.7, cost: 1, sev: 2, poise: 0, kbResist: 0, hgt: 70, gore: '#8a1f2a',
         rusher: { range: 3.4, windup: 0.5, lungeSpeed: 12, lungeTime: 0.22, recover: 0.75, cd: 1.1 },
       },
       harpy: {
         name: 'Paper Harpy', role: 'Ranged', ai: 'shooter', shape: 'harpy', color: '#d9d2bd',
-        hp: 3, r: 0.34, speed: 3.2, cost: 2, sev: 4, poise: 0, kbResist: 0.2, hgt: 80, gore: '#f2eee2', paper: true,
+        hp: 3, r: 0.34, speed: 3.2, cost: 2, sev: 4, poise: 0, kbResist: 0.2, hgt: 64, gore: '#f2eee2', paper: true,
         shooter: { minD: 5, maxD: 8, cd: 2.3, windup: 0.65, count: 3, spread: 0.36, speed: 8, dmg: 1, recover: 0.5 },
       },
       talos: {
         name: 'Talos Security', role: 'Bruiser', ai: 'bruiser', shape: 'talos', color: '#b0762e',
-        hp: 16, r: 0.8, speed: 2.1, cost: 4, sev: 9, poise: 4, kbResist: 0.85, hgt: 100, gore: '#ffb347', metal: true,
+        hp: 16, r: 0.8, speed: 2.1, cost: 4, sev: 9, poise: 4, kbResist: 0.85, hgt: 72, gore: '#ffb347', metal: true,
         bruiser: { range: 3.2, windup: 0.95, radius: 2.4, reach: 1.5, dmg: 2, recover: 1.0, cd: 1.4, scaldLife: 3.5 },
       },
       siren: {
         name: 'HR Siren', role: 'Buffer', ai: 'buffer', shape: 'siren', color: '#8d5fd3',
-        hp: 5, r: 0.36, speed: 2.8, cost: 3, sev: 7, poise: 0, kbResist: 0, hgt: 84, gore: '#a98be0',
+        hp: 5, r: 0.36, speed: 2.8, cost: 3, sev: 7, poise: 0, kbResist: 0, hgt: 66, gore: '#a98be0',
         buffer: { keepD: 7.5, cd: 5.0, windup: 0.8, targets: 2, shieldHits: 1, haste: 1.45, hasteTime: 4, range: 12 },
       },
       vp: {
         name: 'VP of Hunting', role: 'Elite', ai: 'elite', shape: 'vp', color: '#8a3a2e',
-        hp: 46, r: 0.95, speed: 3.1, cost: 8, sev: 30, poise: 12, kbResist: 0.9, hgt: 130, gore: '#7a1c24', title: 'Vice President of Hunting',
+        hp: 46, r: 0.95, speed: 3.1, cost: 8, sev: 30, poise: 12, kbResist: 0.9, hgt: 84, gore: '#7a1c24', title: 'Vice President of Hunting',
         elite: { cd: 1.0, chargeWindup: 1.0, chargeSpeed: 16, stunTime: 1.5, swingWindup: 0.45, swingRange: 3.0, swingArc: deg(130), dmg: 1, chargeDmg: 2 },
       },
     },
