@@ -7,14 +7,14 @@
   H.reset = function () {
     H.list.length = 0;
     const W = DD.world;
-    for (const s of W.staticHazards) H.list.push({ type: s.type, x: W.w / 2 + s.cx, y: W.h / 2 + s.cy, r: s.r, state: 'active', t: 0, life: Infinity, slow: s.slow || 0.5 });
+    for (const s of W.staticHazards) H.list.push({ type: s.type, x: W.w / 2 + s.cx, y: W.h / 2 + s.cy, r: s.r, state: 'active', t: 0, life: Infinity, slow: s.slow || (s.type === 'styx' ? 0.55 : 0.5) });
     for (const r of W.rules) r.timer = r.every * 0.7;
   };
   H.add = (h) => { H.list.push(h); return h; };
 
   H.slowAt = (x, y) => {
     let m = 1;
-    for (const h of H.list) if (h.type === 'coffee' && Math.hypot(x - h.x, y - h.y) < h.r) m = Math.min(m, h.slow);
+    for (const h of H.list) if ((h.type === 'coffee' || h.type === 'styx') && Math.hypot(x - h.x, y - h.y) < h.r) m = Math.min(m, h.slow);
     return m;
   };
 
@@ -24,7 +24,7 @@
       const near = DD.rand() < 0.6;
       const x = DD.clamp(near ? P.x + DD.rr(-4, 4) : DD.rr(2, W.w - 2), 2, W.w - 2);
       const y = DD.clamp(near ? P.y + DD.rr(-4, 4) : DD.rr(2, W.h - 2), 2, W.h - 2);
-      H.add({ type: 'alarm', x, y, r: 2.2, state: 'tele', tele: 1.3, t: 0, life: 2.0, tick: 0.5, tickT: 0, dmg: 1 });
+      H.add({ type: 'alarm', theme: r.theme || 'fire', x, y, r: 2.2, state: 'tele', tele: 1.3, t: 0, life: 2.0, tick: 0.5, tickT: 0, dmg: 1 });
       DD.audio.play('alarm');
     } else if (r.type === 'lane') {
       const axis = DD.rand() < 0.5 ? 'x' : 'y'; // 'x' = blade travels along x at a fixed y

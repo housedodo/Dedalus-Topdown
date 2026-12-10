@@ -61,6 +61,16 @@
     mat: { along: 1.2, depth: 0.8, low: true, draw(g, x, y, w, h) { fillPoly(g, [P(x, y, 1), P(x + w, y, 1), P(x + w, y + h, 1), P(x, y + h, 1)], '#3a434b', 1.6); } },
     cone: { along: 0.4, depth: 0.4, low: true, draw(g, x, y, w, h) { const c = P(x + w / 2, y + h / 2, 0); g.save(); g.translate(c[0], c[1]); A.flat(g, A.poly([[-6, 0], [6, 0], [2, -16], [-2, -16]]), '#e0762c', 2); A.line(g, -4, -7, 4, -7, 2.4, '#f2eadb'); g.restore(); } },
     wetsign: { along: 0.5, depth: 0.4, low: true, draw(g, x, y, w, h) { const c = P(x + w / 2, y + h / 2, 0); g.save(); g.translate(c[0], c[1]); A.flat(g, A.poly([[-7, 0], [7, 0], [4, -20], [-4, -20]]), '#e5c23a', 2); A.flat(g, A.ell(0, -12, 2, 2), '#222', 1); g.restore(); } },
+
+    // ── themed props (Styx lobby, call centre, Tartarus) ──
+    kiosk: { along: 0.75, depth: 0.6, draw(g, x, y, w, h, f) { box(g, x, y, w, h, 56, '#3c4650'); box(g, x + 0.06, y + 0.06, w - 0.12, h - 0.12, 62, '#2c343c', { z0: 52, lw: 1.6 }); fillPoly(g, fq(f, x, y, w, h, 0.14, 0.86, 28, 48), '#5fd6ea', 1.6); fillPoly(g, fq(f, x, y, w, h, 0.22, 0.6, 36, 41), 'rgba(255,255,255,0.55)', 0); fillPoly(g, fq(f, x, y, w, h, 0.3, 0.7, 10, 16), '#1b2228', 1.2); }, glow: ['#5fd6ea', 46] },
+    bench: { along: 1.4, depth: 0.6, draw(g, x, y, w, h, f) { box(g, x, y, w, h, 14, '#5b2f33'); box(g, x, y, w, h * 0.3, 34, '#6c3a3e', { z0: 14, lw: 1.8 }); } },
+    stanchion: { along: 0.5, depth: 0.5, low: true, draw(g, x, y, w, h) { const c = P(x + w / 2, y + h / 2, 0); g.save(); g.translate(c[0], c[1]); A.line(g, 0, 0, 0, -24, 3.4, INK); A.line(g, 0, 0, 0, -23, 1.8, '#d6b45a'); A.flat(g, A.ell(0, -25, 3.6, 2), '#e6c870', 1.4); g.strokeStyle = INK; g.lineWidth = 4.4; g.beginPath(); g.moveTo(0, -19); g.quadraticCurveTo(14, -8, 28, -17); g.stroke(); g.strokeStyle = '#a3232b'; g.lineWidth = 2.4; g.stroke(); g.restore(); } },
+    brazier: { along: 0.8, depth: 0.8, draw(g, x, y, w, h) { box(g, x + 0.1, y + 0.1, w - 0.2, h - 0.2, 24, '#6a5230'); const c = P(x + w / 2, y + h / 2, 24); g.save(); g.translate(c[0], c[1]); A.cel(g, (gg) => { gg.moveTo(-13, -4); gg.lineTo(-9, 9); gg.lineTo(9, 9); gg.lineTo(13, -4); gg.ellipse(0, -4, 13, 5, 0, 0, Math.PI, true); }, '#a8793a', { lw: 2.2 }); A.flat(g, A.poly([[-7, -6], [-3, -22], [0, -14], [3, -26], [8, -6]]), '#ff8a2a', 1.6); A.flat(g, A.poly([[-3, -6], [0, -16], [4, -6]]), '#ffd878', 0); g.restore(); }, glow: ['#ff8a3d', 70] },
+    trophy: { along: 0.95, depth: 0.5, draw(g, x, y, w, h, f) { box(g, x, y, w, h, 60, '#4a3a24'); fillPoly(g, fq(f, x, y, w, h, 0.1, 0.9, 12, 54), 'rgba(168,216,232,0.55)', 1.6); for (let i = 0; i < 3; i++) { const u = 0.18 + i * 0.26; fillPoly(g, fq(f, x, y, w, h, u, u + 0.1, 16, 34), '#e0b24a', 1.2); fillPoly(g, fq(f, x, y, w, h, u - 0.04, u + 0.14, 34, 38), '#e0b24a', 1.2); } } },
+    server: { along: 0.8, depth: 0.7, draw(g, x, y, w, h, f, r) { box(g, x, y, w, h, 70, '#242a31'); for (let i = 0; i < 8; i++) { fillPoly(g, fq(f, x, y, w, h, 0.08, 0.92, 6 + i * 7.6, 11 + i * 7.6), '#161b20', 1); fillPoly(g, fq(f, x, y, w, h, 0.12, 0.2, 7.5 + i * 7.6, 9.5 + i * 7.6), r() > 0.4 ? '#ff5a3a' : '#ffb347', 0); } }, glow: ['#ff6a3a', 44] },
+    sofa: { along: 1.3, depth: 0.7, draw(g, x, y, w, h) { box(g, x, y, w, h, 16, '#4a3a63'); box(g, x, y, w, h * 0.3, 34, '#5a4876', { z0: 16, lw: 1.8 }); } },
+    shreds: { along: 0.9, depth: 0.7, low: true, draw(g, x, y, w, h, f, r) { const c = P(x + w / 2, y + h / 2, 0); g.save(); g.translate(c[0], c[1]); for (let i = 0; i < 14; i++) { g.fillStyle = r() > 0.4 ? '#e8e4d6' : '#cfcab8'; g.fillRect((r() - 0.5) * 36, -r() * 10 + 2, 5 + r() * 5, 1.6); } g.restore(); } },
     // outer-room props
     barrel: { along: 0.7, depth: 0.7, draw(g, x, y, w, h) { const c = P(x + w / 2, y + h / 2, 0); g.save(); g.translate(c[0], c[1]); A.cel(g, (gg) => { gg.moveTo(-12, -26); gg.lineTo(-13, 0); gg.ellipse(0, 0, 13, 6, 0, Math.PI, 0, true); gg.lineTo(12, -26); gg.ellipse(0, -26, 12, 6, 0, 0, TAU); }, '#5a6a68', { lw: 2.4 }); A.flat(g, A.ell(0, -26, 10.5, 4.8), '#3c4846', 1.6); A.line(g, -12.5, -8, 12.5, -8, 2, '#3a4442'); A.line(g, -12, -18, 12, -18, 2, '#3a4442'); g.restore(); } },
     pallet: { along: 1.2, depth: 1.0, draw(g, x, y, w, h) { box(g, x, y, w, h, 7, '#8a7658'); box(g, x + 0.1, y + 0.1, w * 0.8, h * 0.8, 28, '#c9c4b4', { z0: 7 }); } },
@@ -103,6 +113,13 @@
     },
     vent(g, wall, ta, tb, Q, W2) { fillPoly(g, Q(ta + 0.5, tb - 0.5, 48, 72), '#6f7a82', 2); g.strokeStyle = '#2a3238'; g.lineWidth = 1.6; for (let z = 52; z < 72; z += 4.2) { g.beginPath(); g.moveTo(...W2(ta + 0.58, z)); g.lineTo(...W2(tb - 0.58, z)); g.stroke(); } },
     clock(g, wall, ta, tb, Q, W2) { const m = (ta + tb) / 2; planeText(g, wall, wall === 'a' ? m - 0.3 : m + 0.3, 62, (gg) => { gg.beginPath(); gg.arc(19, 0, 11, 0, TAU); gg.fillStyle = '#e9e5d6'; gg.fill(); gg.lineWidth = 2.4; gg.strokeStyle = INK; gg.stroke(); gg.beginPath(); gg.moveTo(19, 0); gg.lineTo(19, -7); gg.moveTo(19, 0); gg.lineTo(25, 2); gg.lineWidth = 1.8; gg.stroke(); }); },
+
+    screen(g, wall, ta, tb, Q, W2, r) { fillPoly(g, Q(ta + 0.15, tb - 0.15, 36, 76), '#0e1318', 2.4); const rows = 5; for (let i = 0; i < rows; i++) { const len = 0.5 + r() * (tb - ta - 1.4); fillPoly(g, Q(ta + 0.3, ta + 0.3 + len, 40 + i * 6.4, 43.6 + i * 6.4), i === 0 ? '#e7e0c8' : (r() > 0.3 ? '#f0b24a' : '#6fd1a0'), 0); } },
+    foam(g, wall, ta, tb, Q, W2, r) { fillPoly(g, Q(ta - 0.1, tb + 0.1, 32, 84), '#3d2f55', 2); const n = Math.round((tb - ta) * 2.4); for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const t0 = ta - 0.05 + i * ((tb - ta + 0.1) / n), t1 = t0 + (tb - ta + 0.1) / n, z0 = 36 + j * 12, c = (i + j) & 1 ? '#5a4482' : '#47376a'; fillPoly(g, [W2((t0 + t1) / 2, z0), W2(t1, z0 + 6), W2((t0 + t1) / 2, z0 + 12), W2(t0, z0 + 6)], c, 1.2); } },
+    wave(g, wall, ta, tb, Q, W2, r) { fillPoly(g, Q(ta + 0.15, tb - 0.15, 38, 74), '#150f22', 2.4); g.strokeStyle = '#c79bff'; g.lineWidth = 2.2; g.beginPath(); const N = 26; for (let k = 0; k <= N; k++) { const t = ta + 0.35 + (k / N) * (tb - ta - 0.7), amp = Math.sin(k * 0.9) * Math.sin(k * 0.23) * 12; const p = W2(t, 56 + amp); if (k) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); } g.stroke(); },
+    city(g, wall, ta, tb, Q, W2, r) { fillPoly(g, Q(ta - 0.2, tb + 0.2, 24, 82), '#1b1216', 2.6); fillPoly(g, Q(ta - 0.1, tb + 0.1, 28, 80), '#8a3440', 0); fillPoly(g, Q(ta - 0.1, tb + 0.1, 28, 52), '#5a2432', 0); let t = ta - 0.1; while (t < tb + 0.05) { const bw = 0.3 + r() * 0.35, bh = 34 + r() * 26; fillPoly(g, Q(t, Math.min(tb + 0.1, t + bw), 28, bh), '#1f1119', 0); if (r() > 0.4) fillPoly(g, Q(t + 0.08, t + 0.14, bh - 8, bh - 5), '#ffcf7a', 0); t += bw + 0.04; } g.strokeStyle = '#2a1c22'; g.lineWidth = 2.6; for (const u of [0.33, 0.66]) { const tt = ta - 0.1 + u * (tb - ta + 0.2); g.beginPath(); g.moveTo(...W2(tt, 26)); g.lineTo(...W2(tt, 82)); g.stroke(); } },
+    redscreen(g, wall, ta, tb, Q, W2, r) { fillPoly(g, Q(ta + 0.1, tb - 0.1, 34, 78), '#1a0d10', 2.4); fillPoly(g, Q(ta + 0.2, tb - 0.2, 38, 74), '#b8382c', 0); for (let i = 0; i < 4; i++) { const t0 = ta + 0.35 + i * 0.5; fillPoly(g, Q(t0, t0 + 0.28, 42, 46 + r() * 16), '#ffb99a', 0); } planeText(g, wall, wall === 'a' ? ta + 0.3 : tb - 0.3, 70, (gg) => { gg.fillStyle = '#ffe3d2'; gg.font = '700 8px sans-serif'; gg.fillText('TARTARUS', 6, 0); }); },
+    bull(g, wall, ta, tb, Q, W2) { fillPoly(g, Q(ta + 0.6, tb - 0.6, 34, 76), '#2b2318', 2.2); const m = W2((ta + tb) / 2, 56); g.save(); g.translate(m[0], m[1]); A.cel(g, A.ell(0, 2, 9, 11), '#a67c3a', { lw: 2 }); A.cel(g, A.poly([[-9, -4], [-20, -12], [-16, -3]]), '#d8c08a', { lw: 1.8 }); A.cel(g, A.poly([[9, -4], [20, -12], [16, -3]]), '#d8c08a', { lw: 1.8 }); A.flat(g, A.ell(-3.5, 0, 1.6, 1.6), '#150f0a', 1); A.flat(g, A.ell(3.5, 0, 1.6, 1.6), '#150f0a', 1); g.restore(); },
     plain() {},
   };
 
@@ -185,6 +202,7 @@
       if (!border && r() < 0.08) { const p = P(i + 0.5, j + 0.5); g.fillStyle = 'rgba(40,30,20,0.13)'; g.beginPath(); g.ellipse(p[0], p[1], 10 + r() * 14, 5 + r() * 7, 0, 0, TAU); g.fill(); }
     }
     // rug, Greek-key border and the labyrinth seal
+    if (!dc.noRug) {
     const rw = Math.min(11, w - 8), rh = Math.min(11, h - 8), rx = (w - rw) / 2, ry = (h - rh) / 2;
     g.globalAlpha = 0.6; fillPoly(g, [P(rx, ry), P(rx + rw, ry), P(rx + rw, ry + rh), P(rx, ry + rh)], pal.rug, 0); g.globalAlpha = 1;
     g.strokeStyle = pal.rugLine; g.globalAlpha = 0.45; g.lineWidth = 2; poly(g, [P(rx, ry), P(rx + rw, ry), P(rx + rw, ry + rh), P(rx, ry + rh)]); g.stroke();
@@ -197,6 +215,48 @@
     [[1.0, 0.2, 6.0], [1.7, 0.2, 2.4], [2.4, 0.2, 5.4], [3.1, 0.2, 3.0]].forEach(([rr, a0, a1], idx) => { g.lineWidth = 2.4; g.beginPath(); g.arc(0, 0, rr * 45.25, a0 + idx * 1.3, a1 + idx * 1.3); g.stroke(); });
     g.lineWidth = 1.4; for (let a = 0; a < TAU; a += TAU / 24) { g.beginPath(); g.moveTo(Math.cos(a) * 3.5 * 45.25, Math.sin(a) * 3.5 * 45.25); g.lineTo(Math.cos(a) * 3.8 * 45.25, Math.sin(a) * 3.8 * 45.25); g.stroke(); }
     g.beginPath(); g.arc(0, 0, 0.35 * 45.25, 0, TAU); g.fillStyle = pal.rugLine; g.globalAlpha = 0.3; g.fill(); g.restore(); g.globalAlpha = 1;
+    }
+
+    // themed floor detail: cable troughs (bullpen), gold labyrinth inlay + lava cracks (Tartarus)
+    if (dc.cables) {
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      for (let n = 0; n < 7; n++) {
+        let u = r() * w, v = r() * h, a = r() * TAU; const pts = [[u, v]];
+        for (let k = 0; k < 9; k++) { a += (r() - 0.5) * 0.9; u = DD.clamp(u + Math.cos(a) * 1.4, 1.3, w - 1.3); v = DD.clamp(v + Math.sin(a) * 1.4, 1.3, h - 1.3); pts.push([u, v]); }
+        for (const [lw, col] of [[7, '#0d0e10'], [4.4, '#1d1f23'], [1.4, '#3b3e44']]) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); pts.forEach(([a1, b1], i) => { const p = P(a1, b1); if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.stroke(); }
+      }
+    }
+    if (dc.inlay) { // gold labyrinth inlaid in the marble
+      const n = Math.max(6, Math.min(10, Math.floor(Math.min(w, h) - 8))), ox = Math.floor((w - n) / 2), oy = Math.floor((h - n) / 2), mr = rng32(seed ^ 0xabc);
+      const seen = new Uint8Array(n * n), passR = new Uint8Array(n * n), passD = new Uint8Array(n * n), st = [[0, 0]]; seen[0] = 1;
+      while (st.length) {
+        const [i, j] = st[st.length - 1], nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a1, b1]) => i + a1 >= 0 && j + b1 >= 0 && i + a1 < n && j + b1 < n && !seen[(j + b1) * n + i + a1]);
+        if (!nb.length) { st.pop(); continue; }
+        const [a1, b1] = nb[Math.floor(mr() * nb.length)]; seen[(j + b1) * n + i + a1] = 1;
+        if (a1 === 1) passR[j * n + i] = 1; else if (a1 === -1) passR[j * n + i - 1] = 1; else if (b1 === 1) passD[j * n + i] = 1; else passD[(j - 1) * n + i] = 1;
+        st.push([i + a1, j + b1]);
+      }
+      g.lineCap = 'round';
+      const seg = (x0, y0, x1, y1) => { const a1 = P(ox + x0, oy + y0), b1 = P(ox + x1, oy + y1); g.beginPath(); g.moveTo(a1[0], a1[1]); g.lineTo(b1[0], b1[1]); g.stroke(); };
+      for (const [col, lw, al] of [['#0b0b0e', 5, 0.55], ['#d6b45a', 2.2, 0.6]]) {
+        g.strokeStyle = col; g.lineWidth = lw; g.globalAlpha = al;
+        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+          if (!passR[j * n + i] && i < n - 1) seg(i + 1, j, i + 1, j + 1);
+          if (!passD[j * n + i] && j < n - 1) seg(i, j + 1, i + 1, j + 1);
+        }
+        seg(0, 0, n, 0); seg(0, n, n, n); seg(0, 1, 0, n); seg(n, 0, n, n - 1);
+      }
+      g.globalAlpha = 1;
+    }
+    if (dc.lava) {
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      for (let n = 0; n < dc.lava; n++) {
+        const edge = r(); let u = edge < 0.5 ? 2 + r() * (w - 4) : (r() < 0.5 ? 1.6 : w - 1.6), v = edge < 0.5 ? (r() < 0.5 ? 1.6 : h - 1.6) : 2 + r() * (h - 4), a = Math.atan2(h / 2 - v, w / 2 - u) + (r() - 0.5);
+        const pts = [[u, v]]; for (let k = 0; k < 6; k++) { a += (r() - 0.5) * 1.1; u = DD.clamp(u + Math.cos(a) * 0.9, 1.2, w - 1.2); v = DD.clamp(v + Math.sin(a) * 0.9, 1.2, h - 1.2); pts.push([u, v]); }
+        for (const [lw, col, al] of [[9, '#07070a', 0.8], [5, '#d8431a', 0.95], [2.2, '#ffd27a', 0.95]]) { g.strokeStyle = col; g.globalAlpha = al; g.lineWidth = lw; g.beginPath(); pts.forEach(([a1, b1], i) => { const p = P(a1, b1); if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.stroke(); }
+        g.globalAlpha = 1; for (let k = 1; k < pts.length; k += 2) { const p = P(pts[k][0], pts[k][1]); glows.push([p[0], p[1], 56, 28, '#ff6a2a', 0.3]); }
+      }
+    }
     // pooled fluorescent light on the carpet
     g.save(); g.globalCompositeOperation = 'lighter';
     for (let px = 3; px < w; px += 7) for (let py = 3; py < h; py += 7) { const p = P(px, py); A.glow(g, p[0], p[1], 4.3 * 45, 4.3 * 22.6, pal.light, 0.1); A.glow(g, p[0], p[1], 2 * 45, 2 * 22.6, pal.light, 0.06); }
@@ -256,6 +316,47 @@
       box(g, mx - 0.12, my - 0.04, 0.24, 0.1, 30, '#1a2026', { z0: 26, lw: 1.4 });
       box(g, mx - 0.4, y + h * 0.65, 0.8, 0.22, 28, '#d7dbde', { z0: 26, lw: 1.4 });
       fillPoly(g, [P(x + w * 0.12, y + h * 0.55, 27), P(x + w * 0.12 + 0.45, y + h * 0.5, 27), P(x + w * 0.12 + 0.5, y + h * 0.5 + 0.35, 27), P(x + w * 0.12 + 0.05, y + h * 0.55 + 0.35, 27)], '#f2eee2', 1.2);
+
+    } else if (o.kind === 'turnstile') {
+      box(g, x, y, w, h, 30, '#59636b', { lw: 2.2 }); const front = w > h ? 'y' : 'x';
+      fillPoly(g, fq(front, x, y, w, h, 0.2, 0.8, 8, 22), '#2b333a', 1.4);
+      const lc = ((DD.game && DD.game.time) || 0) % 2 < 1 ? '#4ad68a' : '#ff4a3d'; fillPoly(g, fq(front, x, y, w, h, 0.4, 0.6, 24, 29), lc, 1.2);
+      box(g, x + w * 0.1, y + h * 0.1, w * 0.8, h * 0.8, 38, '#7c8790', { z0: 30, lw: 1.8 });
+    } else if (o.kind === 'kiosk') {
+      box(g, x, y, w, h, 12, '#313a42', { lw: 2.2 }); box(g, x + 0.12, y + 0.12, w - 0.24, h - 0.24, o.z, '#3c4650', { z0: 12, lw: 2.2 });
+      const front = w > h ? 'y' : 'x'; fillPoly(g, fq(front, x + 0.12, y + 0.12, w - 0.24, h - 0.24, 0.14, 0.86, o.z - 40, o.z - 10), '#5fd6ea', 1.6); fillPoly(g, fq(front, x + 0.12, y + 0.12, w - 0.24, h - 0.24, 0.22, 0.62, o.z - 24, o.z - 20), 'rgba(255,255,255,0.55)', 0);
+    } else if (o.kind === 'bullpillar') {
+      box(g, x - 0.1, y - 0.1, w + 0.2, h + 0.2, 10, A.lite(stone, 0.18), { lw: 2.4 }); box(g, x + 0.14, y + 0.14, w - 0.28, h - 0.28, z, stone, { z0: 10, lw: 2.4 });
+      box(g, x - 0.06, y - 0.06, w + 0.12, h + 0.12, z, '#2a2118', { z0: z - 9, lw: 2.4 });
+      const hc = P(x + w - 0.05, y + h - 0.05, z - 36); g.save(); g.translate(hc[0], hc[1]);
+      A.cel(g, A.poly([[-15, -8], [-30, -22], [-22, -4]]), '#e0cf9f', { lw: 2 }); A.cel(g, A.poly([[15, -8], [30, -22], [22, -4]]), '#e0cf9f', { lw: 2 }); A.cel(g, A.ell(0, 0, 16, 19), '#b7873c', { lw: 2.4 }); A.cel(g, A.ell(0, 10, 9, 7), '#8f6a30', { lw: 1.8 });
+      A.flat(g, A.ell(-6, -4, 2.2, 2.2), '#33c8b0', 1); A.flat(g, A.ell(6, -4, 2.2, 2.2), '#33c8b0', 1); g.restore();
+    } else if (o.kind === 'glasspod') {
+      const gl = 'rgba(150,205,232,0.26)', t = ((DD.game && DD.game.time) || 0);
+      box(g, x, y, w, h, 8, '#3d4650', { lw: 2.2 });
+      box(g, x + w * 0.22, y + h * 0.3, w * 0.56, h * 0.4, 26, '#6a5a86', { z0: 8, lw: 1.8 });
+      fillPoly(g, quadY(y + h * 0.32, x + w * 0.3, x + w * 0.7, 26, 40), '#c79bff', 1.2); fillPoly(g, quadY(y + h * 0.32, x + w * 0.34, x + w * 0.66, 30, 36), 'rgba(255,255,255,' + (0.4 + 0.3 * Math.sin(t * 5)).toFixed(2) + ')', 0);
+      fillPoly(g, quadX(x + w, y, y + h, 8, z), gl, 1.8); fillPoly(g, quadY(y + h, x, x + w, 8, z), gl, 1.8);
+      fillPoly(g, [P(x, y, z), P(x + w, y, z), P(x + w, y + h, z), P(x, y + h, z)], 'rgba(170,215,238,0.22)', 2.2);
+      g.strokeStyle = '#a98be0'; g.lineWidth = 2; g.beginPath(); g.moveTo(...P(x + w, y + h, 8)); g.lineTo(...P(x + w, y + h, z)); g.stroke();
+    } else if (o.kind === 'lyre') {
+      const t = ((DD.game && DD.game.time) || 0);
+      box(g, x - 0.1, y - 0.1, w + 0.2, h + 0.2, 12, '#5a4a6e', { lw: 2.4 }); box(g, x + 0.2, y + 0.2, w - 0.4, h - 0.4, z - 24, '#7a5c36', { z0: 12, lw: 2.4 });
+      const c = P(x + w / 2, y + h / 2, z - 24); g.save(); g.translate(c[0], c[1]);
+      A.cel(g, A.seg(-11, 0, 3, -11, -26, 3), '#d6b45a', { lw: 2 }); A.cel(g, A.seg(11, 0, 3, 11, -26, 3), '#d6b45a', { lw: 2 }); A.cel(g, A.seg(-11, -26, 3, 11, -26, 3), '#d6b45a', { lw: 2 });
+      g.strokeStyle = '#e8d9ff'; g.lineWidth = 1.4; for (const dx of [-5, 0, 5]) { g.beginPath(); g.moveTo(dx, -4); g.lineTo(dx, -24); g.stroke(); }
+      g.strokeStyle = 'rgba(199,155,255,' + (0.8 - ((t * 1.2) % 1) * 0.8).toFixed(2) + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, -14, 14 + ((t * 1.2) % 1) * 20, 6 + ((t * 1.2) % 1) * 9, 0, 0, TAU); g.stroke(); g.restore();
+    } else if (o.kind === 'table') {
+      const t = ((DD.game && DD.game.time) || 0), wood = '#6b4330';
+      for (let i = 0; i < Math.floor(w / 1.1); i++) for (const side of [0, 1]) { const cx = x + 0.55 + i * 1.1 - 0.3, cy = side ? y + h + 0.05 : y - 0.55; box(g, cx, cy, 0.6, 0.5, 20, '#5a2f26', { lw: 1.6 }); box(g, cx, side ? cy + 0.38 : cy, 0.6, 0.12, 42, '#6c382d', { z0: 20, lw: 1.6 }); }
+      box(g, x, y, w, h, 28, wood, { lw: 2.6, top: '#7d5238' });
+      g.strokeStyle = '#d6b45a'; g.globalAlpha = 0.8; g.lineWidth = 2; g.beginPath(); g.moveTo(...P(x + 0.25, y + h / 2, 28)); g.lineTo(...P(x + w - 0.25, y + h / 2, 28)); g.stroke(); g.globalAlpha = 1;
+      for (let i = 0; i < 6; i++) { const px = x + 0.5 + i * (w - 1.1) / 5; fillPoly(g, [P(px, y + 0.35, 28.5), P(px + 0.35, y + 0.3, 28.5), P(px + 0.4, y + 0.65, 28.5), P(px + 0.05, y + 0.7, 28.5)], '#f2eee2', 1); }
+    } else if (o.kind === 'brazier') {
+      const t = ((DD.game && DD.game.time) || 0);
+      box(g, x, y, w, h, 24, '#6a5230', { lw: 2.2 }); const c = P(x + w / 2, y + h / 2, 24); g.save(); g.translate(c[0], c[1]);
+      A.cel(g, (gg) => { gg.moveTo(-15, -4); gg.lineTo(-10, 11); gg.lineTo(10, 11); gg.lineTo(15, -4); gg.ellipse(0, -4, 15, 6, 0, 0, Math.PI, true); }, '#a8793a', { lw: 2.4 });
+      const f = 1 + 0.12 * Math.sin(t * 13), f2 = 1 + 0.18 * Math.sin(t * 9 + 1); A.flat(g, A.poly([[-9, -6], [-4, -26 * f], [0, -14], [4, -32 * f2], [10, -6]]), '#ff7a22', 1.8); A.flat(g, A.poly([[-4, -6], [0, -20 * f2], [5, -6]]), '#ffd878', 0); g.restore();
     } else { // partition
       const col = pal.obsB;
       box(g, x, y, w, h, z, col, { lw: 2.4 });

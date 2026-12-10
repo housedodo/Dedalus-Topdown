@@ -70,3 +70,7 @@ only a render projection (`iso.js` + `render.js`).
 - Lighting: `render.js` draws a half-res dark lightmap (holes punched for player, enemies, projectiles, pillars, hazards). Shrink hook is now `shrinkPerFloor: 1.5` in data.js (set 0 to disable).
 
 - Sprites: `src/sprites.js` is generated (base64 atlases, one row per animation) from the approved Gemini sheets via the codixel pipeline. `render.js` maps AI/player states to atlas rows (`enemyPose`); characters fall back to the vector shapes in `art.js` if an atlas fails to load. Zoom snaps to 0.5/0.75/1/2 so sprite pixels stay crisp.
+
+## Floors (v5)
+Four themed floors cycle: Styx Lobby (slowing ink pools, turnstiles), Labyrinth Bullpen (cubicle partitions, bull pillars, cable troughs), Siren Call Center (glass pods, lyre pedestals, sonic-ring alarms), Tartarus Sky-Suite (lava-cracked marble, braziers, conference table, VP boss). Alarm hazards take a `theme` (fire/sonic/vent). Not yet implemented: Styx "Overtime" debuff, destructible glass/desks, ferryman boat.
+Sprite atlases: empty-row gaps in VP charge and Talos slam frames were filled.

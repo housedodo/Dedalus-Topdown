@@ -247,25 +247,39 @@
   }
 
   // ── ground decals: hazards, spawn markers, telegraphs ────────────────────
+  const THEMES = {
+    fire: { tele: '255,74,61', edge: '#ff5a46', act: '255,120,40', core: '255,226,140', rim: '#ffb347', spark: '#ffd35a', glow: '#ff8a3d' },
+    sonic: { tele: '176,122,255', edge: '#c79bff', act: '150,90,255', core: '235,208,255', rim: '#d9b8ff', spark: '#f0dcff', glow: '#b07aff' },
+    vent: { tele: '255,122,42', edge: '#ff8a3d', act: '255,90,30', core: '255,214,122', rim: '#ff9a52', spark: '#ffd27a', glow: '#ff6a2a' },
+  };
   function drawHazards() {
     const t = DD.game.time;
     for (const h of DD.hazards.list) {
-      if (h.type === 'coffee') {
+      if (h.type === 'styx') {
+        const k = h.r;
+        ctx.fillStyle = 'rgba(6,12,20,0.94)'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
+        ctx.fillStyle = 'rgba(18,36,52,0.85)'; groundCircle(ctx, h.x, h.y, h.r * 0.82); ctx.fill();
+        ctx.lineWidth = 1.6; for (let i = 0; i < 3; i++) { const ph = (t * 0.35 + i / 3 + h.x * 0.13) % 1; ctx.strokeStyle = 'rgba(130,180,210,' + (0.32 * (1 - ph)).toFixed(2) + ')'; groundCircle(ctx, h.x, h.y, h.r * (0.2 + 0.75 * ph)); ctx.stroke(); }
+        for (let i = 0; i < 4; i++) { const a = i * 1.7 + h.x, rr = h.r * (0.25 + 0.4 * ((i * 0.37) % 1)), q = P3(h.x + Math.cos(a + t * 0.12) * rr, h.y + Math.sin(a + t * 0.12) * rr, 0); ctx.fillStyle = 'rgba(232,228,214,0.55)'; ctx.fillRect(q[0] - 3, q[1] - 1.4, 6, 2.8); }
+        ctx.strokeStyle = INK; ctx.lineWidth = 2.6; groundCircle(ctx, h.x, h.y, h.r); ctx.stroke(); ctx.strokeStyle = 'rgba(120,170,200,0.4)'; ctx.lineWidth = 1.4; groundCircle(ctx, h.x, h.y, h.r * 0.97); ctx.stroke();
+      } else if (h.type === 'coffee') {
         ctx.fillStyle = 'rgba(48,30,20,0.9)'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
         ctx.fillStyle = 'rgba(112,72,44,0.7)'; groundCircle(ctx, h.x - 0.1, h.y - 0.08, h.r * 0.72); ctx.fill();
         ctx.fillStyle = 'rgba(255,255,255,0.1)'; groundCircle(ctx, h.x - 0.35, h.y - 0.25, h.r * 0.25); ctx.fill();
         ctx.strokeStyle = INK; ctx.lineWidth = 2.4; groundCircle(ctx, h.x, h.y, h.r); ctx.stroke();
       } else if (h.type === 'alarm') {
+        const T0 = THEMES[h.theme || 'fire'];
         if (h.state === 'tele') {
           const k = DD.clamp(h.t / h.tele, 0, 1);
-          ctx.fillStyle = 'rgba(255,74,61,0.12)'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
-          ctx.fillStyle = 'rgba(255,74,61,' + (0.2 + 0.18 * Math.sin(t * 30)).toFixed(2) + ')'; groundCircle(ctx, h.x, h.y, h.r * k); ctx.fill();
-          ctx.strokeStyle = INK; ctx.lineWidth = 6; groundCircle(ctx, h.x, h.y, h.r); ctx.stroke(); ctx.strokeStyle = '#ff5a46'; ctx.lineWidth = 3; groundCircle(ctx, h.x, h.y, h.r); ctx.stroke();
+          ctx.fillStyle = 'rgba(' + T0.tele + ',0.12)'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
+          ctx.fillStyle = 'rgba(' + T0.tele + ',' + (0.2 + 0.18 * Math.sin(t * 30)).toFixed(2) + ')'; groundCircle(ctx, h.x, h.y, h.r * k); ctx.fill();
+          ctx.strokeStyle = INK; ctx.lineWidth = 6; groundCircle(ctx, h.x, h.y, h.r); ctx.stroke(); ctx.strokeStyle = T0.edge; ctx.lineWidth = 3; groundCircle(ctx, h.x, h.y, h.r); ctx.stroke();
         } else {
-          ctx.fillStyle = 'rgba(255,120,40,' + (0.4 + 0.15 * Math.sin(t * 25)).toFixed(2) + ')'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
-          ctx.fillStyle = 'rgba(255,226,140,0.55)'; groundCircle(ctx, h.x, h.y, h.r * 0.55); ctx.fill();
-          ctx.strokeStyle = INK; ctx.lineWidth = 6; groundCircle(ctx, h.x, h.y, h.r); ctx.stroke(); ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 3; groundCircle(ctx, h.x, h.y, h.r); ctx.stroke();
-          for (let i = 0; i < 6; i++) { const a = i * 1.05 + t * 2, rr = h.r * (0.2 + 0.7 * ((t * 1.3 + i * 0.17) % 1)); ctx.fillStyle = '#ffd35a'; const p = P3(h.x + Math.cos(a) * rr, h.y + Math.sin(a) * rr, 8 + 18 * ((t * 1.3 + i * 0.17) % 1)); ctx.fillRect(p[0], p[1], 3, 3); }
+          ctx.fillStyle = 'rgba(' + T0.act + ',' + (0.4 + 0.15 * Math.sin(t * 25)).toFixed(2) + ')'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
+          ctx.fillStyle = 'rgba(' + T0.core + ',0.55)'; groundCircle(ctx, h.x, h.y, h.r * 0.55); ctx.fill();
+          ctx.strokeStyle = INK; ctx.lineWidth = 6; groundCircle(ctx, h.x, h.y, h.r); ctx.stroke(); ctx.strokeStyle = T0.rim; ctx.lineWidth = 3; groundCircle(ctx, h.x, h.y, h.r); ctx.stroke();
+          if (h.theme === 'sonic') for (let i = 0; i < 3; i++) { const ph = (t * 1.6 + i / 3) % 1; ctx.strokeStyle = 'rgba(' + T0.core + ',' + (0.8 * (1 - ph)).toFixed(2) + ')'; ctx.lineWidth = 3; groundCircle(ctx, h.x, h.y, h.r * (0.25 + 0.75 * ph)); ctx.stroke(); }
+          for (let i = 0; i < 6; i++) { const a = i * 1.05 + t * 2, rr = h.r * (0.2 + 0.7 * ((t * 1.3 + i * 0.17) % 1)); ctx.fillStyle = T0.spark; const p = P3(h.x + Math.cos(a) * rr, h.y + Math.sin(a) * rr, 8 + 18 * ((t * 1.3 + i * 0.17) % 1)); ctx.fillRect(p[0], p[1], 3, 3); }
         }
       } else if (h.type === 'scald') {
         const fade = DD.clamp((h.life - h.t) / 0.6, 0, 1);
@@ -396,15 +410,21 @@
     }
     for (const p of DD.combat.projs) { if (p.friendly) gl(p.x, p.y, 20, 36, 36, '#ffd37a', 0.6); else gl(p.x, p.y, 18, 52, 52, '#ff4fb0', 0.85); }
     for (const h of DD.hazards.list) {
-      if (h.type === 'alarm' && h.state === 'active') gl(h.x, h.y, 0, h.r * EX * 1.5, h.r * EX * 0.75, '#ff8a3d', 0.35);
+      if (h.type === 'alarm' && h.state === 'active') gl(h.x, h.y, 0, h.r * EX * 1.5, h.r * EX * 0.75, THEMES[h.theme || 'fire'].glow, 0.35);
       else if (h.type === 'scald') gl(h.x, h.y, 0, h.r * EX * 1.4, h.r * EX * 0.7, '#ff7a2a', 0.25 * DD.clamp((h.life - h.t) / 0.6, 0, 1));
       else if (h.type === 'lane' && h.state === 'sweep') gl(h.axis === 'x' ? h.bx : h.pos, h.axis === 'x' ? h.pos : h.bx, 16, 90, 70, '#ffd35a', 0.5);
     }
     for (const m of DD.director.markers) gl(m.x, m.y, 0, 70, 36, '#ff5a46', 0.2 * (1 - m.t / m.T));
     for (const o of DD.world.obstacles) {
-      const cxo = o.x + o.w / 2, cyo = o.y + o.h / 2, fl = 0.85 + 0.15 * Math.sin(DD.game.time * 2 + cxo);
-      if (o.kind === 'pillar') { gl(cxo, cyo, 0, 130, 62, '#22e0a8', 0.34 * fl); gl(cxo, cyo, (o.z || 60) * 0.55, 34, 70, '#3dffc0', 0.3 * fl); }
-      else if (o.kind === 'desk') gl(cxo, cyo, 34, 70, 34, '#4fd0ff', 0.28 * fl);
+      const cxo = o.x + o.w / 2, cyo = o.y + o.h / 2, tt = DD.game.time, fl = 0.85 + 0.15 * Math.sin(tt * 2 + cxo), K = o.kind, gold = DD.world.def.id === 'tartarus';
+      if (K === 'pillar') { gl(cxo, cyo, 0, 130, 62, gold ? '#ffa94d' : '#22e0a8', 0.3 * fl); gl(cxo, cyo, (o.z || 60) * 0.55, 34, 70, gold ? '#ffcf8a' : '#3dffc0', 0.26 * fl); }
+      else if (K === 'desk') gl(cxo, cyo, 34, 70, 34, '#4fd0ff', 0.26 * fl);
+      else if (K === 'kiosk') { gl(cxo, cyo, 0, 90, 44, '#5fd6ea', 0.3 * fl); gl(cxo, cyo, o.z * 0.5, 40, 40, '#5fd6ea', 0.3 * fl); }
+      else if (K === 'bullpillar') { gl(cxo, cyo, o.z - 36, 46, 30, '#33c8b0', 0.4 * fl); gl(cxo, cyo, 0, 100, 48, '#33c8b0', 0.12 * fl); }
+      else if (K === 'lyre') { gl(cxo, cyo, 0, 150, 72, '#b07aff', 0.32 * fl); gl(cxo, cyo, o.z * 0.55, 60, 60, '#c79bff', 0.32 * fl); }
+      else if (K === 'glasspod') gl(cxo, cyo, 30, 80, 46, '#b898ff', 0.22 * fl);
+      else if (K === 'brazier') { const q = 0.85 + 0.15 * Math.sin(tt * 13 + cxo); gl(cxo, cyo, 0, 170, 82, '#ff8a3d', 0.4 * q); gl(cxo, cyo, 36, 56, 56, '#ffb35a', 0.45 * q); }
+      else if (K === 'table') gl(cxo, cyo, 30, 150, 62, '#ffb35a', 0.12);
     }
     for (const f of F.flashes) gl(f.x, f.y, f.z, f.size * 2.4, f.size * 2.4, f.color, 0.55 * (f.life / f.max));
     ctx.globalCompositeOperation = 'source-over';
@@ -457,7 +477,7 @@
     if (!P.dead) L(P.x, P.y, 20, 330, 0.95);
     for (const e of DD.enemies.list) if (!e.dead) L(e.x, e.y, 30, e.def.role === 'Elite' ? 190 : 110, 0.8);
     for (const p of DD.combat.projs) L(p.x, p.y, 18, 120, 0.9);
-    for (const o of DD.world.obstacles) L(o.x + o.w / 2, o.y + o.h / 2, 30, o.kind === 'pillar' ? 210 : 130, 0.6);
+    for (const o of DD.world.obstacles) { const R_ = { pillar: 210, brazier: 260, lyre: 200, kiosk: 150, table: 190, bullpillar: 180, glasspod: 150 }[o.kind] || 120; L(o.x + o.w / 2, o.y + o.h / 2, 30, R_, o.kind === 'brazier' ? 0.95 : o.kind === 'turnstile' ? 0.35 : 0.6); }
     for (const h of DD.hazards.list) { if (h.type === 'lane') L(h.axis === 'x' ? h.bx : h.pos, h.axis === 'x' ? h.pos : h.bx, 16, 200, 0.9); else L(h.x, h.y, 0, h.r * EX * 1.6, h.type === 'coffee' ? 0.2 : 0.8); }
     for (const m of DD.director.markers) L(m.x, m.y, 0, 130, 0.5);
     for (const f of DD.fx.flashes) L(f.x, f.y, f.z, f.size * 5, 0.8 * (f.life / f.max));
