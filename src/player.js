@@ -21,7 +21,7 @@
       x: 0, y: 0, r: D.radius, hp: D.hp, maxHp: D.hp, aim: 0, state: 'free', t: 0, combo: 0, atk: null, atkAng: 0, hitSet: null,
       charges: D.dash.charges, dashDir: 0, iframe: 0, invuln: 0, flash: 0, qcd: 0, ecd: 0, chargeT: 0, strikeUntil: -1, lastEnd: -9,
       boons: [], stats: blankStats(), sev: 0, trail: [], trailT: 0, swing: null, dead: false, mouseW: { x: 0, y: 0 }, moving: false, walkT: 0,
-      tagCounts: {}, mdir: { x: 0, y: 0 }, strikeAtk: false,
+      overtime: 0, tagCounts: {}, mdir: { x: 0, y: 0 }, strikeAtk: false,
     });
     P.recompute();
   };
@@ -48,7 +48,7 @@
 
   // ── Starting actions ─────────────────────────────────────────────────────
   function startAttack(kind, idx) {
-    const w = weapon(), S = P.stats, G = DD.game, spd = 1 + S.attackSpeed;
+    const w = weapon(), S = P.stats, G = DD.game, spd = (1 + S.attackSpeed) * (P.overtime > 0 ? 0.8 : 1);
     let a, dmg, strike = false;
     if (kind === 'heavy') {
       const base = w.heavy, full = P.chargeT >= DD.DATA.player.charge.full;
@@ -99,6 +99,7 @@
     const R = D.radius * (1 + S.escRadius);
     P.iframe = Math.max(P.iframe, D.iframe);
     DD.fx.ring(P.x, P.y, 0.4, R, '#ffd37a', 0.35, 5); DD.fx.puff(P.x, P.y, '#ffd37a', 12, 6, 0.4, 7);
+    DD.world.smashNear(P.x, P.y, R, 4);
     DD.fx.addShake(7); DD.fx.addHitstop(0.07); DD.audio.play('escalate');
     for (const e of DD.enemies.list) {
       if (e.dead || e.spawnT > 0) continue;
@@ -122,6 +123,13 @@
       P.hitSet.add(e);
       DD.combat.playerHit(e, a.dmg, { kb: a.kb, ang: P.atkAng, poise: a.poise, hitstop: a.hitstop, shake: a.shake });
     }
+    for (const o of DD.world.obstacles.slice()) { // glass pods and desks can be smashed
+      if (!o.brk || P.hitSet.has(o)) continue;
+      const px = DD.clamp(P.x, o.x, o.x + o.w), py = DD.clamp(P.y, o.y, o.y + o.h), dx = px - P.x, dy = py - P.y, d = Math.hypot(dx, dy);
+      if (d > a.range + 0.3) continue;
+      if (d > 0.3 && Math.abs(DD.angleDiff(P.atkAng, Math.atan2(dy, dx))) > a.arc / 2 + 0.9) continue; // generous: aim is offset to chest height
+      P.hitSet.add(o); DD.world.hurtObstacle(o, a.kind === 'heavy' ? 3 : 1.5); DD.fx.addHitstop(0.03);
+    }
   }
 
   // ── Per-step update ──────────────────────────────────────────────────────
@@ -131,9 +139,15 @@
     P.invuln = Math.max(0, P.invuln - dt); P.iframe = Math.max(0, P.iframe - dt); P.flash = Math.max(0, P.flash - dt);
     P.qcd = Math.max(0, P.qcd - dt); P.ecd = Math.max(0, P.ecd - dt);
     const maxCh = P.maxCharges();
-    if (P.charges < maxCh) P.charges = Math.min(maxCh, P.charges + dt / (D.dash.recharge * Math.max(0.25, 1 + S.dashRecharge)));
+    if (P.charges < maxCh) P.charges = Math.min(maxCh, P.charges + dt * (P.overtime > 0 ? 0.55 : 1) / (D.dash.recharge * Math.max(0.25, 1 + S.dashRecharge)));
 
     // aim (ground point under the cursor, at chest height)
+    // Overtime: wading through the Styx clocks you in. Slower swings, slower dashes, heavier feet, for a few seconds after you climb out.
+    if (DD.hazards.styxAt(P.x, P.y)) {
+      if (P.overtime <= 0) { DD.fx.float(P.x, P.y - 0.4, 'OVERTIME', '#7fe0d0', 17); DD.fx.ring(P.x, P.y, 0.3, 1.4, '#7fe0d0', 0.4, 3); }
+      P.overtime = 5;
+    } else P.overtime = Math.max(0, P.overtime - dt);
+
     const m = DD.iso.fromScreen(I.mx, I.my + AIM_OFF * DD.iso.zoom);
     P.mouseW = m; P.aim = Math.atan2(m.y - P.y, m.x - P.x);
 
@@ -143,7 +157,7 @@
     const ml = Math.hypot(mx, my);
     if (ml > 0) { mx /= ml; my /= ml; }
     P.moving = ml > 0; P.mdir.x = mx; P.mdir.y = my;
-    const speed = D.speed * (1 + S.moveSpeed) * DD.hazards.slowAt(P.x, P.y);
+    const speed = D.speed * (1 + S.moveSpeed) * DD.hazards.slowAt(P.x, P.y) * (P.overtime > 0 ? 0.88 : 1);
     const walk = (mul) => { if (P.moving) { W.move(P, mx * speed * mul * dt, my * speed * mul * dt); P.walkT += dt * speed * mul; } };
 
     if (G.time - P.lastEnd > D.comboReset && P.state === 'free') P.combo = 0;

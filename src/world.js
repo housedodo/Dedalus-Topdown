@@ -14,7 +14,8 @@
     W.obstacles = [];
     for (const o of def.obstacles) {
       if (bp.walls === 'less' && o.opt) continue;
-      const r = { kind: o.kind, x: cx + o.cx - o.w / 2, y: cy + o.cy - o.h / 2, w: o.w, h: o.h, z: o.z };
+      const r = { kind: o.kind, x: cx + o.cx - o.w / 2, y: cy + o.cy - o.h / 2, w: o.w, h: o.h, z: o.z, brk: !!o.brk, hp: o.brk ? (o.kind === 'glasspod' ? 4 : 6) : 0, hitT: -9 };
+      r.maxHp = r.hp;
       if (r.x < 1.2 || r.y < 1.2 || r.x + r.w > W.w - 1.2 || r.y + r.h > W.h - 1.2) continue; // dropped when the arena shrinks past it
       W.obstacles.push(r);
     }
@@ -22,7 +23,7 @@
       for (let i = 0, tries = 0; i < 4 && tries < 60; tries++) {
         const x = DD.rr(3, W.w - 5), y = DD.rr(3, W.h - 5);
         if (Math.hypot(x - cx, y - (cy + 6)) < 4) continue; // keep the spawn area clear
-        const cand = { kind: 'desk', x, y, w: 1.8, h: 1.8, z: 30 };
+        const cand = { kind: 'desk', x, y, w: 1.8, h: 1.8, z: 30, brk: true, hp: 6, maxHp: 6, hitT: -9 };
         let ok = true;
         for (const o of W.obstacles) if (cand.x < o.x + o.w + 1.2 && cand.x + cand.w > o.x - 1.2 && cand.y < o.y + o.h + 1.2 && cand.y + cand.h > o.y - 1.2) ok = false;
         if (ok) { W.obstacles.push(cand); i++; }
@@ -52,6 +53,53 @@
       }
     }
     return blocked;
+  };
+
+  // ── destructible obstacles (glass pods, desks) ───────────────────────────
+  W.obstacleAt = function (x, y, r) {
+    for (const o of W.obstacles) {
+      const px = DD.clamp(x, o.x, o.x + o.w), py = DD.clamp(y, o.y, o.y + o.h);
+      if ((x - px) * (x - px) + (y - py) * (y - py) < r * r) return o;
+    }
+    return null;
+  };
+  W.breakObstacle = function (o) {
+    const i = W.obstacles.indexOf(o); if (i < 0) return;
+    W.obstacles.splice(i, 1);
+    const cx = o.x + o.w / 2, cy = o.y + o.h / 2, F = DD.fx, glass = o.kind === 'glasspod';
+    F.addShake(glass ? 6 : 4); F.addHitstop(0.04);
+    F.decal(glass ? 'glass' : 'debris', cx, cy, Math.max(o.w, o.h) * 0.8, glass ? '#b8dcf0' : '#c9c4b4');
+    const n = glass ? 26 : 14;
+    for (let k = 0; k < n; k++) F.spark(cx + DD.rr(-o.w / 2, o.w / 2) * 0.8, cy + DD.rr(-o.h / 2, o.h / 2) * 0.8, glass ? (k % 3 ? '#cfeaff' : '#c79bff') : (k % 2 ? '#f2eee2' : '#9a8a70'), 1, glass ? 9 : 6, DD.rr(0.35, 0.8), DD.rr(8, (o.z || 40) * 0.8));
+    F.ring(cx, cy, 0.3, glass ? 2.4 : 1.6, glass ? '#cfeaff' : '#d8c9a8', 0.35, 4);
+    F.puff(cx, cy, glass ? '#9fc4dc' : '#8a7a6a', 8, 4, 0.5, 8);
+    DD.audio.play(glass ? 'crit' : 'slam');
+    if (glass) { // the shatter bursts outward and cuts anything standing near
+      for (const e of DD.enemies.list) {
+        if (e.dead || e.spawnT > 0) continue;
+        const d = Math.hypot(e.x - cx, e.y - cy);
+        if (d < 2.0 + Math.max(o.w, o.h) / 2) DD.combat.damageEnemy(e, 1.5, { kb: 0.7, ang: Math.atan2(e.y - cy, e.x - cx), poise: 1, hitstop: 0.02, shake: 0 });
+      }
+      F.float(cx, cy, 'SHATTER', '#cfeaff', 14);
+    }
+  };
+  W.hurtObstacle = function (o, dmg) {
+    if (!o || !o.brk) return false;
+    o.hp -= dmg; o.hitT = DD.game ? DD.game.time : 0;
+    DD.fx.spark(o.x + o.w / 2, o.y + o.h / 2, o.kind === 'glasspod' ? '#cfeaff' : '#e8e4d6', 4, 6, 0.3, (o.z || 40) * 0.5);
+    DD.audio.play('hit');
+    if (o.hp <= 0) W.breakObstacle(o);
+    return true;
+  };
+  // damage every destructible whose footprint is within r of (x,y); returns how many were touched
+  W.smashNear = function (x, y, r, dmg) {
+    let n = 0;
+    for (const o of W.obstacles.slice()) {
+      if (!o.brk) continue;
+      const px = DD.clamp(x, o.x, o.x + o.w), py = DD.clamp(y, o.y, o.y + o.h);
+      if ((x - px) * (x - px) + (y - py) * (y - py) < r * r) { W.hurtObstacle(o, dmg); n++; }
+    }
+    return n;
   };
 
   W.move = function (e, dx, dy) { e.x += dx; e.y += dy; return W.resolve(e); };

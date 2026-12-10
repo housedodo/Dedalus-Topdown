@@ -10,6 +10,7 @@
   const INK = A.INK, TAU = Math.PI * 2;
   const M = 6, WALLH = 88, CEIL = 46, LIP = 16;
   let ZB = 0; // current base elevation in px (negative = lower than the arena floor)
+  let SHAFTS = []; // window light shafts collected while walls are drawn
 
   const sx = (x, y) => (x - y) * 32, sy = (x, y) => (x + y) * 16;
   const P = (x, y, z) => [sx(x, y), sy(x, y) - (z || 0) - ZB];
@@ -132,14 +133,33 @@
     fillPoly(g, Q(t0, t1, 0, 30), low, 0); fillPoly(g, Q(t0, t1, 30, WALLH), up, 0);
     fillPoly(g, Q(t0, t1, 27, 31), pal.trim, 0); fillPoly(g, Q(t0, t1, 0, 5), A.dark(low, 0.35), 0); fillPoly(g, Q(t0, t1, WALLH - 4, WALLH), A.dark(up, 0.3), 0);
     g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 1; for (let t = Math.ceil(t0); t < t1; t += 1) { g.beginPath(); g.moveTo(...W2(t, 0)); g.lineTo(...W2(t, WALLH)); g.stroke(); } // panel seams
+    // wainscot panels: raised, with lit top edge and shaded bottom edge
+    for (let t = Math.ceil(t0 - 0.01); t + 1 <= t1 + 0.01; t++) {
+      fillPoly(g, Q(t + 0.08, t + 0.92, 6, 25), A.lite(low, 0.05), 1.2);
+      g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 1; g.beginPath(); g.moveTo(...W2(t + 0.1, 24.5)); g.lineTo(...W2(t + 0.9, 24.5)); g.stroke();
+      g.strokeStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.moveTo(...W2(t + 0.1, 6.5)); g.lineTo(...W2(t + 0.9, 6.5)); g.stroke();
+    }
+    // conduit run with junction boxes
+    g.lineCap = 'round'; g.strokeStyle = '#0d1114'; g.lineWidth = 5; g.beginPath(); g.moveTo(...W2(t0, WALLH - 12)); g.lineTo(...W2(t1, WALLH - 12)); g.stroke();
+    g.strokeStyle = '#3c454d'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(...W2(t0, WALLH - 11)); g.lineTo(...W2(t1, WALLH - 11)); g.stroke();
+    for (let t = Math.ceil(t0 / 4) * 4 + 1; t < t1 - 0.3; t += 4) fillPoly(g, Q(t - 0.12, t + 0.12, WALLH - 18, WALLH - 6), '#2c343b', 1.4);
+    // depth shading: contact darkness at the floor, falloff under the ceiling, darker inner corner
+    for (let k = 0; k < 12; k++) {
+      const z0 = k * WALLH / 12, z1 = z0 + WALLH / 12 + 0.6, a = k < 5 ? 0.34 * Math.pow(1 - k / 5, 2) : k > 6 ? 0.3 * Math.pow((k - 6) / 5, 2) : 0;
+      if (a > 0.005) fillPoly(g, Q(t0, t1, z0, z1), 'rgba(2,4,8,' + a.toFixed(3) + ')', 0);
+    }
+    if (t0 <= 0.01) for (let s2 = 0; s2 < 6; s2++) fillPoly(g, Q(s2 * 0.3, s2 * 0.3 + 0.3, 0, WALLH), 'rgba(0,0,0,' + (0.24 * (1 - s2 / 6)).toFixed(3) + ')', 0);
     const names = dc.wall || ['window', 'plain', 'board', 'poster'];
     for (let k = Math.floor(t0 / 3) * 3; k < t1; k += 3) {
       if (k + 3 <= t0 + 0.01 || k >= t1) continue;
       const r = rng32(seed ^ (wall === 'a' ? 0x9e37 : 0x7f4a) ^ (k * 2654435761));
       const name = k === 0 && wall === 'a' ? 'door' : names[Math.floor(r() * names.length)];
       const ta = k + 0.35, tb = k + 2.65;
-      if (ta >= t0 - 0.01 && tb <= t1 + 0.01) FEATURE[name](g, wall, ta, tb, Q, W2, r);
-      if (k % 6 === 0 && ta >= t0 && tb <= t1) { fillPoly(g, Q(ta + 0.2, tb - 0.2, WALLH + 30, WALLH + 35), '#eaf5ee', 1.6); const c = W2((ta + tb) / 2, WALLH + 32); glows.push([c[0], c[1], 90, 60, '#cfe6dc', 0.35]); }
+      if (ta >= t0 - 0.01 && tb <= t1 + 0.01) { FEATURE[name](g, wall, ta, tb, Q, W2, r); if (name === 'window' || name === 'city' || name === 'redscreen' || name === 'screen') SHAFTS.push([wall, ta, tb, name]); }
+      if (k % 6 === 0 && ta >= t0 && tb <= t1) { fillPoly(g, Q(ta + 0.2, tb - 0.2, WALLH + 30, WALLH + 35), '#eaf5ee', 1.6); const c = W2((ta + tb) / 2, WALLH + 32); glows.push([c[0], c[1], 90, 60, '#cfe6dc', 0.35]);
+        g.save(); g.globalCompositeOperation = 'lighter'; const cm = (ta + tb) / 2; // wall-washer cone
+        for (let b = 0; b < 8; b++) { const za = WALLH - 2 - b * (WALLH / 8), zb = za - WALLH / 8, hw = (z) => 0.35 + (1 - z / WALLH) * 1.1; fillPoly(g, [W2(cm - hw(za), za), W2(cm + hw(za), za), W2(cm + hw(zb), zb), W2(cm - hw(zb), zb)], 'rgba(255,244,214,' + (0.012 + 0.05 * (1 - b / 8)).toFixed(3) + ')', 0); }
+        g.restore(); }
     }
     g.lineWidth = 3; g.strokeStyle = INK; g.lineJoin = 'round';
     g.beginPath(); g.moveTo(...W2(t0, 0)); g.lineTo(...W2(t0, WALLH + CEIL)); g.moveTo(...W2(t1, 0)); g.lineTo(...W2(t1, WALLH + CEIL)); g.moveTo(...W2(t0, WALLH)); g.lineTo(...W2(t1, WALLH)); g.stroke();
@@ -150,6 +170,7 @@
   function pickWeighted(r, table) { let tot = 0; for (const k in table) tot += table[k]; let v = r() * tot; for (const k in table) { v -= table[k]; if (v <= 0) return k; } return Object.keys(table)[0]; }
   function drawProp(g, name, x, y, front, r, glows) {
     const p = PROPS[name], w = front === 'x' ? p.depth : p.along, h = front === 'x' ? p.along : p.depth;
+    if (!p.low || name === 'stanchion') { const cc = P(x + w / 2, y + h / 2, 0); A.glow(g, cc[0] + 4, cc[1] + 3, (w + h) * 30 + 10, (w + h) * 15 + 5, '#000000', p.low ? 0.3 : 0.6); }
     p.draw(g, x, y, w, h, front, r);
     if (p.glow) { const c = fq(front, x, y, w, h, 0.4, 0.4, 30, 30)[0]; glows.push([c[0], c[1] + 6, 54, 50, p.glow[0], 0.28]); }
     return [w, h];
@@ -159,7 +180,7 @@
   D.bake = function (W, def, floorN) {
     const w = W.w, h = W.h, pal = W.palette, dc = def.decor || {}, seed = hash(def.id) + floorN * 7919, r = rng32(seed);
     const minX = -(h + M) * 32 - 10, maxX = (w + M) * 32 + 10, minY = -(WALLH + CEIL) - 12, maxY = (w + h + 2 * M) * 16 + LIP + 44;
-    const cw = Math.ceil(maxX - minX), ch = Math.ceil(maxY - minY), glows = [];
+    const cw = Math.ceil(maxX - minX), ch = Math.ceil(maxY - minY), glows = []; SHAFTS = [];
     const c = mk(cw, ch), g = c.getContext('2d'); g.translate(-minX, -minY);
 
     // 1) outer rooms: darker floor, extended walls, clutter — then faded with an elliptical mask
@@ -196,6 +217,13 @@
       const tile = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)];
       fillPoly(g, jit < 0 && !border ? tile : tile, jit < 0 && !border ? A.dark(col, -jit) : col, 0);
       for (let s = 0; s < 7; s++) { g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.09)'; const p = P(i + r(), j + r()); g.fillRect(p[0], p[1], 2, 1); }
+      if (!border) { // light from the upper corner: bevelled tiles read as separate slabs
+        const a0 = P(i, j), a1 = P(i + 1, j + 1), marble = dc.floor === 'marble', gr = g.createLinearGradient(a0[0], a0[1], a1[0], a1[1]);
+        gr.addColorStop(0, 'rgba(255,255,255,' + (marble ? 0.085 : 0.04) + ')'); gr.addColorStop(0.55, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,' + (marble ? 0.22 : 0.13) + ')');
+        poly(g, tile); g.fillStyle = gr; g.fill();
+        if (dc.floor === 'carpet') for (let s = 0; s < 34; s++) { g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.055)' : 'rgba(0,0,0,0.16)'; const p = P(i + r(), j + r()); g.fillRect(p[0], p[1], 1, 1); }
+        if (marble && r() < 0.5) { g.strokeStyle = 'rgba(255,255,255,0.06)'; g.lineWidth = 1; g.beginPath(); const u = r(), v = r(); g.moveTo(...P(i + u, j + v)); g.lineTo(...P(i + DD.clamp(u + (r() - 0.5) * 0.9, 0, 1), j + DD.clamp(v + (r() - 0.5) * 0.9, 0, 1))); g.stroke(); }
+      }
       g.strokeStyle = pal.seam; g.lineWidth = 1; poly(g, tile); g.stroke();
       g.strokeStyle = 'rgba(255,255,255,0.05)'; g.beginPath(); g.moveTo(...P(i, j + 1)); g.lineTo(...P(i, j)); g.lineTo(...P(i + 1, j)); g.stroke();
       if (!border && r() < 0.1) { g.strokeStyle = 'rgba(8,10,12,0.55)'; g.lineWidth = 1.4; g.beginPath(); let u = r(), v = r(); g.moveTo(...P(i + u, j + v)); for (let s = 0; s < 4; s++) { u = DD.clamp(u + (r() - 0.5) * 0.5, 0, 1); v = DD.clamp(v + (r() - 0.5) * 0.5, 0, 1); g.lineTo(...P(i + u, j + v)); } g.stroke(); }
@@ -257,6 +285,48 @@
         g.globalAlpha = 1; for (let k = 1; k < pts.length; k += 2) { const p = P(pts[k][0], pts[k][1]); glows.push([p[0], p[1], 56, 28, '#ff6a2a', 0.3]); }
       }
     }
+    // floor character: veining + glossy window reflections (marble), foot-traffic wear + markings (carpet), AO along walls
+    {
+      const arena = [P(0, 0), P(w, 0), P(w, h), P(0, h)], cc = P(w / 2, h / 2);
+      const ground = (x0, y0, fn) => { const o = P(x0, y0); g.save(); g.translate(o[0], o[1]); g.transform(0.5, 0.25, -0.5, 0.25, 0, 0); fn(g); g.restore(); }; // 64 units per tile
+      if (dc.floor === 'marble') {
+        g.save(); poly(g, arena); g.clip(); g.lineCap = 'round'; g.lineJoin = 'round';
+        const vein = A.mix(pal.trim, '#ffffff', 0.55);
+        for (let n = 0; n < 16; n++) {
+          let u = r() * w, v = r() * h, a = r() * TAU; const pts = [[u, v]];
+          for (let k = 0; k < 10; k++) { a += (r() - 0.5) * 0.7; u += Math.cos(a) * 1.3; v += Math.sin(a) * 1.3; pts.push([u, v]); }
+          for (const [lw, col, al] of [[3.2, '#000000', 0.16], [1.1, vein, 0.1]]) { g.strokeStyle = col; g.globalAlpha = al; g.lineWidth = lw; g.beginPath(); pts.forEach(([a1, b1], i2) => { const q = P(a1, b1); if (i2) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.stroke(); }
+        }
+        g.globalAlpha = 1; g.globalCompositeOperation = 'lighter'; // sheen: two soft bands where the windows throw light across the polished stone
+        for (const [off, wd, al] of [[-120, 38, 0.06], [140, 70, 0.045]]) { g.save(); g.translate(cc[0] + off, cc[1] + off * 0.5); g.rotate(0.4636); const gr = g.createLinearGradient(0, -wd, 0, wd); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,' + al + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(-900, -wd, 1800, wd * 2); g.restore(); }
+        g.restore();
+      } else if (dc.floor === 'carpet') {
+        g.save(); poly(g, arena); g.clip(); g.lineCap = 'round';
+        for (const [a1, b1, a2, b2] of [[2, h / 2, w - 2, h / 2], [w / 2, 2, w / 2, h - 2]]) { // worn walkways
+          for (const [lw, col] of [[46, 'rgba(0,0,0,0.12)'], [22, 'rgba(0,0,0,0.1)'], [8, 'rgba(255,255,255,0.025)']]) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(...P(a1, b1)); g.lineTo(...P(a2, b2)); g.stroke(); }
+        }
+        g.restore();
+      }
+      if (dc.lanes) { // painted safety lanes
+        g.save(); poly(g, arena); g.clip(); g.setLineDash([13, 9]); g.lineWidth = 2.6;
+        for (const off of [-5.2, 5.2]) for (const [a1, b1, a2, b2] of [[1.4, h / 2 + off, w - 1.4, h / 2 + off], [w / 2 + off, 1.4, w / 2 + off, h - 1.4]]) { g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = 5; g.beginPath(); g.moveTo(...P(a1, b1)); g.lineTo(...P(a2, b2)); g.stroke(); g.strokeStyle = 'rgba(232,190,64,0.62)'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(...P(a1, b1)); g.lineTo(...P(a2, b2)); g.stroke(); }
+        g.setLineDash([]); g.restore();
+      }
+      if (dc.waves) { // acoustic ripple + glowing floor strips
+        g.save(); poly(g, arena); g.clip(); g.translate(cc[0], cc[1]); g.scale(1, 0.5); g.globalCompositeOperation = 'lighter';
+        for (let k = 1; k <= 6; k++) { g.strokeStyle = 'rgba(169,139,224,' + (0.1 - k * 0.011).toFixed(3) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, k * 82, 0, TAU); g.stroke(); }
+        g.restore(); g.save(); poly(g, arena); g.clip(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+        for (const yy of [3.2, h - 3.2]) { for (const [lw, al] of [[9, 0.07], [2.4, 0.5]]) { g.strokeStyle = 'rgba(190,150,255,' + al + ')'; g.lineWidth = lw; g.beginPath(); g.moveTo(...P(2, yy)); g.lineTo(...P(w - 2, yy)); g.stroke(); } }
+        g.restore();
+      }
+      if (dc.stencil) { // stencilled floor text, lying flat in the iso plane
+        g.globalAlpha = 0.3; g.fillStyle = dc.lanes ? '#e8be40' : '#d8d2c0'; g.font = '700 26px sans-serif'; g.textAlign = 'left';
+        ground(2.4, h - 2.2, (gg) => gg.fillText(dc.stencil, 0, 0)); ground(w - 2.6 - dc.stencil.length * 0.42, 2.9, (gg) => gg.fillText(dc.stencil, 0, 0));
+        g.globalAlpha = 1;
+      }
+      // ambient occlusion where the floor meets the back walls
+      for (let k = 0; k < 9; k++) { const a = (0.34 * Math.pow(1 - k / 9, 2)).toFixed(3), d0 = k * 0.28, d1 = d0 + 0.3; g.fillStyle = 'rgba(0,0,0,' + a + ')'; poly(g, [P(0, d0), P(w, d0), P(w, d1), P(0, d1)]); g.fill(); poly(g, [P(d0, 0), P(d1, 0), P(d1, h), P(d0, h)]); g.fill(); }
+    }
     // pooled fluorescent light on the carpet
     g.save(); g.globalCompositeOperation = 'lighter';
     for (let px = 3; px < w; px += 7) for (let py = 3; py < h; py += 7) { const p = P(px, py); A.glow(g, p[0], p[1], 4.3 * 45, 4.3 * 22.6, pal.light, 0.1); A.glow(g, p[0], p[1], 2 * 45, 2 * 22.6, pal.light, 0.06); }
@@ -267,7 +337,17 @@
     g.strokeStyle = pal.trim; g.globalAlpha = 0.6; g.lineWidth = 2; g.beginPath(); g.moveTo(...P(w, 0)); g.lineTo(...P(w, h)); g.lineTo(...P(0, h)); g.stroke(); g.globalAlpha = 1;
 
     // 4) back walls + ceiling
-    drawWall(g, 'a', 0, w, pal, dc, seed, glows); drawWall(g, 'b', 0, h, pal, dc, seed, glows);
+    SHAFTS = []; drawWall(g, 'a', 0, w, pal, dc, seed, glows); drawWall(g, 'b', 0, h, pal, dc, seed, glows);
+    g.save(); g.globalCompositeOperation = 'lighter'; // light spilling from windows and screens onto the floor
+    for (const [wall, ta, tb, name] of SHAFTS) {
+      const col = name === 'city' ? '255,120,70' : name === 'redscreen' ? '255,80,60' : name === 'screen' ? '120,220,235' : '196,226,255', k = name === 'window' ? 0.1 : name === 'city' ? 0.12 : 0.07, L = name === 'screen' ? 3.2 : 5, sk = 1.6;
+      for (let b = 0; b < 8; b++) {
+        const d0 = b * L / 8, d1 = (b + 1) * L / 8, al = (k * Math.pow(1 - b / 8, 1.6)).toFixed(3);
+        const pts = wall === 'a' ? [P(ta + d0 * sk / L, d0), P(tb + d0 * sk / L, d0), P(tb + d1 * sk / L, d1), P(ta + d1 * sk / L, d1)] : [P(d0, ta + d0 * sk / L), P(d0, tb + d0 * sk / L), P(d1, tb + d1 * sk / L), P(d1, ta + d1 * sk / L)];
+        fillPoly(g, pts, 'rgba(' + col + ',' + al + ')', 0);
+      }
+    }
+    g.restore();
 
     // 5) wall-side props (tall) and low edge clutter at the front
     const list = [], stripT = dc.strip || { cabinet: 3, plant: 2, copier: 1, cooler: 1, boxes: 2, bin: 1, vending: 1 };
@@ -299,6 +379,8 @@
   D.drawObstacle = function (g, o, pal) {
     ZB = 0;
     const stone = pal.obsA, x = o.x, y = o.y, w = o.w, h = o.h, z = o.z;
+    const tNow = (DD.game && DD.game.time) || 0, hitK = o.brk ? Math.max(0, 1 - (tNow - o.hitT) / 0.14) : 0;
+    if (hitK > 0) { g.save(); g.translate((Math.random() - 0.5) * 5 * hitK, (Math.random() - 0.5) * 3 * hitK); } // impact shudder
     if (o.kind === 'pillar') {
       box(g, x - 0.1, y - 0.1, w + 0.2, h + 0.2, 10, A.lite(stone, 0.18), { lw: 2.4 });
       box(g, x + 0.14, y + 0.14, w - 0.28, h - 0.28, z - 10, stone, { z0: 10, lw: 2.4 });
@@ -339,6 +421,23 @@
       fillPoly(g, quadX(x + w, y, y + h, 8, z), gl, 1.8); fillPoly(g, quadY(y + h, x, x + w, 8, z), gl, 1.8);
       fillPoly(g, [P(x, y, z), P(x + w, y, z), P(x + w, y + h, z), P(x, y + h, z)], 'rgba(170,215,238,0.22)', 2.2);
       g.strokeStyle = '#a98be0'; g.lineWidth = 2; g.beginPath(); g.moveTo(...P(x + w, y + h, 8)); g.lineTo(...P(x + w, y + h, z)); g.stroke();
+      // glass sheen + edge highlights so it reads as a pane, not a box
+      g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(220,240,255,0.55)'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(...P(x + w, y + h * 0.1, z - 4)); g.lineTo(...P(x + w, y + h * 0.1, 14)); g.moveTo(...P(x + w * 0.1, y + h, z - 4)); g.lineTo(...P(x + w * 0.1, y + h, 14)); g.stroke();
+      fillPoly(g, [P(x + w, y + h * 0.25, z - 8), P(x + w, y + h * 0.42, z - 8), P(x + w, y + h * 0.18, 20), P(x + w, y + h * 0.04, 20)], 'rgba(255,255,255,0.12)', 0);
+      fillPoly(g, [P(x + w * 0.25, y + h, z - 8), P(x + w * 0.42, y + h, z - 8), P(x + w * 0.18, y + h, 20), P(x + w * 0.04, y + h, 20)], 'rgba(255,255,255,0.1)', 0);
+      g.restore();
+      const dmgK = 1 - o.hp / o.maxHp;
+      if (dmgK > 0) { // spider-web cracks grow with damage
+        const rc = rng32(Math.floor(x * 97 + y * 31)); g.strokeStyle = 'rgba(235,248,255,0.85)'; g.lineWidth = 1.3;
+        const nC = Math.ceil(dmgK * 6);
+        for (const face of [0, 1]) for (let c = 0; c < nC; c++) {
+          let u = 0.3 + rc() * 0.4, zz = 24 + rc() * 22; g.beginPath(); const pt = (uu, z2) => face ? P(x + w, y + uu * h, z2) : P(x + uu * w, y + h, z2);
+          g.moveTo(...pt(u, zz));
+          for (let k = 0; k < 4; k++) { u = DD.clamp(u + (rc() - 0.5) * 0.28, 0.02, 0.98); zz = DD.clamp(zz + (rc() - 0.5) * 30, 10, z - 6); g.lineTo(...pt(u, zz)); }
+          g.stroke();
+        }
+      }
     } else if (o.kind === 'lyre') {
       const t = ((DD.game && DD.game.time) || 0);
       box(g, x - 0.1, y - 0.1, w + 0.2, h + 0.2, 12, '#5a4a6e', { lw: 2.4 }); box(g, x + 0.2, y + 0.2, w - 0.4, h - 0.4, z - 24, '#7a5c36', { z0: 12, lw: 2.4 });
@@ -364,5 +463,10 @@
       const front = w > h ? 'y' : 'x';
       for (let i = 0; i < 3; i++) { const u = 0.15 + i * 0.28; fillPoly(g, fq(front, x, y, w, h, u, u + 0.1, 24 + (i % 2) * 8, 34 + (i % 2) * 8), i % 2 ? '#e8d9a0' : '#f2eee2', 1); }
     }
+    if (o.brk && o.kind === 'desk' && o.hp < o.maxHp) { // scorch/dent marks on battered desks
+      g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 1.6; const k = 1 - o.hp / o.maxHp, rc = rng32(Math.floor(x * 53 + y * 17));
+      for (let i = 0; i < 1 + Math.ceil(k * 4); i++) { const u = rc(), v = rc(), a = rc() * TAU; g.beginPath(); g.moveTo(...P(x + u * w, y + v * h, 26)); g.lineTo(...P(x + u * w + Math.cos(a) * 0.5, y + v * h + Math.sin(a) * 0.4, 26)); g.stroke(); }
+    }
+    if (hitK > 0) g.restore();
   };
 })();

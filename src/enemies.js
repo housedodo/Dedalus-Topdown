@@ -286,7 +286,8 @@
           break;
         case 'charge': {
           e.t += dt;
-          const blocked = walk(e, e.lock, d.chargeSpeed * (e.enraged ? 1.1 : 1), dt);
+          let blocked = walk(e, e.lock, d.chargeSpeed * (e.enraged ? 1.1 : 1), dt);
+          if (blocked && DD.world.smashNear(e.x + Math.cos(e.lock) * 0.4, e.y + Math.sin(e.lock) * 0.4, e.r + 0.35, 99)) blocked = false; // barrels through glass and desks
           if (Math.random() < 0.5) DD.fx.puff(e.x, e.y, '#8a7a6a', 1, 1.5, 0.3, 6);
           if (!e.hit && hitCircle(e.x, e.y, e.r)) { e.hit = true; DD.combat.hurtPlayer(d.chargeDmg, e.x, e.y); }
           if (blocked && e.t > 0.1) {

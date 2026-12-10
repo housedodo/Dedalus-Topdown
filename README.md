@@ -72,5 +72,11 @@ only a render projection (`iso.js` + `render.js`).
 - Sprites: `src/sprites.js` is generated (base64 atlases, one row per animation) from the approved Gemini sheets via the codixel pipeline. `render.js` maps AI/player states to atlas rows (`enemyPose`); characters fall back to the vector shapes in `art.js` if an atlas fails to load. Zoom snaps to 0.5/0.75/1/2 so sprite pixels stay crisp.
 
 ## Floors (v5)
-Four themed floors cycle: Styx Lobby (slowing ink pools, turnstiles), Labyrinth Bullpen (cubicle partitions, bull pillars, cable troughs), Siren Call Center (glass pods, lyre pedestals, sonic-ring alarms), Tartarus Sky-Suite (lava-cracked marble, braziers, conference table, VP boss). Alarm hazards take a `theme` (fire/sonic/vent). Not yet implemented: Styx "Overtime" debuff, destructible glass/desks, ferryman boat.
+Four themed floors cycle: Styx Lobby (slowing ink pools, turnstiles), Labyrinth Bullpen (cubicle partitions, bull pillars, cable troughs), Siren Call Center (glass pods, lyre pedestals, sonic-ring alarms), Tartarus Sky-Suite (lava-cracked marble, braziers, conference table, VP boss). Alarm hazards take a `theme` (fire/sonic/vent). 
 Sprite atlases: empty-row gaps in VP charge and Talos slam frames were filled.
+
+## v6: Overtime, destructibles, environment depth
+- **Overtime:** standing in a Styx pool sets a 5s debuff that lingers after you leave (-20% swing speed, slower dash recharge, -12% move speed). HUD chip top-left, clock over the player's head.
+- **Destructibles:** glass pods (4 HP) and desks (6 HP) are `brk` obstacles. Light/heavy swings, Stapler, Escalate, sonic rings and the VP's charge all damage them. Shattering a pod cuts nearby enemies. Cracks grow with damage.
+- **Environment depth:** bevelled tiles, marble veining + window sheen, carpet fibre and foot-traffic wear, painted lanes / acoustic ripples / floor stencils, wainscot panels, wall light cones and floor-AO, window light shafts, cast + contact shadows for every obstacle, per-floor lightmap tint and drifting atmosphere (mist, dust, embers), reflections on marble.
+- Still not implemented: ferryman boat.

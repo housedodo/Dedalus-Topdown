@@ -27,6 +27,9 @@
   #hud { position: absolute; inset: 0; pointer-events: none; display: none; padding: 14px max(16px, env(safe-area-inset-left, 0px)) 14px max(16px, env(safe-area-inset-right, 0px)); }
   #hud.on { display: block; }
   .hud-tl { position: absolute; top: 14px; left: max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 3px; }
+  #status { display: flex; gap: 6px; margin-top: 4px; }
+  #status .chip { font: 600 11px/1 'Cinzel', Georgia, serif; letter-spacing: .12em; text-transform: uppercase; color: #7fe0d0; border: 1px solid rgba(127,224,208,.55); background: rgba(8,24,24,.72); padding: 5px 9px 5px 8px; border-radius: 2px; box-shadow: 0 0 12px rgba(127,224,208,.18); }
+  #status .chip small { color: #a9c8c4; letter-spacing: .04em; text-transform: none; font-weight: 400; margin-left: 6px; }
   .hud-bl { position: absolute; bottom: 18px; left: max(16px, env(safe-area-inset-left, 0px)); display: flex; align-items: flex-end; gap: 14px; }
   .hud-br { position: absolute; bottom: 18px; right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 8px; justify-items: end; max-width: 46vw; }
   .vitals { display: grid; gap: 7px; }
@@ -143,7 +146,7 @@
   <canvas id="game"></canvas>
 
   <div id="hud">
-    <div class="hud-tl"><div id="floorName"></div><div id="waveInfo"></div><div id="heat"></div></div>
+    <div class="hud-tl"><div id="floorName"></div><div id="waveInfo"></div><div id="heat"></div><div id="status"></div></div>
     <div id="bossbar"><div id="bossname"></div><div class="bossrail"><u id="bossghost"></u><i id="bossfill"></i></div></div>
     <div class="hud-bl">
       <div class="vitals"><div id="hp"><div class="ghost"></div><div class="fill"></div><div class="num"></div></div><div id="dash"></div></div>
@@ -372,9 +375,9 @@
       {
         id: 'styx', name: 'Styx Lobby', tag: 'Floor 1', blurb: 'Reception is closed. The river is not.',
         palette: { floorA: '#4a4944', floorB: '#51504a', border: '#34332f', seam: 'rgba(0,0,0,0.34)', rug: '#5a5547', rugLine: '#c9a45a', wall: '#55575c', wallB: '#47494e', wallLow: '#3a3b40', trim: '#c9a45a', lip: '#26262a', light: '#fff1d6', obsTop: '#9a9a95', obsA: '#7b7c7a', obsB: '#5f6368' },
-        decor: { wall: ['screen', 'poster', 'plain', 'board', 'window', 'screen'], strip: { kiosk: 3, bench: 2, plant: 2, cooler: 1, cabinet: 1, trophy: 1, bin: 1 }, low: { stanchion: 5, mat: 1, wetsign: 1 }, outer: { kiosk: 2, bench: 2, cabinet: 2, boxes: 2, plant: 1, pallet: 1, chairs: 1 } },
+        decor: { floor: 'marble', stencil: 'QUEUE HERE', wall: ['screen', 'poster', 'plain', 'board', 'window', 'screen'], strip: { kiosk: 3, bench: 2, plant: 2, cooler: 1, cabinet: 1, trophy: 1, bin: 1 }, low: { stanchion: 5, mat: 1, wetsign: 1 }, outer: { kiosk: 2, bench: 2, cabinet: 2, boxes: 2, plant: 1, pallet: 1, chairs: 1 } },
         obstacles: [
-          { kind: 'desk', cx: 0, cy: -9, w: 5, h: 1.4, z: 30, opt: true },
+          { kind: 'desk', brk: true, cx: 0, cy: -9, w: 5, h: 1.4, z: 30, opt: true },
           { kind: 'turnstile', cx: -7.5, cy: 3.5, w: 1.0, h: 0.7, z: 38 }, { kind: 'turnstile', cx: -6.2, cy: 3.5, w: 1.0, h: 0.7, z: 38 }, { kind: 'turnstile', cx: -4.9, cy: 3.5, w: 1.0, h: 0.7, z: 38 },
           { kind: 'turnstile', cx: 4.9, cy: 3.5, w: 1.0, h: 0.7, z: 38 }, { kind: 'turnstile', cx: 6.2, cy: 3.5, w: 1.0, h: 0.7, z: 38 }, { kind: 'turnstile', cx: 7.5, cy: 3.5, w: 1.0, h: 0.7, z: 38 },
           { kind: 'kiosk', cx: -8, cy: -7.5, w: 1.0, h: 0.9, z: 66 }, { kind: 'kiosk', cx: 8, cy: -7.5, w: 1.0, h: 0.9, z: 66 },
@@ -391,12 +394,12 @@
       {
         id: 'bullpen', name: 'Labyrinth Bullpen', tag: 'Floor 2', blurb: 'Daedalus built this part himself. He is not proud of it.',
         palette: { floorA: '#3a3c40', floorB: '#3f4145', border: '#2b2c30', seam: 'rgba(0,0,0,0.3)', rug: '#4a4c50', rugLine: '#a8864a', wall: '#6a695c', wallB: '#5b5a4e', wallLow: '#46453c', trim: '#a8864a', lip: '#222326', light: '#e8ecd8', obsTop: '#9a9da1', obsA: '#7a7d82', obsB: '#8d9094' },
-        decor: { cables: true, wall: ['plain', 'board', 'bull', 'board', 'vent', 'poster'], strip: { cabinet: 4, copier: 1, bin: 2, boxes: 1, plant: 1, extinguisher: 1 }, low: { shreds: 3, lowbox: 1, mat: 1 }, outer: { cabinet: 3, chairs: 3, boxes: 2, rack: 1, pallet: 1, bin: 1 } },
+        decor: { floor: 'carpet', lanes: true, stencil: 'LANE B', cables: true, wall: ['plain', 'board', 'bull', 'board', 'vent', 'poster'], strip: { cabinet: 4, copier: 1, bin: 2, boxes: 1, plant: 1, extinguisher: 1 }, low: { shreds: 3, lowbox: 1, mat: 1 }, outer: { cabinet: 3, chairs: 3, boxes: 2, rack: 1, pallet: 1, bin: 1 } },
         obstacles: [
           { kind: 'wall', cx: -5, cy: -5, w: 7, h: 0.8, z: 46 }, { kind: 'wall', cx: -8.4, cy: -2, w: 0.8, h: 6, z: 46 },
           { kind: 'wall', cx: 5, cy: 5, w: 7, h: 0.8, z: 46 }, { kind: 'wall', cx: 8.4, cy: 2, w: 0.8, h: 6, z: 46 },
           { kind: 'wall', cx: 4.5, cy: -4.5, w: 0.8, h: 5, z: 46 }, { kind: 'wall', cx: -4.5, cy: 4.5, w: 0.8, h: 5, z: 46 },
-          { kind: 'desk', cx: -3, cy: -2, w: 2.6, h: 1.2, z: 28, opt: true }, { kind: 'desk', cx: 3, cy: 2, w: 2.6, h: 1.2, z: 28, opt: true },
+          { kind: 'desk', brk: true, cx: -3, cy: -2, w: 2.6, h: 1.2, z: 28, opt: true }, { kind: 'desk', brk: true, cx: 3, cy: 2, w: 2.6, h: 1.2, z: 28, opt: true },
           { kind: 'bullpillar', cx: 0, cy: 0, w: 1.7, h: 1.7, z: 84 },
           { kind: 'bullpillar', cx: -9.5, cy: 9, w: 1.6, h: 1.6, z: 78, opt: true }, { kind: 'bullpillar', cx: 9.5, cy: -9, w: 1.6, h: 1.6, z: 78, opt: true },
         ],
@@ -411,12 +414,12 @@
       {
         id: 'callcenter', name: 'Siren Call Center', tag: 'Floor 3', blurb: 'Your call is important to us. Please hold. Do not hold.',
         palette: { floorA: '#3a3548', floorB: '#403b4f', border: '#2a2636', seam: 'rgba(0,0,0,0.32)', rug: '#4a4260', rugLine: '#a98be0', wall: '#554a6b', wallB: '#483f5c', wallLow: '#3a3249', trim: '#a98be0', lip: '#221e2c', light: '#e6d8ff', obsTop: '#9d94b0', obsA: '#7d7592', obsB: '#6a6280' },
-        decor: { wall: ['foam', 'foam', 'wave', 'door', 'foam', 'window'], strip: { cabinet: 2, sofa: 2, cooler: 1, plant: 2, bin: 1, extinguisher: 1 }, low: { mat: 2, wetsign: 1, cone: 1 }, outer: { cabinet: 2, chairs: 3, sofa: 1, plant: 1, boxes: 1 } },
+        decor: { floor: 'carpet', waves: true, stencil: 'PLEASE HOLD', wall: ['foam', 'foam', 'wave', 'door', 'foam', 'window'], strip: { cabinet: 2, sofa: 2, cooler: 1, plant: 2, bin: 1, extinguisher: 1 }, low: { mat: 2, wetsign: 1, cone: 1 }, outer: { cabinet: 2, chairs: 3, sofa: 1, plant: 1, boxes: 1 } },
         obstacles: [
           { kind: 'lyre', cx: 0, cy: 0, w: 1.4, h: 1.4, z: 78 }, { kind: 'lyre', cx: -7.5, cy: -6.5, w: 1.2, h: 1.2, z: 72, opt: true }, { kind: 'lyre', cx: 7.5, cy: 6.5, w: 1.2, h: 1.2, z: 72, opt: true },
-          { kind: 'glasspod', cx: -5, cy: 4.5, w: 2.4, h: 2.4, z: 60 }, { kind: 'glasspod', cx: 5, cy: -4.5, w: 2.4, h: 2.4, z: 60 },
-          { kind: 'glasspod', cx: -5.5, cy: -2.5, w: 2.2, h: 2.2, z: 60, opt: true }, { kind: 'glasspod', cx: 5.5, cy: 2.5, w: 2.2, h: 2.2, z: 60, opt: true },
-          { kind: 'desk', cx: 0, cy: 8.5, w: 4.2, h: 1.2, z: 28, opt: true },
+          { kind: 'glasspod', brk: true, cx: -5, cy: 4.5, w: 2.4, h: 2.4, z: 60 }, { kind: 'glasspod', brk: true, cx: 5, cy: -4.5, w: 2.4, h: 2.4, z: 60 },
+          { kind: 'glasspod', brk: true, cx: -5.5, cy: -2.5, w: 2.2, h: 2.2, z: 60, opt: true }, { kind: 'glasspod', brk: true, cx: 5.5, cy: 2.5, w: 2.2, h: 2.2, z: 60, opt: true },
+          { kind: 'desk', brk: true, cx: 0, cy: 8.5, w: 4.2, h: 1.2, z: 28, opt: true },
         ],
         hazards: [],
         rules: [{ type: 'alarm', every: 4.6, theme: 'sonic' }],
@@ -429,10 +432,10 @@
       {
         id: 'tartarus', name: 'Tartarus Sky-Suite', tag: 'Floor 4', blurb: 'The view is incredible. So is the drop.',
         palette: { floorA: '#24252b', floorB: '#2a2b32', border: '#17181c', seam: 'rgba(0,0,0,0.45)', rug: '#2f2a30', rugLine: '#d6b45a', wall: '#3a3236', wallB: '#2f2a2e', wallLow: '#241f22', trim: '#d6b45a', lip: '#15151a', light: '#ffd9b0', obsTop: '#8a6a4a', obsA: '#7a5a3e', obsB: '#6b4a36' },
-        decor: { inlay: true, noRug: true, lava: 6, wall: ['city', 'city', 'redscreen', 'plain', 'city'], strip: { server: 2, trophy: 2, plant: 1, brazier: 2, cabinet: 1 }, low: { mat: 1, wetsign: 1, shreds: 1 }, outer: { server: 2, cabinet: 2, boxes: 1, chairs: 2, brazier: 1 } },
+        decor: { floor: 'marble', stencil: 'EXECUTIVE ONLY', inlay: true, noRug: true, lava: 6, wall: ['city', 'city', 'redscreen', 'plain', 'city'], strip: { server: 2, trophy: 2, plant: 1, brazier: 2, cabinet: 1 }, low: { mat: 1, wetsign: 1, shreds: 1 }, outer: { server: 2, cabinet: 2, boxes: 1, chairs: 2, brazier: 1 } },
         obstacles: [
           { kind: 'table', cx: 0, cy: -1, w: 7, h: 2.2, z: 28 },
-          { kind: 'desk', cx: -6.5, cy: 6, w: 3.2, h: 1.3, z: 28 }, { kind: 'desk', cx: 6.5, cy: 6, w: 3.2, h: 1.3, z: 28, opt: true },
+          { kind: 'desk', brk: true, cx: -6.5, cy: 6, w: 3.2, h: 1.3, z: 28 }, { kind: 'desk', brk: true, cx: 6.5, cy: 6, w: 3.2, h: 1.3, z: 28, opt: true },
           { kind: 'brazier', cx: -7.5, cy: -5.5, w: 1.0, h: 1.0, z: 40 }, { kind: 'brazier', cx: 7.5, cy: -5.5, w: 1.0, h: 1.0, z: 40 },
           { kind: 'pillar', cx: -7.5, cy: -8.5, w: 1.5, h: 1.5, z: 72, opt: true }, { kind: 'pillar', cx: 7.5, cy: -8.5, w: 1.5, h: 1.5, z: 72, opt: true },
         ],
@@ -718,7 +721,8 @@
     W.obstacles = [];
     for (const o of def.obstacles) {
       if (bp.walls === 'less' && o.opt) continue;
-      const r = { kind: o.kind, x: cx + o.cx - o.w / 2, y: cy + o.cy - o.h / 2, w: o.w, h: o.h, z: o.z };
+      const r = { kind: o.kind, x: cx + o.cx - o.w / 2, y: cy + o.cy - o.h / 2, w: o.w, h: o.h, z: o.z, brk: !!o.brk, hp: o.brk ? (o.kind === 'glasspod' ? 4 : 6) : 0, hitT: -9 };
+      r.maxHp = r.hp;
       if (r.x < 1.2 || r.y < 1.2 || r.x + r.w > W.w - 1.2 || r.y + r.h > W.h - 1.2) continue; // dropped when the arena shrinks past it
       W.obstacles.push(r);
     }
@@ -726,7 +730,7 @@
       for (let i = 0, tries = 0; i < 4 && tries < 60; tries++) {
         const x = DD.rr(3, W.w - 5), y = DD.rr(3, W.h - 5);
         if (Math.hypot(x - cx, y - (cy + 6)) < 4) continue; // keep the spawn area clear
-        const cand = { kind: 'desk', x, y, w: 1.8, h: 1.8, z: 30 };
+        const cand = { kind: 'desk', x, y, w: 1.8, h: 1.8, z: 30, brk: true, hp: 6, maxHp: 6, hitT: -9 };
         let ok = true;
         for (const o of W.obstacles) if (cand.x < o.x + o.w + 1.2 && cand.x + cand.w > o.x - 1.2 && cand.y < o.y + o.h + 1.2 && cand.y + cand.h > o.y - 1.2) ok = false;
         if (ok) { W.obstacles.push(cand); i++; }
@@ -756,6 +760,53 @@
       }
     }
     return blocked;
+  };
+
+  // ── destructible obstacles (glass pods, desks) ───────────────────────────
+  W.obstacleAt = function (x, y, r) {
+    for (const o of W.obstacles) {
+      const px = DD.clamp(x, o.x, o.x + o.w), py = DD.clamp(y, o.y, o.y + o.h);
+      if ((x - px) * (x - px) + (y - py) * (y - py) < r * r) return o;
+    }
+    return null;
+  };
+  W.breakObstacle = function (o) {
+    const i = W.obstacles.indexOf(o); if (i < 0) return;
+    W.obstacles.splice(i, 1);
+    const cx = o.x + o.w / 2, cy = o.y + o.h / 2, F = DD.fx, glass = o.kind === 'glasspod';
+    F.addShake(glass ? 6 : 4); F.addHitstop(0.04);
+    F.decal(glass ? 'glass' : 'debris', cx, cy, Math.max(o.w, o.h) * 0.8, glass ? '#b8dcf0' : '#c9c4b4');
+    const n = glass ? 26 : 14;
+    for (let k = 0; k < n; k++) F.spark(cx + DD.rr(-o.w / 2, o.w / 2) * 0.8, cy + DD.rr(-o.h / 2, o.h / 2) * 0.8, glass ? (k % 3 ? '#cfeaff' : '#c79bff') : (k % 2 ? '#f2eee2' : '#9a8a70'), 1, glass ? 9 : 6, DD.rr(0.35, 0.8), DD.rr(8, (o.z || 40) * 0.8));
+    F.ring(cx, cy, 0.3, glass ? 2.4 : 1.6, glass ? '#cfeaff' : '#d8c9a8', 0.35, 4);
+    F.puff(cx, cy, glass ? '#9fc4dc' : '#8a7a6a', 8, 4, 0.5, 8);
+    DD.audio.play(glass ? 'crit' : 'slam');
+    if (glass) { // the shatter bursts outward and cuts anything standing near
+      for (const e of DD.enemies.list) {
+        if (e.dead || e.spawnT > 0) continue;
+        const d = Math.hypot(e.x - cx, e.y - cy);
+        if (d < 2.0 + Math.max(o.w, o.h) / 2) DD.combat.damageEnemy(e, 1.5, { kb: 0.7, ang: Math.atan2(e.y - cy, e.x - cx), poise: 1, hitstop: 0.02, shake: 0 });
+      }
+      F.float(cx, cy, 'SHATTER', '#cfeaff', 14);
+    }
+  };
+  W.hurtObstacle = function (o, dmg) {
+    if (!o || !o.brk) return false;
+    o.hp -= dmg; o.hitT = DD.game ? DD.game.time : 0;
+    DD.fx.spark(o.x + o.w / 2, o.y + o.h / 2, o.kind === 'glasspod' ? '#cfeaff' : '#e8e4d6', 4, 6, 0.3, (o.z || 40) * 0.5);
+    DD.audio.play('hit');
+    if (o.hp <= 0) W.breakObstacle(o);
+    return true;
+  };
+  // damage every destructible whose footprint is within r of (x,y); returns how many were touched
+  W.smashNear = function (x, y, r, dmg) {
+    let n = 0;
+    for (const o of W.obstacles.slice()) {
+      if (!o.brk) continue;
+      const px = DD.clamp(x, o.x, o.x + o.w), py = DD.clamp(y, o.y, o.y + o.h);
+      if ((x - px) * (x - px) + (y - py) * (y - py) < r * r) { W.hurtObstacle(o, dmg); n++; }
+    }
+    return n;
   };
 
   W.move = function (e, dx, dy) { e.x += dx; e.y += dy; return W.resolve(e); };
@@ -804,6 +855,8 @@
     return m;
   };
 
+  H.styxAt = (x, y) => { for (const h of H.list) if (h.type === 'styx' && Math.hypot(x - h.x, y - h.y) < h.r) return true; return false; };
+
   function spawnRule(r) {
     const W = DD.world, P = DD.player;
     if (r.type === 'alarm') {
@@ -842,7 +895,7 @@
       h.t += dt;
       if (h.type === 'alarm') {
         if (h.state === 'tele') {
-          if (h.t >= h.tele) { h.state = 'active'; h.t = 0; h.tickT = 0; DD.fx.addShake(3); DD.fx.puff(h.x, h.y, '#ff9a3d', 10, 4, 0.5, 7); }
+          if (h.t >= h.tele) { h.state = 'active'; h.t = 0; h.tickT = 0; DD.fx.addShake(3); DD.fx.puff(h.x, h.y, '#ff9a3d', 10, 4, 0.5, 7); if (h.theme === 'sonic') W.smashNear(h.x, h.y, h.r + 0.4, 4); }
         } else {
           if (h.t >= h.life) { H.list.splice(i, 1); continue; }
           damageZone(h, dt);
@@ -888,7 +941,7 @@
       p.tt = (p.tt || 0) + dt;
       if (p.tt >= 0.016) { p.tt = 0; (p.trail || (p.trail = [])).push(p.x, p.y); if (p.trail.length > 16) p.trail.splice(0, 2); }
       let dead = p.t >= p.life;
-      if (!dead && W.hitsObstacle(p.x, p.y, p.r * 0.6)) { dead = true; DD.fx.spark(p.x, p.y, p.color, 4, 3, 0.25); }
+      if (!dead && W.hitsObstacle(p.x, p.y, p.r * 0.6)) { dead = true; DD.fx.spark(p.x, p.y, p.color, 4, 3, 0.25); if (p.friendly) W.hurtObstacle(W.obstacleAt(p.x, p.y, p.r * 0.6 + 0.05), 1); }
       if (!dead) {
         if (p.friendly) {
           for (const e of DD.enemies.list) {
@@ -1031,7 +1084,7 @@
       x: 0, y: 0, r: D.radius, hp: D.hp, maxHp: D.hp, aim: 0, state: 'free', t: 0, combo: 0, atk: null, atkAng: 0, hitSet: null,
       charges: D.dash.charges, dashDir: 0, iframe: 0, invuln: 0, flash: 0, qcd: 0, ecd: 0, chargeT: 0, strikeUntil: -1, lastEnd: -9,
       boons: [], stats: blankStats(), sev: 0, trail: [], trailT: 0, swing: null, dead: false, mouseW: { x: 0, y: 0 }, moving: false, walkT: 0,
-      tagCounts: {}, mdir: { x: 0, y: 0 }, strikeAtk: false,
+      overtime: 0, tagCounts: {}, mdir: { x: 0, y: 0 }, strikeAtk: false,
     });
     P.recompute();
   };
@@ -1058,7 +1111,7 @@
 
   // ── Starting actions ─────────────────────────────────────────────────────
   function startAttack(kind, idx) {
-    const w = weapon(), S = P.stats, G = DD.game, spd = 1 + S.attackSpeed;
+    const w = weapon(), S = P.stats, G = DD.game, spd = (1 + S.attackSpeed) * (P.overtime > 0 ? 0.8 : 1);
     let a, dmg, strike = false;
     if (kind === 'heavy') {
       const base = w.heavy, full = P.chargeT >= DD.DATA.player.charge.full;
@@ -1109,6 +1162,7 @@
     const R = D.radius * (1 + S.escRadius);
     P.iframe = Math.max(P.iframe, D.iframe);
     DD.fx.ring(P.x, P.y, 0.4, R, '#ffd37a', 0.35, 5); DD.fx.puff(P.x, P.y, '#ffd37a', 12, 6, 0.4, 7);
+    DD.world.smashNear(P.x, P.y, R, 4);
     DD.fx.addShake(7); DD.fx.addHitstop(0.07); DD.audio.play('escalate');
     for (const e of DD.enemies.list) {
       if (e.dead || e.spawnT > 0) continue;
@@ -1132,6 +1186,13 @@
       P.hitSet.add(e);
       DD.combat.playerHit(e, a.dmg, { kb: a.kb, ang: P.atkAng, poise: a.poise, hitstop: a.hitstop, shake: a.shake });
     }
+    for (const o of DD.world.obstacles.slice()) { // glass pods and desks can be smashed
+      if (!o.brk || P.hitSet.has(o)) continue;
+      const px = DD.clamp(P.x, o.x, o.x + o.w), py = DD.clamp(P.y, o.y, o.y + o.h), dx = px - P.x, dy = py - P.y, d = Math.hypot(dx, dy);
+      if (d > a.range + 0.3) continue;
+      if (d > 0.3 && Math.abs(DD.angleDiff(P.atkAng, Math.atan2(dy, dx))) > a.arc / 2 + 0.9) continue; // generous: aim is offset to chest height
+      P.hitSet.add(o); DD.world.hurtObstacle(o, a.kind === 'heavy' ? 3 : 1.5); DD.fx.addHitstop(0.03);
+    }
   }
 
   // ── Per-step update ──────────────────────────────────────────────────────
@@ -1141,9 +1202,15 @@
     P.invuln = Math.max(0, P.invuln - dt); P.iframe = Math.max(0, P.iframe - dt); P.flash = Math.max(0, P.flash - dt);
     P.qcd = Math.max(0, P.qcd - dt); P.ecd = Math.max(0, P.ecd - dt);
     const maxCh = P.maxCharges();
-    if (P.charges < maxCh) P.charges = Math.min(maxCh, P.charges + dt / (D.dash.recharge * Math.max(0.25, 1 + S.dashRecharge)));
+    if (P.charges < maxCh) P.charges = Math.min(maxCh, P.charges + dt * (P.overtime > 0 ? 0.55 : 1) / (D.dash.recharge * Math.max(0.25, 1 + S.dashRecharge)));
 
     // aim (ground point under the cursor, at chest height)
+    // Overtime: wading through the Styx clocks you in. Slower swings, slower dashes, heavier feet, for a few seconds after you climb out.
+    if (DD.hazards.styxAt(P.x, P.y)) {
+      if (P.overtime <= 0) { DD.fx.float(P.x, P.y - 0.4, 'OVERTIME', '#7fe0d0', 17); DD.fx.ring(P.x, P.y, 0.3, 1.4, '#7fe0d0', 0.4, 3); }
+      P.overtime = 5;
+    } else P.overtime = Math.max(0, P.overtime - dt);
+
     const m = DD.iso.fromScreen(I.mx, I.my + AIM_OFF * DD.iso.zoom);
     P.mouseW = m; P.aim = Math.atan2(m.y - P.y, m.x - P.x);
 
@@ -1153,7 +1220,7 @@
     const ml = Math.hypot(mx, my);
     if (ml > 0) { mx /= ml; my /= ml; }
     P.moving = ml > 0; P.mdir.x = mx; P.mdir.y = my;
-    const speed = D.speed * (1 + S.moveSpeed) * DD.hazards.slowAt(P.x, P.y);
+    const speed = D.speed * (1 + S.moveSpeed) * DD.hazards.slowAt(P.x, P.y) * (P.overtime > 0 ? 0.88 : 1);
     const walk = (mul) => { if (P.moving) { W.move(P, mx * speed * mul * dt, my * speed * mul * dt); P.walkT += dt * speed * mul; } };
 
     if (G.time - P.lastEnd > D.comboReset && P.state === 'free') P.combo = 0;
@@ -1518,7 +1585,8 @@
           break;
         case 'charge': {
           e.t += dt;
-          const blocked = walk(e, e.lock, d.chargeSpeed * (e.enraged ? 1.1 : 1), dt);
+          let blocked = walk(e, e.lock, d.chargeSpeed * (e.enraged ? 1.1 : 1), dt);
+          if (blocked && DD.world.smashNear(e.x + Math.cos(e.lock) * 0.4, e.y + Math.sin(e.lock) * 0.4, e.r + 0.35, 99)) blocked = false; // barrels through glass and desks
           if (Math.random() < 0.5) DD.fx.puff(e.x, e.y, '#8a7a6a', 1, 1.5, 0.3, 6);
           if (!e.hit && hitCircle(e.x, e.y, e.r)) { e.hit = true; DD.combat.hurtPlayer(d.chargeDmg, e.x, e.y); }
           if (blocked && e.t > 0.1) {
@@ -1841,6 +1909,7 @@
   const INK = A.INK, TAU = Math.PI * 2;
   const M = 6, WALLH = 88, CEIL = 46, LIP = 16;
   let ZB = 0; // current base elevation in px (negative = lower than the arena floor)
+  let SHAFTS = []; // window light shafts collected while walls are drawn
 
   const sx = (x, y) => (x - y) * 32, sy = (x, y) => (x + y) * 16;
   const P = (x, y, z) => [sx(x, y), sy(x, y) - (z || 0) - ZB];
@@ -1963,14 +2032,33 @@
     fillPoly(g, Q(t0, t1, 0, 30), low, 0); fillPoly(g, Q(t0, t1, 30, WALLH), up, 0);
     fillPoly(g, Q(t0, t1, 27, 31), pal.trim, 0); fillPoly(g, Q(t0, t1, 0, 5), A.dark(low, 0.35), 0); fillPoly(g, Q(t0, t1, WALLH - 4, WALLH), A.dark(up, 0.3), 0);
     g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 1; for (let t = Math.ceil(t0); t < t1; t += 1) { g.beginPath(); g.moveTo(...W2(t, 0)); g.lineTo(...W2(t, WALLH)); g.stroke(); } // panel seams
+    // wainscot panels: raised, with lit top edge and shaded bottom edge
+    for (let t = Math.ceil(t0 - 0.01); t + 1 <= t1 + 0.01; t++) {
+      fillPoly(g, Q(t + 0.08, t + 0.92, 6, 25), A.lite(low, 0.05), 1.2);
+      g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 1; g.beginPath(); g.moveTo(...W2(t + 0.1, 24.5)); g.lineTo(...W2(t + 0.9, 24.5)); g.stroke();
+      g.strokeStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.moveTo(...W2(t + 0.1, 6.5)); g.lineTo(...W2(t + 0.9, 6.5)); g.stroke();
+    }
+    // conduit run with junction boxes
+    g.lineCap = 'round'; g.strokeStyle = '#0d1114'; g.lineWidth = 5; g.beginPath(); g.moveTo(...W2(t0, WALLH - 12)); g.lineTo(...W2(t1, WALLH - 12)); g.stroke();
+    g.strokeStyle = '#3c454d'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(...W2(t0, WALLH - 11)); g.lineTo(...W2(t1, WALLH - 11)); g.stroke();
+    for (let t = Math.ceil(t0 / 4) * 4 + 1; t < t1 - 0.3; t += 4) fillPoly(g, Q(t - 0.12, t + 0.12, WALLH - 18, WALLH - 6), '#2c343b', 1.4);
+    // depth shading: contact darkness at the floor, falloff under the ceiling, darker inner corner
+    for (let k = 0; k < 12; k++) {
+      const z0 = k * WALLH / 12, z1 = z0 + WALLH / 12 + 0.6, a = k < 5 ? 0.34 * Math.pow(1 - k / 5, 2) : k > 6 ? 0.3 * Math.pow((k - 6) / 5, 2) : 0;
+      if (a > 0.005) fillPoly(g, Q(t0, t1, z0, z1), 'rgba(2,4,8,' + a.toFixed(3) + ')', 0);
+    }
+    if (t0 <= 0.01) for (let s2 = 0; s2 < 6; s2++) fillPoly(g, Q(s2 * 0.3, s2 * 0.3 + 0.3, 0, WALLH), 'rgba(0,0,0,' + (0.24 * (1 - s2 / 6)).toFixed(3) + ')', 0);
     const names = dc.wall || ['window', 'plain', 'board', 'poster'];
     for (let k = Math.floor(t0 / 3) * 3; k < t1; k += 3) {
       if (k + 3 <= t0 + 0.01 || k >= t1) continue;
       const r = rng32(seed ^ (wall === 'a' ? 0x9e37 : 0x7f4a) ^ (k * 2654435761));
       const name = k === 0 && wall === 'a' ? 'door' : names[Math.floor(r() * names.length)];
       const ta = k + 0.35, tb = k + 2.65;
-      if (ta >= t0 - 0.01 && tb <= t1 + 0.01) FEATURE[name](g, wall, ta, tb, Q, W2, r);
-      if (k % 6 === 0 && ta >= t0 && tb <= t1) { fillPoly(g, Q(ta + 0.2, tb - 0.2, WALLH + 30, WALLH + 35), '#eaf5ee', 1.6); const c = W2((ta + tb) / 2, WALLH + 32); glows.push([c[0], c[1], 90, 60, '#cfe6dc', 0.35]); }
+      if (ta >= t0 - 0.01 && tb <= t1 + 0.01) { FEATURE[name](g, wall, ta, tb, Q, W2, r); if (name === 'window' || name === 'city' || name === 'redscreen' || name === 'screen') SHAFTS.push([wall, ta, tb, name]); }
+      if (k % 6 === 0 && ta >= t0 && tb <= t1) { fillPoly(g, Q(ta + 0.2, tb - 0.2, WALLH + 30, WALLH + 35), '#eaf5ee', 1.6); const c = W2((ta + tb) / 2, WALLH + 32); glows.push([c[0], c[1], 90, 60, '#cfe6dc', 0.35]);
+        g.save(); g.globalCompositeOperation = 'lighter'; const cm = (ta + tb) / 2; // wall-washer cone
+        for (let b = 0; b < 8; b++) { const za = WALLH - 2 - b * (WALLH / 8), zb = za - WALLH / 8, hw = (z) => 0.35 + (1 - z / WALLH) * 1.1; fillPoly(g, [W2(cm - hw(za), za), W2(cm + hw(za), za), W2(cm + hw(zb), zb), W2(cm - hw(zb), zb)], 'rgba(255,244,214,' + (0.012 + 0.05 * (1 - b / 8)).toFixed(3) + ')', 0); }
+        g.restore(); }
     }
     g.lineWidth = 3; g.strokeStyle = INK; g.lineJoin = 'round';
     g.beginPath(); g.moveTo(...W2(t0, 0)); g.lineTo(...W2(t0, WALLH + CEIL)); g.moveTo(...W2(t1, 0)); g.lineTo(...W2(t1, WALLH + CEIL)); g.moveTo(...W2(t0, WALLH)); g.lineTo(...W2(t1, WALLH)); g.stroke();
@@ -1981,6 +2069,7 @@
   function pickWeighted(r, table) { let tot = 0; for (const k in table) tot += table[k]; let v = r() * tot; for (const k in table) { v -= table[k]; if (v <= 0) return k; } return Object.keys(table)[0]; }
   function drawProp(g, name, x, y, front, r, glows) {
     const p = PROPS[name], w = front === 'x' ? p.depth : p.along, h = front === 'x' ? p.along : p.depth;
+    if (!p.low || name === 'stanchion') { const cc = P(x + w / 2, y + h / 2, 0); A.glow(g, cc[0] + 4, cc[1] + 3, (w + h) * 30 + 10, (w + h) * 15 + 5, '#000000', p.low ? 0.3 : 0.6); }
     p.draw(g, x, y, w, h, front, r);
     if (p.glow) { const c = fq(front, x, y, w, h, 0.4, 0.4, 30, 30)[0]; glows.push([c[0], c[1] + 6, 54, 50, p.glow[0], 0.28]); }
     return [w, h];
@@ -1990,7 +2079,7 @@
   D.bake = function (W, def, floorN) {
     const w = W.w, h = W.h, pal = W.palette, dc = def.decor || {}, seed = hash(def.id) + floorN * 7919, r = rng32(seed);
     const minX = -(h + M) * 32 - 10, maxX = (w + M) * 32 + 10, minY = -(WALLH + CEIL) - 12, maxY = (w + h + 2 * M) * 16 + LIP + 44;
-    const cw = Math.ceil(maxX - minX), ch = Math.ceil(maxY - minY), glows = [];
+    const cw = Math.ceil(maxX - minX), ch = Math.ceil(maxY - minY), glows = []; SHAFTS = [];
     const c = mk(cw, ch), g = c.getContext('2d'); g.translate(-minX, -minY);
 
     // 1) outer rooms: darker floor, extended walls, clutter — then faded with an elliptical mask
@@ -2027,6 +2116,13 @@
       const tile = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)];
       fillPoly(g, jit < 0 && !border ? tile : tile, jit < 0 && !border ? A.dark(col, -jit) : col, 0);
       for (let s = 0; s < 7; s++) { g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.09)'; const p = P(i + r(), j + r()); g.fillRect(p[0], p[1], 2, 1); }
+      if (!border) { // light from the upper corner: bevelled tiles read as separate slabs
+        const a0 = P(i, j), a1 = P(i + 1, j + 1), marble = dc.floor === 'marble', gr = g.createLinearGradient(a0[0], a0[1], a1[0], a1[1]);
+        gr.addColorStop(0, 'rgba(255,255,255,' + (marble ? 0.085 : 0.04) + ')'); gr.addColorStop(0.55, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,' + (marble ? 0.22 : 0.13) + ')');
+        poly(g, tile); g.fillStyle = gr; g.fill();
+        if (dc.floor === 'carpet') for (let s = 0; s < 34; s++) { g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.055)' : 'rgba(0,0,0,0.16)'; const p = P(i + r(), j + r()); g.fillRect(p[0], p[1], 1, 1); }
+        if (marble && r() < 0.5) { g.strokeStyle = 'rgba(255,255,255,0.06)'; g.lineWidth = 1; g.beginPath(); const u = r(), v = r(); g.moveTo(...P(i + u, j + v)); g.lineTo(...P(i + DD.clamp(u + (r() - 0.5) * 0.9, 0, 1), j + DD.clamp(v + (r() - 0.5) * 0.9, 0, 1))); g.stroke(); }
+      }
       g.strokeStyle = pal.seam; g.lineWidth = 1; poly(g, tile); g.stroke();
       g.strokeStyle = 'rgba(255,255,255,0.05)'; g.beginPath(); g.moveTo(...P(i, j + 1)); g.lineTo(...P(i, j)); g.lineTo(...P(i + 1, j)); g.stroke();
       if (!border && r() < 0.1) { g.strokeStyle = 'rgba(8,10,12,0.55)'; g.lineWidth = 1.4; g.beginPath(); let u = r(), v = r(); g.moveTo(...P(i + u, j + v)); for (let s = 0; s < 4; s++) { u = DD.clamp(u + (r() - 0.5) * 0.5, 0, 1); v = DD.clamp(v + (r() - 0.5) * 0.5, 0, 1); g.lineTo(...P(i + u, j + v)); } g.stroke(); }
@@ -2088,6 +2184,48 @@
         g.globalAlpha = 1; for (let k = 1; k < pts.length; k += 2) { const p = P(pts[k][0], pts[k][1]); glows.push([p[0], p[1], 56, 28, '#ff6a2a', 0.3]); }
       }
     }
+    // floor character: veining + glossy window reflections (marble), foot-traffic wear + markings (carpet), AO along walls
+    {
+      const arena = [P(0, 0), P(w, 0), P(w, h), P(0, h)], cc = P(w / 2, h / 2);
+      const ground = (x0, y0, fn) => { const o = P(x0, y0); g.save(); g.translate(o[0], o[1]); g.transform(0.5, 0.25, -0.5, 0.25, 0, 0); fn(g); g.restore(); }; // 64 units per tile
+      if (dc.floor === 'marble') {
+        g.save(); poly(g, arena); g.clip(); g.lineCap = 'round'; g.lineJoin = 'round';
+        const vein = A.mix(pal.trim, '#ffffff', 0.55);
+        for (let n = 0; n < 16; n++) {
+          let u = r() * w, v = r() * h, a = r() * TAU; const pts = [[u, v]];
+          for (let k = 0; k < 10; k++) { a += (r() - 0.5) * 0.7; u += Math.cos(a) * 1.3; v += Math.sin(a) * 1.3; pts.push([u, v]); }
+          for (const [lw, col, al] of [[3.2, '#000000', 0.16], [1.1, vein, 0.1]]) { g.strokeStyle = col; g.globalAlpha = al; g.lineWidth = lw; g.beginPath(); pts.forEach(([a1, b1], i2) => { const q = P(a1, b1); if (i2) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.stroke(); }
+        }
+        g.globalAlpha = 1; g.globalCompositeOperation = 'lighter'; // sheen: two soft bands where the windows throw light across the polished stone
+        for (const [off, wd, al] of [[-120, 38, 0.06], [140, 70, 0.045]]) { g.save(); g.translate(cc[0] + off, cc[1] + off * 0.5); g.rotate(0.4636); const gr = g.createLinearGradient(0, -wd, 0, wd); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,' + al + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(-900, -wd, 1800, wd * 2); g.restore(); }
+        g.restore();
+      } else if (dc.floor === 'carpet') {
+        g.save(); poly(g, arena); g.clip(); g.lineCap = 'round';
+        for (const [a1, b1, a2, b2] of [[2, h / 2, w - 2, h / 2], [w / 2, 2, w / 2, h - 2]]) { // worn walkways
+          for (const [lw, col] of [[46, 'rgba(0,0,0,0.12)'], [22, 'rgba(0,0,0,0.1)'], [8, 'rgba(255,255,255,0.025)']]) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(...P(a1, b1)); g.lineTo(...P(a2, b2)); g.stroke(); }
+        }
+        g.restore();
+      }
+      if (dc.lanes) { // painted safety lanes
+        g.save(); poly(g, arena); g.clip(); g.setLineDash([13, 9]); g.lineWidth = 2.6;
+        for (const off of [-5.2, 5.2]) for (const [a1, b1, a2, b2] of [[1.4, h / 2 + off, w - 1.4, h / 2 + off], [w / 2 + off, 1.4, w / 2 + off, h - 1.4]]) { g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = 5; g.beginPath(); g.moveTo(...P(a1, b1)); g.lineTo(...P(a2, b2)); g.stroke(); g.strokeStyle = 'rgba(232,190,64,0.62)'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(...P(a1, b1)); g.lineTo(...P(a2, b2)); g.stroke(); }
+        g.setLineDash([]); g.restore();
+      }
+      if (dc.waves) { // acoustic ripple + glowing floor strips
+        g.save(); poly(g, arena); g.clip(); g.translate(cc[0], cc[1]); g.scale(1, 0.5); g.globalCompositeOperation = 'lighter';
+        for (let k = 1; k <= 6; k++) { g.strokeStyle = 'rgba(169,139,224,' + (0.1 - k * 0.011).toFixed(3) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, k * 82, 0, TAU); g.stroke(); }
+        g.restore(); g.save(); poly(g, arena); g.clip(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+        for (const yy of [3.2, h - 3.2]) { for (const [lw, al] of [[9, 0.07], [2.4, 0.5]]) { g.strokeStyle = 'rgba(190,150,255,' + al + ')'; g.lineWidth = lw; g.beginPath(); g.moveTo(...P(2, yy)); g.lineTo(...P(w - 2, yy)); g.stroke(); } }
+        g.restore();
+      }
+      if (dc.stencil) { // stencilled floor text, lying flat in the iso plane
+        g.globalAlpha = 0.3; g.fillStyle = dc.lanes ? '#e8be40' : '#d8d2c0'; g.font = '700 26px sans-serif'; g.textAlign = 'left';
+        ground(2.4, h - 2.2, (gg) => gg.fillText(dc.stencil, 0, 0)); ground(w - 2.6 - dc.stencil.length * 0.42, 2.9, (gg) => gg.fillText(dc.stencil, 0, 0));
+        g.globalAlpha = 1;
+      }
+      // ambient occlusion where the floor meets the back walls
+      for (let k = 0; k < 9; k++) { const a = (0.34 * Math.pow(1 - k / 9, 2)).toFixed(3), d0 = k * 0.28, d1 = d0 + 0.3; g.fillStyle = 'rgba(0,0,0,' + a + ')'; poly(g, [P(0, d0), P(w, d0), P(w, d1), P(0, d1)]); g.fill(); poly(g, [P(d0, 0), P(d1, 0), P(d1, h), P(d0, h)]); g.fill(); }
+    }
     // pooled fluorescent light on the carpet
     g.save(); g.globalCompositeOperation = 'lighter';
     for (let px = 3; px < w; px += 7) for (let py = 3; py < h; py += 7) { const p = P(px, py); A.glow(g, p[0], p[1], 4.3 * 45, 4.3 * 22.6, pal.light, 0.1); A.glow(g, p[0], p[1], 2 * 45, 2 * 22.6, pal.light, 0.06); }
@@ -2098,7 +2236,17 @@
     g.strokeStyle = pal.trim; g.globalAlpha = 0.6; g.lineWidth = 2; g.beginPath(); g.moveTo(...P(w, 0)); g.lineTo(...P(w, h)); g.lineTo(...P(0, h)); g.stroke(); g.globalAlpha = 1;
 
     // 4) back walls + ceiling
-    drawWall(g, 'a', 0, w, pal, dc, seed, glows); drawWall(g, 'b', 0, h, pal, dc, seed, glows);
+    SHAFTS = []; drawWall(g, 'a', 0, w, pal, dc, seed, glows); drawWall(g, 'b', 0, h, pal, dc, seed, glows);
+    g.save(); g.globalCompositeOperation = 'lighter'; // light spilling from windows and screens onto the floor
+    for (const [wall, ta, tb, name] of SHAFTS) {
+      const col = name === 'city' ? '255,120,70' : name === 'redscreen' ? '255,80,60' : name === 'screen' ? '120,220,235' : '196,226,255', k = name === 'window' ? 0.1 : name === 'city' ? 0.12 : 0.07, L = name === 'screen' ? 3.2 : 5, sk = 1.6;
+      for (let b = 0; b < 8; b++) {
+        const d0 = b * L / 8, d1 = (b + 1) * L / 8, al = (k * Math.pow(1 - b / 8, 1.6)).toFixed(3);
+        const pts = wall === 'a' ? [P(ta + d0 * sk / L, d0), P(tb + d0 * sk / L, d0), P(tb + d1 * sk / L, d1), P(ta + d1 * sk / L, d1)] : [P(d0, ta + d0 * sk / L), P(d0, tb + d0 * sk / L), P(d1, tb + d1 * sk / L), P(d1, ta + d1 * sk / L)];
+        fillPoly(g, pts, 'rgba(' + col + ',' + al + ')', 0);
+      }
+    }
+    g.restore();
 
     // 5) wall-side props (tall) and low edge clutter at the front
     const list = [], stripT = dc.strip || { cabinet: 3, plant: 2, copier: 1, cooler: 1, boxes: 2, bin: 1, vending: 1 };
@@ -2130,6 +2278,8 @@
   D.drawObstacle = function (g, o, pal) {
     ZB = 0;
     const stone = pal.obsA, x = o.x, y = o.y, w = o.w, h = o.h, z = o.z;
+    const tNow = (DD.game && DD.game.time) || 0, hitK = o.brk ? Math.max(0, 1 - (tNow - o.hitT) / 0.14) : 0;
+    if (hitK > 0) { g.save(); g.translate((Math.random() - 0.5) * 5 * hitK, (Math.random() - 0.5) * 3 * hitK); } // impact shudder
     if (o.kind === 'pillar') {
       box(g, x - 0.1, y - 0.1, w + 0.2, h + 0.2, 10, A.lite(stone, 0.18), { lw: 2.4 });
       box(g, x + 0.14, y + 0.14, w - 0.28, h - 0.28, z - 10, stone, { z0: 10, lw: 2.4 });
@@ -2170,6 +2320,23 @@
       fillPoly(g, quadX(x + w, y, y + h, 8, z), gl, 1.8); fillPoly(g, quadY(y + h, x, x + w, 8, z), gl, 1.8);
       fillPoly(g, [P(x, y, z), P(x + w, y, z), P(x + w, y + h, z), P(x, y + h, z)], 'rgba(170,215,238,0.22)', 2.2);
       g.strokeStyle = '#a98be0'; g.lineWidth = 2; g.beginPath(); g.moveTo(...P(x + w, y + h, 8)); g.lineTo(...P(x + w, y + h, z)); g.stroke();
+      // glass sheen + edge highlights so it reads as a pane, not a box
+      g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(220,240,255,0.55)'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(...P(x + w, y + h * 0.1, z - 4)); g.lineTo(...P(x + w, y + h * 0.1, 14)); g.moveTo(...P(x + w * 0.1, y + h, z - 4)); g.lineTo(...P(x + w * 0.1, y + h, 14)); g.stroke();
+      fillPoly(g, [P(x + w, y + h * 0.25, z - 8), P(x + w, y + h * 0.42, z - 8), P(x + w, y + h * 0.18, 20), P(x + w, y + h * 0.04, 20)], 'rgba(255,255,255,0.12)', 0);
+      fillPoly(g, [P(x + w * 0.25, y + h, z - 8), P(x + w * 0.42, y + h, z - 8), P(x + w * 0.18, y + h, 20), P(x + w * 0.04, y + h, 20)], 'rgba(255,255,255,0.1)', 0);
+      g.restore();
+      const dmgK = 1 - o.hp / o.maxHp;
+      if (dmgK > 0) { // spider-web cracks grow with damage
+        const rc = rng32(Math.floor(x * 97 + y * 31)); g.strokeStyle = 'rgba(235,248,255,0.85)'; g.lineWidth = 1.3;
+        const nC = Math.ceil(dmgK * 6);
+        for (const face of [0, 1]) for (let c = 0; c < nC; c++) {
+          let u = 0.3 + rc() * 0.4, zz = 24 + rc() * 22; g.beginPath(); const pt = (uu, z2) => face ? P(x + w, y + uu * h, z2) : P(x + uu * w, y + h, z2);
+          g.moveTo(...pt(u, zz));
+          for (let k = 0; k < 4; k++) { u = DD.clamp(u + (rc() - 0.5) * 0.28, 0.02, 0.98); zz = DD.clamp(zz + (rc() - 0.5) * 30, 10, z - 6); g.lineTo(...pt(u, zz)); }
+          g.stroke();
+        }
+      }
     } else if (o.kind === 'lyre') {
       const t = ((DD.game && DD.game.time) || 0);
       box(g, x - 0.1, y - 0.1, w + 0.2, h + 0.2, 12, '#5a4a6e', { lw: 2.4 }); box(g, x + 0.2, y + 0.2, w - 0.4, h - 0.4, z - 24, '#7a5c36', { z0: 12, lw: 2.4 });
@@ -2195,6 +2362,11 @@
       const front = w > h ? 'y' : 'x';
       for (let i = 0; i < 3; i++) { const u = 0.15 + i * 0.28; fillPoly(g, fq(front, x, y, w, h, u, u + 0.1, 24 + (i % 2) * 8, 34 + (i % 2) * 8), i % 2 ? '#e8d9a0' : '#f2eee2', 1); }
     }
+    if (o.brk && o.kind === 'desk' && o.hp < o.maxHp) { // scorch/dent marks on battered desks
+      g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 1.6; const k = 1 - o.hp / o.maxHp, rc = rng32(Math.floor(x * 53 + y * 17));
+      for (let i = 0; i < 1 + Math.ceil(k * 4); i++) { const u = rc(), v = rc(), a = rc() * TAU; g.beginPath(); g.moveTo(...P(x + u * w, y + v * h, 26)); g.lineTo(...P(x + u * w + Math.cos(a) * 0.5, y + v * h + Math.sin(a) * 0.4, 26)); g.stroke(); }
+    }
+    if (hitK > 0) g.restore();
   };
 })();
 
@@ -2280,6 +2452,15 @@
       g.beginPath(); g.ellipse(0, 0, 20 * d.size, 10 * d.size, 0, 0, TAU); g.fill();
       for (let i = 0; i < 9; i++) { const a = DD.rand() * TAU, r = DD.rr(18, 46) * d.size; g.beginPath(); g.ellipse(Math.cos(a) * r, Math.sin(a) * r * 0.5, DD.rr(2, 7) * d.size, DD.rr(1, 3.5) * d.size, 0, 0, TAU); g.fill(); }
       g.fillStyle = 'rgba(255,255,255,0.09)'; g.beginPath(); g.ellipse(-3 * d.size, -2 * d.size, 8 * d.size, 3 * d.size, 0, 0, TAU); g.fill();
+    } else if (d.kind === 'glass' || d.kind === 'debris') {
+      const glass = d.kind === 'glass', n = glass ? 34 : 20;
+      g.globalAlpha = 0.5; g.fillStyle = glass ? '#0a1018' : '#0b0d10'; g.beginPath(); g.ellipse(0, 0, 40 * d.size, 20 * d.size, 0, 0, TAU); g.fill();
+      for (let i = 0; i < n; i++) {
+        const a = DD.rand() * TAU, r = DD.rr(4, 52) * d.size, px = Math.cos(a) * r, py = Math.sin(a) * r * 0.5, sz = DD.rr(2, 6);
+        g.globalAlpha = 0.85; g.fillStyle = glass ? (i % 4 ? 'rgba(190,225,245,0.8)' : 'rgba(210,170,255,0.8)') : (i % 2 ? '#e8e4d6' : '#8a7a62');
+        g.beginPath(); g.moveTo(px, py - sz * 0.5); g.lineTo(px + sz, py + sz * 0.2); g.lineTo(px + sz * 0.2, py + sz * 0.6); g.closePath(); g.fill();
+        if (glass && i % 3 === 0) { g.globalAlpha = 0.5; g.fillStyle = '#ffffff'; g.fillRect(px, py - 1, 1.5, 1); }
+      }
     } else if (d.kind === 'scorch') {
       g.globalAlpha = 0.55; g.fillStyle = '#06080a'; g.beginPath(); g.ellipse(0, 0, 44 * d.size, 22 * d.size, 0, 0, TAU); g.fill();
       g.globalAlpha = 0.45; g.fillStyle = '#0b0d10'; g.beginPath(); g.ellipse(0, 0, 60 * d.size, 30 * d.size, 0, 0, TAU); g.fill();
@@ -2423,6 +2604,14 @@
     }
     if (pp) spr('player', pp[0], pp[1], P.flash > 0); else A.shapes.player(ctx, P, H);
     ctx.restore();
+    if (P.overtime > 0) { // OVERTIME: ink-black clock ring on the floor and a ticking timer over the head
+      const k = DD.clamp(P.overtime / 5, 0, 1), t = G.time;
+      ctx.save(); ctx.scale(1, 0.5); ctx.strokeStyle = 'rgba(127,224,208,' + (0.35 + 0.25 * Math.sin(t * 6)).toFixed(2) + ')'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.lineDashOffset = -t * 30; ctx.beginPath(); ctx.arc(0, 0, 36, 0, TAU); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.translate(0, -96); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(0, 0, 11.5, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#10201f'; ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#7fe0d0'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 9, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.sin(t * 3) * 7, -Math.cos(t * 3) * 7); ctx.stroke(); ctx.restore();
+    }
     ctx.restore();
   }
 
@@ -2479,6 +2668,13 @@
         const k = h.r;
         ctx.fillStyle = 'rgba(6,12,20,0.94)'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
         ctx.fillStyle = 'rgba(18,36,52,0.85)'; groundCircle(ctx, h.x, h.y, h.r * 0.82); ctx.fill();
+        { // depth: black murk at the centre, teal sheen near the rim, a bright reflection of the ceiling lights sliding across the surface
+          ctx.save(); const cx = sx(h.x, h.y), cy = sy(h.x, h.y), g2 = ctx.createRadialGradient(cx, cy, 0, cx, cy, h.r * EX);
+          g2.addColorStop(0, 'rgba(0,0,0,0.55)'); g2.addColorStop(0.6, 'rgba(0,0,0,0.1)'); g2.addColorStop(1, 'rgba(60,180,170,0.22)');
+          ctx.translate(cx, cy); ctx.scale(1, 0.5); ctx.translate(-cx, -cy); ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(cx, cy, h.r * EX, 0, TAU); ctx.fill(); ctx.restore();
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; groundCircle(ctx, h.x, h.y, h.r * 0.96); ctx.clip();
+          const sh = Math.sin(t * 0.6 + h.x) * h.r * 0.35 * EX; A.glow(ctx, sx(h.x, h.y) + sh, sy(h.x, h.y) - 6, h.r * EX * 0.55, h.r * EX * 0.16, '#bfeee6', 0.22); ctx.restore();
+        }
         ctx.lineWidth = 1.6; for (let i = 0; i < 3; i++) { const ph = (t * 0.35 + i / 3 + h.x * 0.13) % 1; ctx.strokeStyle = 'rgba(130,180,210,' + (0.32 * (1 - ph)).toFixed(2) + ')'; groundCircle(ctx, h.x, h.y, h.r * (0.2 + 0.75 * ph)); ctx.stroke(); }
         for (let i = 0; i < 4; i++) { const a = i * 1.7 + h.x, rr = h.r * (0.25 + 0.4 * ((i * 0.37) % 1)), q = P3(h.x + Math.cos(a + t * 0.12) * rr, h.y + Math.sin(a + t * 0.12) * rr, 0); ctx.fillStyle = 'rgba(232,228,214,0.55)'; ctx.fillRect(q[0] - 3, q[1] - 1.4, 6, 2.8); }
         ctx.strokeStyle = INK; ctx.lineWidth = 2.6; groundCircle(ctx, h.x, h.y, h.r); ctx.stroke(); ctx.strokeStyle = 'rgba(120,170,200,0.4)'; ctx.lineWidth = 1.4; groundCircle(ctx, h.x, h.y, h.r * 0.97); ctx.stroke();
@@ -2646,6 +2842,14 @@
       else if (K === 'brazier') { const q = 0.85 + 0.15 * Math.sin(tt * 13 + cxo); gl(cxo, cyo, 0, 170, 82, '#ff8a3d', 0.4 * q); gl(cxo, cyo, 36, 56, 56, '#ffb35a', 0.45 * q); }
       else if (K === 'table') gl(cxo, cyo, 30, 150, 62, '#ffb35a', 0.12);
     }
+    if (DD.world.def.decor && DD.world.def.decor.floor === 'marble') { // polished stone mirrors light sources
+      for (const o of DD.world.obstacles) {
+        const cxo = o.x + o.w / 2, cyo = o.y + o.h / 2, K = o.kind, tt = DD.game.time, q = 0.85 + 0.15 * Math.sin(tt * 11 + cxo);
+        if (K === 'brazier') gl(cxo, cyo, -26, 26, 70, '#ff9a4a', 0.3 * q);
+        else if (K === 'kiosk') gl(cxo, cyo, -20, 24, 60, '#5fd6ea', 0.22);
+        else if (K === 'pillar') gl(cxo, cyo, -30, 22, 90, DD.world.def.id === 'tartarus' ? '#ffb070' : '#3dffc0', 0.16);
+      }
+    }
     for (const f of F.flashes) gl(f.x, f.y, f.z, f.size * 2.4, f.size * 2.4, f.color, 0.55 * (f.life / f.max));
     ctx.globalCompositeOperation = 'source-over';
   }
@@ -2675,6 +2879,50 @@
     ctx.restore();
   }
 
+  // ── per-floor mood: lightmap tint + drifting atmosphere ───────────────────
+  const MOOD = {
+    styx: { amb: '3,14,20', a: 0.6, mote: '#bfeee6', fog: '#2f9a94', fogA: 0.07, n: 26 },
+    bullpen: { amb: '8,10,18', a: 0.6, mote: '#ffe9b8', fog: '#7a7a68', fogA: 0.035, n: 34 },
+    callcenter: { amb: '16,6,30', a: 0.62, mote: '#d9b8ff', fog: '#8a5ad0', fogA: 0.06, n: 30 },
+    tartarus: { amb: '26,4,6', a: 0.62, mote: '#ff9a4a', fog: '#c0381a', fogA: 0.05, n: 40, ember: true },
+  };
+  let AM = [], amFor = null;
+  function atmosInit(W) {
+    const m = MOOD[W.def.id] || MOOD.bullpen; AM = [];
+    for (let i = 0; i < m.n; i++) AM.push({ x: DD.rr(1, W.w - 1), y: DD.rr(1, W.h - 1), z: DD.rr(5, 110), vx: DD.rr(-0.25, 0.25), vy: DD.rr(-0.25, 0.25), vz: m.ember ? DD.rr(14, 40) : DD.rr(-3, 6), s: DD.rr(1, 2.4), ph: DD.rand() * 6.28, fog: i < 6 });
+    amFor = W.def.id + ':' + W.w;
+  }
+  function drawAtmos() {
+    const W = DD.world, m = MOOD[W.def.id] || MOOD.bullpen, dt = R.dt, t = DD.game.time;
+    if (amFor !== W.def.id + ':' + W.w) atmosInit(W);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const p of AM) {
+      p.x += (p.vx + Math.sin(t * 0.4 + p.ph) * 0.12) * dt; p.y += (p.vy + Math.cos(t * 0.35 + p.ph) * 0.12) * dt; p.z += p.vz * dt;
+      if (p.z > 130 || p.z < 0 || p.x < 1 || p.y < 1 || p.x > W.w - 1 || p.y > W.h - 1) { p.x = DD.rr(1.5, W.w - 1.5); p.y = DD.rr(1.5, W.h - 1.5); p.z = m.ember ? DD.rr(0, 8) : DD.rr(5, 110); }
+      const x = sx(p.x, p.y), y = sy(p.x, p.y) - p.z;
+      if (p.fog) { A.glow(ctx, x, y + p.z * 0.8, 190, 70, m.fog, m.fogA * (0.7 + 0.3 * Math.sin(t * 0.5 + p.ph))); continue; }
+      const tw = 0.5 + 0.5 * Math.sin(t * (m.ember ? 7 : 1.7) + p.ph);
+      ctx.globalAlpha = (m.ember ? 0.9 : 0.5) * tw * Math.min(1, p.z / 14, (130 - p.z) / 30); ctx.fillStyle = m.mote;
+      ctx.fillRect(x - p.s / 2, y - p.s / 2, p.s, p.s);
+      if (p.s > 1.9) { ctx.globalAlpha *= 0.3; ctx.fillRect(x - p.s, y - p.s, p.s * 2, p.s * 2); }
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+  // soft contact shadow + cast shadow for every obstacle, painted on the floor under the depth-sorted pass
+  function drawObstacleShadows() {
+    for (const o of DD.world.obstacles) {
+      const cx = o.x + o.w / 2, cy = o.y + o.h / 2, z = o.z || 30, glass = o.kind === 'glasspod';
+      ctx.save();
+      A.glow(ctx, sx(cx, cy) + 2, sy(cx, cy) + 4, (o.w + o.h) * 22 + 26, (o.w + o.h) * 11 + 12, '#000000', glass ? 0.35 : 0.6);
+      const L = z / 44, ox = L * 0.95, oy = L * 0.3, x0 = o.x, y0 = o.y, x1 = o.x + o.w, y1 = o.y + o.h;
+      const c = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) { const a = c[i], b = c[(i + 1) % 4]; ctx.moveTo(...P3(a[0], a[1])); ctx.lineTo(...P3(b[0], b[1])); ctx.lineTo(...P3(b[0] + ox, b[1] + oy)); ctx.lineTo(...P3(a[0] + ox, a[1] + oy)); ctx.closePath(); }
+      ctx.fillStyle = 'rgba(0,0,0,' + (glass ? 0.14 : 0.3) + ')'; ctx.fill();
+      ctx.restore();
+    }
+  }
+
   // ── lightmap: dark indigo ambience with holes punched for everything that should be lit ──
   let lc = null, lg = null, lspr = null;
   function lightSprite() {
@@ -2687,7 +2935,7 @@
     if (!lc) { lc = document.createElement('canvas'); lg = lc.getContext('2d'); lspr = lightSprite(); }
     if (lc.width !== w || lc.height !== h) { lc.width = w; lc.height = h; }
     lg.globalCompositeOperation = 'source-over'; lg.globalAlpha = 1; lg.clearRect(0, 0, w, h);
-    lg.fillStyle = 'rgba(4,8,20,' + Math.min(0.78, 0.6 + n * 0.015).toFixed(3) + ')'; lg.fillRect(0, 0, w, h);
+    const mood = MOOD[DD.world.def.id] || MOOD.bullpen; lg.fillStyle = 'rgba(' + mood.amb + ',' + Math.min(0.8, mood.a + n * 0.012).toFixed(3) + ')'; lg.fillRect(0, 0, w, h);
     lg.globalCompositeOperation = 'destination-out';
     const z = iso.zoom * S;
     const L = (wx, wy, zp, rad, a) => { // rad in world-ish screen px (pre-zoom)
@@ -2720,6 +2968,7 @@
     ctx.drawImage(ground.c, ground.ox, ground.oy);
     ctx.drawImage(dcv, ground.ox, ground.oy);
     drawBoundary();
+    drawObstacleShadows();
     drawHazards(); drawMarkers();
     for (const e of DD.enemies.list) if (e.tele && !e.dead) drawTele(e.tele);
     drawReticle();
@@ -2733,7 +2982,7 @@
     items.sort((a, b) => a.d - b.d);
     for (const it of items) it.f();
     if (P.swing) drawSlash(P.swing, P);
-    drawTethers(); drawFx(); drawGlows(); drawFloats();
+    drawTethers(); drawFx(); drawGlows(); drawAtmos(); drawFloats();
     if (DD.dev.hitboxes) drawHitboxes();
     ctx.restore();
 
@@ -2840,6 +3089,7 @@
     if (cache.q !== qf) { cache.q = qf; $('sk-q').style.setProperty('--p', qf + '%'); $('sk-q').classList.toggle('ready', qf >= 100); }
     if (cache.e !== ef) { cache.e = ef; $('sk-e').style.setProperty('--p', ef + '%'); $('sk-e').classList.toggle('ready', ef >= 100); }
     setIfChanged('sev', $('sev'), P.sev);
+    { const ot = P.overtime > 0 ? Math.ceil(P.overtime * 2) / 2 : 0; setIfChanged('ot', $('status'), ot ? '<span class="chip">Overtime ' + ot.toFixed(1) + 's<small>swings −20% · dashes slower</small></span>' : '', true); }
     setIfChanged('heat', $('heat'), G.heat ? 'HEAT ' + G.heat : '');
     setIfChanged('floor', $('floorName'), G.floorLabel || '');
     setIfChanged('wave', $('waveInfo'), G.waveLabel || '');

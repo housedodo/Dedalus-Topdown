@@ -60,6 +60,15 @@
       g.beginPath(); g.ellipse(0, 0, 20 * d.size, 10 * d.size, 0, 0, TAU); g.fill();
       for (let i = 0; i < 9; i++) { const a = DD.rand() * TAU, r = DD.rr(18, 46) * d.size; g.beginPath(); g.ellipse(Math.cos(a) * r, Math.sin(a) * r * 0.5, DD.rr(2, 7) * d.size, DD.rr(1, 3.5) * d.size, 0, 0, TAU); g.fill(); }
       g.fillStyle = 'rgba(255,255,255,0.09)'; g.beginPath(); g.ellipse(-3 * d.size, -2 * d.size, 8 * d.size, 3 * d.size, 0, 0, TAU); g.fill();
+    } else if (d.kind === 'glass' || d.kind === 'debris') {
+      const glass = d.kind === 'glass', n = glass ? 34 : 20;
+      g.globalAlpha = 0.5; g.fillStyle = glass ? '#0a1018' : '#0b0d10'; g.beginPath(); g.ellipse(0, 0, 40 * d.size, 20 * d.size, 0, 0, TAU); g.fill();
+      for (let i = 0; i < n; i++) {
+        const a = DD.rand() * TAU, r = DD.rr(4, 52) * d.size, px = Math.cos(a) * r, py = Math.sin(a) * r * 0.5, sz = DD.rr(2, 6);
+        g.globalAlpha = 0.85; g.fillStyle = glass ? (i % 4 ? 'rgba(190,225,245,0.8)' : 'rgba(210,170,255,0.8)') : (i % 2 ? '#e8e4d6' : '#8a7a62');
+        g.beginPath(); g.moveTo(px, py - sz * 0.5); g.lineTo(px + sz, py + sz * 0.2); g.lineTo(px + sz * 0.2, py + sz * 0.6); g.closePath(); g.fill();
+        if (glass && i % 3 === 0) { g.globalAlpha = 0.5; g.fillStyle = '#ffffff'; g.fillRect(px, py - 1, 1.5, 1); }
+      }
     } else if (d.kind === 'scorch') {
       g.globalAlpha = 0.55; g.fillStyle = '#06080a'; g.beginPath(); g.ellipse(0, 0, 44 * d.size, 22 * d.size, 0, 0, TAU); g.fill();
       g.globalAlpha = 0.45; g.fillStyle = '#0b0d10'; g.beginPath(); g.ellipse(0, 0, 60 * d.size, 30 * d.size, 0, 0, TAU); g.fill();
@@ -203,6 +212,14 @@
     }
     if (pp) spr('player', pp[0], pp[1], P.flash > 0); else A.shapes.player(ctx, P, H);
     ctx.restore();
+    if (P.overtime > 0) { // OVERTIME: ink-black clock ring on the floor and a ticking timer over the head
+      const k = DD.clamp(P.overtime / 5, 0, 1), t = G.time;
+      ctx.save(); ctx.scale(1, 0.5); ctx.strokeStyle = 'rgba(127,224,208,' + (0.35 + 0.25 * Math.sin(t * 6)).toFixed(2) + ')'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.lineDashOffset = -t * 30; ctx.beginPath(); ctx.arc(0, 0, 36, 0, TAU); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.translate(0, -96); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(0, 0, 11.5, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#10201f'; ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#7fe0d0'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 9, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.sin(t * 3) * 7, -Math.cos(t * 3) * 7); ctx.stroke(); ctx.restore();
+    }
     ctx.restore();
   }
 
@@ -259,6 +276,13 @@
         const k = h.r;
         ctx.fillStyle = 'rgba(6,12,20,0.94)'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
         ctx.fillStyle = 'rgba(18,36,52,0.85)'; groundCircle(ctx, h.x, h.y, h.r * 0.82); ctx.fill();
+        { // depth: black murk at the centre, teal sheen near the rim, a bright reflection of the ceiling lights sliding across the surface
+          ctx.save(); const cx = sx(h.x, h.y), cy = sy(h.x, h.y), g2 = ctx.createRadialGradient(cx, cy, 0, cx, cy, h.r * EX);
+          g2.addColorStop(0, 'rgba(0,0,0,0.55)'); g2.addColorStop(0.6, 'rgba(0,0,0,0.1)'); g2.addColorStop(1, 'rgba(60,180,170,0.22)');
+          ctx.translate(cx, cy); ctx.scale(1, 0.5); ctx.translate(-cx, -cy); ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(cx, cy, h.r * EX, 0, TAU); ctx.fill(); ctx.restore();
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; groundCircle(ctx, h.x, h.y, h.r * 0.96); ctx.clip();
+          const sh = Math.sin(t * 0.6 + h.x) * h.r * 0.35 * EX; A.glow(ctx, sx(h.x, h.y) + sh, sy(h.x, h.y) - 6, h.r * EX * 0.55, h.r * EX * 0.16, '#bfeee6', 0.22); ctx.restore();
+        }
         ctx.lineWidth = 1.6; for (let i = 0; i < 3; i++) { const ph = (t * 0.35 + i / 3 + h.x * 0.13) % 1; ctx.strokeStyle = 'rgba(130,180,210,' + (0.32 * (1 - ph)).toFixed(2) + ')'; groundCircle(ctx, h.x, h.y, h.r * (0.2 + 0.75 * ph)); ctx.stroke(); }
         for (let i = 0; i < 4; i++) { const a = i * 1.7 + h.x, rr = h.r * (0.25 + 0.4 * ((i * 0.37) % 1)), q = P3(h.x + Math.cos(a + t * 0.12) * rr, h.y + Math.sin(a + t * 0.12) * rr, 0); ctx.fillStyle = 'rgba(232,228,214,0.55)'; ctx.fillRect(q[0] - 3, q[1] - 1.4, 6, 2.8); }
         ctx.strokeStyle = INK; ctx.lineWidth = 2.6; groundCircle(ctx, h.x, h.y, h.r); ctx.stroke(); ctx.strokeStyle = 'rgba(120,170,200,0.4)'; ctx.lineWidth = 1.4; groundCircle(ctx, h.x, h.y, h.r * 0.97); ctx.stroke();
@@ -426,6 +450,14 @@
       else if (K === 'brazier') { const q = 0.85 + 0.15 * Math.sin(tt * 13 + cxo); gl(cxo, cyo, 0, 170, 82, '#ff8a3d', 0.4 * q); gl(cxo, cyo, 36, 56, 56, '#ffb35a', 0.45 * q); }
       else if (K === 'table') gl(cxo, cyo, 30, 150, 62, '#ffb35a', 0.12);
     }
+    if (DD.world.def.decor && DD.world.def.decor.floor === 'marble') { // polished stone mirrors light sources
+      for (const o of DD.world.obstacles) {
+        const cxo = o.x + o.w / 2, cyo = o.y + o.h / 2, K = o.kind, tt = DD.game.time, q = 0.85 + 0.15 * Math.sin(tt * 11 + cxo);
+        if (K === 'brazier') gl(cxo, cyo, -26, 26, 70, '#ff9a4a', 0.3 * q);
+        else if (K === 'kiosk') gl(cxo, cyo, -20, 24, 60, '#5fd6ea', 0.22);
+        else if (K === 'pillar') gl(cxo, cyo, -30, 22, 90, DD.world.def.id === 'tartarus' ? '#ffb070' : '#3dffc0', 0.16);
+      }
+    }
     for (const f of F.flashes) gl(f.x, f.y, f.z, f.size * 2.4, f.size * 2.4, f.color, 0.55 * (f.life / f.max));
     ctx.globalCompositeOperation = 'source-over';
   }
@@ -455,6 +487,50 @@
     ctx.restore();
   }
 
+  // ── per-floor mood: lightmap tint + drifting atmosphere ───────────────────
+  const MOOD = {
+    styx: { amb: '3,14,20', a: 0.6, mote: '#bfeee6', fog: '#2f9a94', fogA: 0.07, n: 26 },
+    bullpen: { amb: '8,10,18', a: 0.6, mote: '#ffe9b8', fog: '#7a7a68', fogA: 0.035, n: 34 },
+    callcenter: { amb: '16,6,30', a: 0.62, mote: '#d9b8ff', fog: '#8a5ad0', fogA: 0.06, n: 30 },
+    tartarus: { amb: '26,4,6', a: 0.62, mote: '#ff9a4a', fog: '#c0381a', fogA: 0.05, n: 40, ember: true },
+  };
+  let AM = [], amFor = null;
+  function atmosInit(W) {
+    const m = MOOD[W.def.id] || MOOD.bullpen; AM = [];
+    for (let i = 0; i < m.n; i++) AM.push({ x: DD.rr(1, W.w - 1), y: DD.rr(1, W.h - 1), z: DD.rr(5, 110), vx: DD.rr(-0.25, 0.25), vy: DD.rr(-0.25, 0.25), vz: m.ember ? DD.rr(14, 40) : DD.rr(-3, 6), s: DD.rr(1, 2.4), ph: DD.rand() * 6.28, fog: i < 6 });
+    amFor = W.def.id + ':' + W.w;
+  }
+  function drawAtmos() {
+    const W = DD.world, m = MOOD[W.def.id] || MOOD.bullpen, dt = R.dt, t = DD.game.time;
+    if (amFor !== W.def.id + ':' + W.w) atmosInit(W);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const p of AM) {
+      p.x += (p.vx + Math.sin(t * 0.4 + p.ph) * 0.12) * dt; p.y += (p.vy + Math.cos(t * 0.35 + p.ph) * 0.12) * dt; p.z += p.vz * dt;
+      if (p.z > 130 || p.z < 0 || p.x < 1 || p.y < 1 || p.x > W.w - 1 || p.y > W.h - 1) { p.x = DD.rr(1.5, W.w - 1.5); p.y = DD.rr(1.5, W.h - 1.5); p.z = m.ember ? DD.rr(0, 8) : DD.rr(5, 110); }
+      const x = sx(p.x, p.y), y = sy(p.x, p.y) - p.z;
+      if (p.fog) { A.glow(ctx, x, y + p.z * 0.8, 190, 70, m.fog, m.fogA * (0.7 + 0.3 * Math.sin(t * 0.5 + p.ph))); continue; }
+      const tw = 0.5 + 0.5 * Math.sin(t * (m.ember ? 7 : 1.7) + p.ph);
+      ctx.globalAlpha = (m.ember ? 0.9 : 0.5) * tw * Math.min(1, p.z / 14, (130 - p.z) / 30); ctx.fillStyle = m.mote;
+      ctx.fillRect(x - p.s / 2, y - p.s / 2, p.s, p.s);
+      if (p.s > 1.9) { ctx.globalAlpha *= 0.3; ctx.fillRect(x - p.s, y - p.s, p.s * 2, p.s * 2); }
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+  // soft contact shadow + cast shadow for every obstacle, painted on the floor under the depth-sorted pass
+  function drawObstacleShadows() {
+    for (const o of DD.world.obstacles) {
+      const cx = o.x + o.w / 2, cy = o.y + o.h / 2, z = o.z || 30, glass = o.kind === 'glasspod';
+      ctx.save();
+      A.glow(ctx, sx(cx, cy) + 2, sy(cx, cy) + 4, (o.w + o.h) * 22 + 26, (o.w + o.h) * 11 + 12, '#000000', glass ? 0.35 : 0.6);
+      const L = z / 44, ox = L * 0.95, oy = L * 0.3, x0 = o.x, y0 = o.y, x1 = o.x + o.w, y1 = o.y + o.h;
+      const c = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) { const a = c[i], b = c[(i + 1) % 4]; ctx.moveTo(...P3(a[0], a[1])); ctx.lineTo(...P3(b[0], b[1])); ctx.lineTo(...P3(b[0] + ox, b[1] + oy)); ctx.lineTo(...P3(a[0] + ox, a[1] + oy)); ctx.closePath(); }
+      ctx.fillStyle = 'rgba(0,0,0,' + (glass ? 0.14 : 0.3) + ')'; ctx.fill();
+      ctx.restore();
+    }
+  }
+
   // ── lightmap: dark indigo ambience with holes punched for everything that should be lit ──
   let lc = null, lg = null, lspr = null;
   function lightSprite() {
@@ -467,7 +543,7 @@
     if (!lc) { lc = document.createElement('canvas'); lg = lc.getContext('2d'); lspr = lightSprite(); }
     if (lc.width !== w || lc.height !== h) { lc.width = w; lc.height = h; }
     lg.globalCompositeOperation = 'source-over'; lg.globalAlpha = 1; lg.clearRect(0, 0, w, h);
-    lg.fillStyle = 'rgba(4,8,20,' + Math.min(0.78, 0.6 + n * 0.015).toFixed(3) + ')'; lg.fillRect(0, 0, w, h);
+    const mood = MOOD[DD.world.def.id] || MOOD.bullpen; lg.fillStyle = 'rgba(' + mood.amb + ',' + Math.min(0.8, mood.a + n * 0.012).toFixed(3) + ')'; lg.fillRect(0, 0, w, h);
     lg.globalCompositeOperation = 'destination-out';
     const z = iso.zoom * S;
     const L = (wx, wy, zp, rad, a) => { // rad in world-ish screen px (pre-zoom)
@@ -500,6 +576,7 @@
     ctx.drawImage(ground.c, ground.ox, ground.oy);
     ctx.drawImage(dcv, ground.ox, ground.oy);
     drawBoundary();
+    drawObstacleShadows();
     drawHazards(); drawMarkers();
     for (const e of DD.enemies.list) if (e.tele && !e.dead) drawTele(e.tele);
     drawReticle();
@@ -513,7 +590,7 @@
     items.sort((a, b) => a.d - b.d);
     for (const it of items) it.f();
     if (P.swing) drawSlash(P.swing, P);
-    drawTethers(); drawFx(); drawGlows(); drawFloats();
+    drawTethers(); drawFx(); drawGlows(); drawAtmos(); drawFloats();
     if (DD.dev.hitboxes) drawHitboxes();
     ctx.restore();
 

@@ -18,6 +18,8 @@
     return m;
   };
 
+  H.styxAt = (x, y) => { for (const h of H.list) if (h.type === 'styx' && Math.hypot(x - h.x, y - h.y) < h.r) return true; return false; };
+
   function spawnRule(r) {
     const W = DD.world, P = DD.player;
     if (r.type === 'alarm') {
@@ -56,7 +58,7 @@
       h.t += dt;
       if (h.type === 'alarm') {
         if (h.state === 'tele') {
-          if (h.t >= h.tele) { h.state = 'active'; h.t = 0; h.tickT = 0; DD.fx.addShake(3); DD.fx.puff(h.x, h.y, '#ff9a3d', 10, 4, 0.5, 7); }
+          if (h.t >= h.tele) { h.state = 'active'; h.t = 0; h.tickT = 0; DD.fx.addShake(3); DD.fx.puff(h.x, h.y, '#ff9a3d', 10, 4, 0.5, 7); if (h.theme === 'sonic') W.smashNear(h.x, h.y, h.r + 0.4, 4); }
         } else {
           if (h.t >= h.life) { H.list.splice(i, 1); continue; }
           damageZone(h, dt);

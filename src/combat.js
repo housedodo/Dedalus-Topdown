@@ -19,7 +19,7 @@
       p.tt = (p.tt || 0) + dt;
       if (p.tt >= 0.016) { p.tt = 0; (p.trail || (p.trail = [])).push(p.x, p.y); if (p.trail.length > 16) p.trail.splice(0, 2); }
       let dead = p.t >= p.life;
-      if (!dead && W.hitsObstacle(p.x, p.y, p.r * 0.6)) { dead = true; DD.fx.spark(p.x, p.y, p.color, 4, 3, 0.25); }
+      if (!dead && W.hitsObstacle(p.x, p.y, p.r * 0.6)) { dead = true; DD.fx.spark(p.x, p.y, p.color, 4, 3, 0.25); if (p.friendly) W.hurtObstacle(W.obstacleAt(p.x, p.y, p.r * 0.6 + 0.05), 1); }
       if (!dead) {
         if (p.friendly) {
           for (const e of DD.enemies.list) {
