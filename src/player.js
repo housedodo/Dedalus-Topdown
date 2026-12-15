@@ -158,7 +158,12 @@
     if (ml > 0) { mx /= ml; my /= ml; }
     P.moving = ml > 0; P.mdir.x = mx; P.mdir.y = my;
     const speed = D.speed * (1 + S.moveSpeed) * DD.hazards.slowAt(P.x, P.y) * (P.overtime > 0 ? 0.88 : 1);
-    const walk = (mul) => { if (P.moving) { W.move(P, mx * speed * mul * dt, my * speed * mul * dt); P.walkT += dt * speed * mul; } };
+    const wet = DD.hazards.at('wet', P.x, P.y); // wet floor: momentum carries, stopping and turning slide
+    const walk = (mul) => {
+      const tx = P.moving ? mx * speed * mul : 0, ty = P.moving ? my * speed * mul : 0, k = wet ? Math.min(1, dt * 2.4) : 1;
+      P.vx = (P.vx || 0) + (tx - (P.vx || 0)) * k; P.vy = (P.vy || 0) + (ty - (P.vy || 0)) * k;
+      if (Math.abs(P.vx) + Math.abs(P.vy) > 0.01) { W.move(P, P.vx * dt, P.vy * dt); P.walkT += dt * Math.hypot(P.vx, P.vy); }
+    };
 
     if (I.buffered('f', 0.25) && !P.dead) {
       for (const o of W.obstacles) {
@@ -222,7 +227,8 @@
       }
       case 'dash': {
         const Dd = D.dash; P.t += dt;
-        const sp = Dd.dist / Dd.time;
+        const sp = Dd.dist / Dd.time * (DD.hazards.at('cord', P.x, P.y) ? 0.5 : 1); // cord tangles halve dash distance
+        P.vx = 0; P.vy = 0;
         W.move(P, Math.cos(P.dashDir) * sp * dt, Math.sin(P.dashDir) * sp * dt);
         P.trailT -= dt;
         if (P.trailT <= 0) { P.trailT = 0.025; P.trail.push({ x: P.x, y: P.y, t: 0 }); }

@@ -9,7 +9,9 @@
   const E = (DD.enemies = { list: [] });
   const AI = (E.AI = {});
 
-  const tempo = () => 1 - 0.08 * DD.game.heat; // Heat shortens windups slightly
+  // telegraph length: generous in the lobby, tight in the executive suite, shrinking further on later loops; Heat shortens it too
+  const AREA_TELE = [1.3, 1.12, 1.0, 0.88];
+  const tempo = () => { const n = (DD.game.floorN || 1) - 1; return AREA_TELE[n % 4] * Math.max(0.8, 1 - 0.05 * Math.floor(n / 4)) * (1 - 0.08 * DD.game.heat); };
 
   function speedOf(e) {
     let s = e.def.speed;
@@ -55,7 +57,14 @@
       if (e.def.poise > 0 && DD.game.time - e.lastHit > 2.5) e.poise = e.def.poise; // poise regenerates
       // knockback glide
       if (e.kvx || e.kvy) {
-        DD.world.move(e, e.kvx * dt, e.kvy * dt);
+        const bumped = DD.world.move(e, e.kvx * dt, e.kvy * dt);
+        if (e.splatT > 0) {
+          e.splatT -= dt;
+          if (bumped && Math.hypot(e.kvx, e.kvy) > 4) { // wall/desk splat: +2 damage and a 1 s stun
+            e.splatT = 0; e.kvx = e.kvy = 0; DD.fx.addShake(4); DD.fx.puff(e.x, e.y, '#e8e4d6', 8, 3, 0.4, 20); DD.fx.float(e.x, e.y, 'SPLAT!', '#ffd35a', 16);
+            DD.combat.damageEnemy(e, 2, {}); if (!e.dead) { e.stagger = Math.max(e.stagger || 0, 1); e.state = 'staggered'; }
+          }
+        }
         const f = 1 - Math.min(1, dt * 9); e.kvx *= f; e.kvy *= f;
         if (Math.abs(e.kvx) + Math.abs(e.kvy) < 0.05) e.kvx = e.kvy = 0;
       }

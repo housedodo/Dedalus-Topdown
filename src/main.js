@@ -89,7 +89,7 @@
     DD.render.buildGround(); DD.live.reset(W);
     dir.start(def);
     G.floorLabel = 'Floor ' + G.floorN + ' · ' + def.name;
-    G.state = 'run'; G.clearT = 0; G.deadT = 0; G.timeScale = 1;
+    G.state = 'run'; G.clearT = 0; G.deadT = 0; G.timeScale = 1; G.floorStart = G.time;
     DD.ui.hide(); DD.ui.banner('FLOOR ' + G.floorN + ' — ' + def.name.toUpperCase(), def.blurb, 2600);
   };
 

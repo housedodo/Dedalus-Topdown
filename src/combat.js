@@ -73,6 +73,7 @@
       const ang = o.ang === undefined ? 0 : o.ang;
       const kb = (o.kb || 0) * (1 - def.kbResist);
       e.kvx += Math.cos(ang) * kb * 9; e.kvy += Math.sin(ang) * kb * 9;
+      if (kb >= 1.4) e.splatT = 0.45; // Final Notice: a hard knockback can slam them into furniture
       if (def.poise > 0) {
         e.poise -= o.poise || 1;
         if (e.poise <= 0 && e.state !== 'stun') {

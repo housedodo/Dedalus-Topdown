@@ -176,10 +176,10 @@
     // grime: drip streaks, stains, cracks, torn patches, holes
     const span = t1 - t0;
     g.save();
-    for (let n = 0, N = Math.round(span * 0.9); n < N; n++) { const t = t0 + rw() * span, z = WALLH - rw() * 14, ln = 14 + rw() * 60; fillPoly(g, [W2(t - 0.03, z), W2(t + 0.03 + rw() * 0.05, z), W2(t + 0.02, z - ln), W2(t - 0.02, z - ln)], 'rgba(0,0,0,' + (0.07 + rw() * 0.16).toFixed(2) + ')', 0); }
-    for (let n = 0, N = Math.round(span * 0.5); n < N; n++) { const t = t0 + rw() * span, z = 8 + rw() * 60, wd = 0.2 + rw() * 0.7, hh = 6 + rw() * 22; fillPoly(g, Q(t, t + wd, z, z + hh), rw() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(60,40,20,0.1)', 0); }
+    for (let n = 0, N = Math.round(span * 0.2); n < N; n++) { const t = t0 + rw() * span, z = WALLH - rw() * 14, ln = 14 + rw() * 60; fillPoly(g, [W2(t - 0.03, z), W2(t + 0.03 + rw() * 0.05, z), W2(t + 0.02, z - ln), W2(t - 0.02, z - ln)], 'rgba(0,0,0,' + (0.07 + rw() * 0.16).toFixed(2) + ')', 0); }
+    for (let n = 0, N = Math.round(span * 0.12); n < N; n++) { const t = t0 + rw() * span, z = 8 + rw() * 60, wd = 0.2 + rw() * 0.7, hh = 6 + rw() * 22; fillPoly(g, Q(t, t + wd, z, z + hh), rw() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(60,40,20,0.1)', 0); }
     g.lineCap = 'round'; g.lineJoin = 'round';
-    for (let n = 0, N = Math.round(span * 0.35); n < N; n++) {
+    for (let n = 0, N = Math.round(span * 0.05); n < N; n++) {
       let t = t0 + rw() * span, z = 10 + rw() * 70; g.beginPath(); g.moveTo(...W2(t, z)); const L = 3 + Math.floor(rw() * 6);
       for (let k = 0; k < L; k++) { t = DD.clamp(t + (rw() - 0.5) * 0.35, t0, t1); z = DD.clamp(z + (rw() - 0.6) * 22, 2, WALLH - 2); g.lineTo(...W2(t, z)); }
       g.strokeStyle = 'rgba(8,8,10,0.7)'; g.lineWidth = 1.5; g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.07)'; g.lineWidth = 1; g.translate(1, 0); g.stroke(); g.translate(-1, 0);
@@ -255,7 +255,7 @@
       }
       g.strokeStyle = pal.seam; g.lineWidth = 1; poly(g, tile); g.stroke();
       g.strokeStyle = 'rgba(255,255,255,0.05)'; g.beginPath(); g.moveTo(...P(i, j + 1)); g.lineTo(...P(i, j)); g.lineTo(...P(i + 1, j)); g.stroke();
-      if (!border && r() < 0.1) { g.strokeStyle = 'rgba(8,10,12,0.55)'; g.lineWidth = 1.4; g.beginPath(); let u = r(), v = r(); g.moveTo(...P(i + u, j + v)); for (let s = 0; s < 4; s++) { u = DD.clamp(u + (r() - 0.5) * 0.5, 0, 1); v = DD.clamp(v + (r() - 0.5) * 0.5, 0, 1); g.lineTo(...P(i + u, j + v)); } g.stroke(); }
+      if (!border && r() < 0.0) { g.strokeStyle = 'rgba(8,10,12,0.55)'; g.lineWidth = 1.4; g.beginPath(); let u = r(), v = r(); g.moveTo(...P(i + u, j + v)); for (let s = 0; s < 4; s++) { u = DD.clamp(u + (r() - 0.5) * 0.5, 0, 1); v = DD.clamp(v + (r() - 0.5) * 0.5, 0, 1); g.lineTo(...P(i + u, j + v)); } g.stroke(); }
       if (!border && r() < 0.08) { const p = P(i + 0.5, j + 0.5); g.fillStyle = 'rgba(40,30,20,0.13)'; g.beginPath(); g.ellipse(p[0], p[1], 10 + r() * 14, 5 + r() * 7, 0, 0, TAU); g.fill(); }
     }
     // rug, Greek-key border and the labyrinth seal
@@ -362,19 +362,19 @@
       }
       // ── chaos layer: grime, stains, cracks and litter, placed with no regard for the tile grid ──
       g.save(); poly(g, arena); g.clip();
-      for (let n = 0; n < 80; n++) { const q = P(r() * w, r() * h); A.glow(g, q[0], q[1], 30 + r() * 140, 15 + r() * 70, '#000000', 0.05 + r() * 0.17); }
+      for (let n = 0; n < 24; n++) { const q = P(r() * w, r() * h); A.glow(g, q[0], q[1], 30 + r() * 140, 15 + r() * 70, '#000000', 0.03 + r() * 0.06); }
       const stain = { styx: '#1f6a72', bullpen: '#08080a', callcenter: '#5a3a8a', tartarus: '#0a0606' }[def.id] || '#000000';
-      for (let n = 0; n < 16; n++) { const q = P(r() * w, r() * h); A.glow(g, q[0], q[1], 20 + r() * 70, 10 + r() * 35, stain, 0.1 + r() * 0.18); }
+      for (let n = 0; n < 5; n++) { const q = P(r() * w, r() * h); A.glow(g, q[0], q[1], 12 + r() * 30, 6 + r() * 15, '#5a3a1a', 0.08 + r() * 0.1); } // coffee stains
       g.globalCompositeOperation = 'lighter'; for (let n = 0; n < 40; n++) { const q = P(r() * w, r() * h); g.save(); g.translate(q[0], q[1]); g.rotate(0.46 + (r() - 0.5) * 0.3); g.fillStyle = 'rgba(255,255,255,' + (0.015 + r() * 0.03).toFixed(3) + ')'; g.fillRect(-10 - r() * 40, -1, 20 + r() * 80, 2 + r() * 3); g.restore(); } g.globalCompositeOperation = 'source-over';
       g.lineCap = 'round'; g.lineJoin = 'round';
       const crack = (u, v, a, L, depth) => {
         const pts = [[u, v]]; for (let k = 0; k < L; k++) { a += (r() - 0.5) * 1.1; u += Math.cos(a) * (0.35 + r() * 0.8); v += Math.sin(a) * (0.35 + r() * 0.8); pts.push([u, v]); if (depth < 2 && r() < 0.16) crack(u, v, a + (r() < 0.5 ? 1 : -1) * (0.6 + r()), 2 + Math.floor(r() * 4), depth + 1); }
         for (const [lw, col, dx] of [[1.8, 'rgba(4,4,6,0.7)', 0], [1, 'rgba(255,255,255,0.07)', 1.3]]) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); pts.forEach(([a1, b1], i2) => { const q = P(a1, b1); if (i2) g.lineTo(q[0] + dx, q[1]); else g.moveTo(q[0] + dx, q[1]); }); g.stroke(); }
       };
-      for (let n = 0; n < 10; n++) crack(r() * w, r() * h, r() * TAU, 5 + Math.floor(r() * 9), 0);
+      // office carpet does not crack
       const centers = []; for (let n = 0; n < 10; n++) centers.push([1.5 + r() * (w - 3), 1.5 + r() * (h - 3), 0.8 + r() * 1.8]);
       const gz = () => (r() + r() + r() - 1.5) / 1.5, TONE = ['#ebe7d8', '#d9d3bd', '#f4f0e4', '#c9d6dc', '#e8d36a', '#e9c9c0', '#bfc7b0'];
-      for (let n = 0; n < 300; n++) {
+      for (let n = 0; n < 80; n++) {
         let x, y; if (r() < 0.78) { const c = centers[Math.floor(r() * centers.length)]; x = c[0] + gz() * c[2]; y = c[1] + gz() * c[2]; } else { x = r() * w; y = r() * h; }
         x = DD.clamp(x, 0.7, w - 0.7); y = DD.clamp(y, 0.7, h - 0.7); const kind = r();
         ground(x, y, (gg) => {

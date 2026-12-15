@@ -268,6 +268,7 @@
   const THEMES = {
     fire: { tele: '255,74,61', edge: '#ff5a46', act: '255,120,40', core: '255,226,140', rim: '#ffb347', spark: '#ffd35a', glow: '#ff8a3d' },
     sonic: { tele: '176,122,255', edge: '#c79bff', act: '150,90,255', core: '235,208,255', rim: '#d9b8ff', spark: '#f0dcff', glow: '#b07aff' },
+    steam: { tele: '220,230,240', edge: '#e8eef4', act: '235,240,245', core: '255,255,255', rim: '#c9d4de', spark: '#ffffff', glow: '#dfe8f0' },
     vent: { tele: '255,122,42', edge: '#ff8a3d', act: '255,90,30', core: '255,214,122', rim: '#ff9a52', spark: '#ffd27a', glow: '#ff6a2a' },
   };
   function drawLitter() {
@@ -320,6 +321,42 @@
         for (let i = 0; i < 4; i++) { const a = i * 1.7 + h.x, rr = h.r * (0.25 + 0.4 * ((i * 0.37) % 1)), q = P3(h.x + Math.cos(a + t * 0.12) * rr, h.y + Math.sin(a + t * 0.12) * rr, 0); ctx.fillStyle = 'rgba(232,228,214,0.55)'; ctx.fillRect(q[0] - 3, q[1] - 1.4, 6, 2.8); }
         ctx.strokeStyle = INK; ctx.lineWidth = 2.6; groundCircle(ctx, h.x, h.y, h.r); ctx.stroke(); ctx.strokeStyle = 'rgba(120,170,200,0.4)'; ctx.lineWidth = 1.4; groundCircle(ctx, h.x, h.y, h.r * 0.97); ctx.stroke();
         if (h.boat) drawBoat(h, t);
+      } else if (h.type === 'wet') { // wet-floor patch with a yellow caution cone
+        ctx.fillStyle = 'rgba(170,215,240,0.32)'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
+        ctx.save(); groundCircle(ctx, h.x, h.y, h.r); ctx.clip(); A.glow(ctx, sx(h.x, h.y) + Math.sin(t * 0.7) * 10, sy(h.x, h.y) - 3, h.r * 30, h.r * 9, '#ffffff', 0.35); ctx.restore();
+        ctx.strokeStyle = 'rgba(120,170,200,0.55)'; ctx.lineWidth = 1.4; groundCircle(ctx, h.x, h.y, h.r); ctx.stroke();
+        const c = P3(h.x + h.r * 0.55, h.y - h.r * 0.2, 0); ctx.save(); ctx.translate(c[0], c[1]);
+        ctx.fillStyle = '#ffd23a'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(8, 0); ctx.lineTo(3, -22); ctx.lineTo(-3, -22); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#141a2e'; ctx.fillRect(-4, -12, 8, 3); ctx.restore();
+      } else if (h.type === 'cord') { // tangle of extension cords
+        ctx.save(); ctx.lineCap = 'round';
+        for (let i = 0; i < 5; i++) { ctx.strokeStyle = ['#2a2f36', '#f2eee2', '#1f5f62', '#2a2f36', '#7a2a36'][i]; ctx.lineWidth = 2.2; ctx.beginPath();
+          for (let k = 0; k <= 10; k++) { const a = k / 10 * TAU * 1.3 + i * 1.7 + h.x, rr = h.r * (0.25 + 0.65 * ((k * 0.37 + i * 0.21) % 1)), q = P3(h.x + Math.cos(a) * rr, h.y + Math.sin(a) * rr, 0); if (k) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
+          ctx.stroke(); }
+        const pq = P3(h.x, h.y + h.r * 0.6, 0); ctx.fillStyle = '#f2eee2'; ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.fillRect(pq[0] - 6, pq[1] - 4, 12, 7); ctx.strokeRect(pq[0] - 6, pq[1] - 4, 12, 7);
+        ctx.restore();
+      } else if (h.type === 'shred') { // paper-shard spray cone
+        const k = h.state === 'tele' ? DD.clamp(h.t / h.tele, 0, 1) : 1, n = 14, pts = [P3(h.x, h.y, 0)];
+        for (let i = 0; i <= n; i++) { const a = h.ang - h.arc / 2 + h.arc * i / n; pts.push(P3(h.x + Math.cos(a) * h.len, h.y + Math.sin(a) * h.len, 0)); }
+        ctx.fillStyle = h.state === 'tele' ? 'rgba(255,210,60,' + (0.1 + 0.12 * k).toFixed(2) + ')' : 'rgba(245,240,228,0.55)'; poly(ctx, pts); ctx.fill();
+        ctx.strokeStyle = INK; ctx.lineWidth = 4; poly(ctx, pts); ctx.stroke(); ctx.strokeStyle = '#f2c230'; ctx.lineWidth = 2; poly(ctx, pts); ctx.stroke();
+        const o = P3(h.x, h.y, 0); ctx.fillStyle = '#3a3f46'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.fillRect(o[0] - 11, o[1] - 20, 22, 20); ctx.strokeRect(o[0] - 11, o[1] - 20, 22, 20);
+        ctx.fillStyle = '#f2eee2'; ctx.fillRect(o[0] - 7, o[1] - 23, 14, 4);
+      } else if (h.type === 'tile') { // falling ceiling tile: shadow grows until impact
+        const k = DD.clamp(h.t / h.tele, 0, 1), s2 = h.r * (0.4 + 0.6 * k);
+        ctx.fillStyle = 'rgba(20,26,46,' + (0.15 + 0.4 * k).toFixed(2) + ')'; poly(ctx, [P3(h.x - s2, h.y - s2), P3(h.x + s2, h.y - s2), P3(h.x + s2, h.y + s2), P3(h.x - s2, h.y + s2)]); ctx.fill();
+        ctx.strokeStyle = '#ff5a46'; ctx.lineWidth = 2; poly(ctx, [P3(h.x - h.r, h.y - h.r), P3(h.x + h.r, h.y - h.r), P3(h.x + h.r, h.y + h.r), P3(h.x - h.r, h.y + h.r)]); ctx.stroke();
+        const z = (1 - k) * 260, q = P3(h.x, h.y, z); ctx.fillStyle = '#e8e4d6'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(q[0], q[1] - 14); ctx.lineTo(q[0] + 28, q[1]); ctx.lineTo(q[0], q[1] + 14); ctx.lineTo(q[0] - 28, q[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (h.type === 'debris') {
+        const f = DD.clamp((h.life - h.t) / 0.8, 0, 1); ctx.globalAlpha = f;
+        ctx.fillStyle = 'rgba(200,196,182,0.75)'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
+        for (let i = 0; i < 7; i++) { const a = i * 0.9 + h.x, rr = h.r * ((i * 0.31) % 0.8), q = P3(h.x + Math.cos(a) * rr, h.y + Math.sin(a) * rr, 0); ctx.fillStyle = i % 2 ? '#f2eee2' : '#a8a292'; ctx.fillRect(q[0] - 5, q[1] - 3, 10, 6); }
+        ctx.globalAlpha = 1;
+      } else if (h.type === 'cable') { // server-cable fire line
+        const c = Math.cos(h.ang), s2 = Math.sin(h.ang), hw = h.width / 2, L2 = h.len / 2;
+        const pts = [P3(h.x - c * L2 - s2 * hw, h.y - s2 * L2 + c * hw), P3(h.x + c * L2 - s2 * hw, h.y + s2 * L2 + c * hw), P3(h.x + c * L2 + s2 * hw, h.y + s2 * L2 - c * hw), P3(h.x - c * L2 + s2 * hw, h.y - s2 * L2 - c * hw)];
+        if (h.state === 'tele') { ctx.fillStyle = 'rgba(255,140,40,' + (0.12 + 0.12 * Math.sin(t * 30)).toFixed(2) + ')'; poly(ctx, pts); ctx.fill(); ctx.strokeStyle = '#ff8a3d'; ctx.setLineDash([10, 8]); ctx.lineWidth = 2.5; poly(ctx, pts); ctx.stroke(); ctx.setLineDash([]); }
+        else { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,110,30,' + (0.45 + 0.15 * Math.sin(t * 25)).toFixed(2) + ')'; poly(ctx, pts); ctx.fill(); ctx.restore(); ctx.strokeStyle = INK; ctx.lineWidth = 3; poly(ctx, pts); ctx.stroke(); }
       } else if (h.type === 'coffee') {
         ctx.fillStyle = 'rgba(48,30,20,0.9)'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
         ctx.fillStyle = 'rgba(112,72,44,0.7)'; groundCircle(ctx, h.x - 0.1, h.y - 0.08, h.r * 0.72); ctx.fill();
@@ -510,7 +547,7 @@
         const cxo = o.x + o.w / 2, cyo = o.y + o.h / 2, K = o.kind, tt = DD.game.time, q = 0.85 + 0.15 * Math.sin(tt * 11 + cxo);
         if (K === 'brazier') gl(cxo, cyo, -26, 26, 70, '#ff9a4a', 0.3 * q);
         else if (K === 'kiosk') gl(cxo, cyo, -20, 24, 60, '#5fd6ea', 0.22);
-        else if (K === 'pillar') gl(cxo, cyo, -30, 22, 90, DD.world.def.id === 'tartarus' ? '#ffb070' : '#3dffc0', 0.16);
+        else if (K === 'pillar') {}
       }
     }
     for (const l of ground.lamps || []) { const v = lampLevel(l, DD.game.time); if (v > 0.03) A.glow(ctx, l.x, l.y, l.rx, l.ry, l.col, l.a * v); }
@@ -527,7 +564,7 @@
     const x0 = e, y0 = e, x1 = W.w - e, y1 = W.h - e;
     const bands = [[x0, y0, x1, y0 + bw], [x0, y1 - bw, x1, y1], [x0, y0, x0 + bw, y1], [x1 - bw, y0, x1, y1]];
     ctx.save(); ctx.lineJoin = 'round';
-    ctx.fillStyle = 'rgba(6,8,12,0.5)';
+    ctx.fillStyle = 'rgba(30,34,40,0.22)';
     for (const b of bands) { poly(ctx, [P3(b[0], b[1]), P3(b[2], b[1]), P3(b[2], b[3]), P3(b[0], b[3])]); ctx.fill(); }
     // hazard chevrons along the band
     ctx.strokeStyle = col; ctx.globalAlpha = 0.5 + 0.2 * k; ctx.lineWidth = 3.2;
@@ -544,23 +581,20 @@
   }
 
   // ── per-floor mood: lightmap tint + drifting atmosphere ───────────────────
+  // office-life lighting: bright, warm daylight + fluorescent; each floor rolls one of its variants per visit
   const MOOD = {
-    styx: { n: 26, v: [
-      { nm: 'Drowned', amb: '3,14,20', a: 0.6, grade: '#8fd0c8', ga: 0.45, fog: '#2f9a94', fogA: 0.07, mote: '#bfeee6' },
-      { nm: 'Sickly Neon', amb: '8,18,6', a: 0.62, grade: '#c0d870', ga: 0.4, fog: '#7aa82a', fogA: 0.06, mote: '#e0ff9a' },
-      { nm: 'Pale Morgue', amb: '6,10,26', a: 0.62, grade: '#9bb0e0', ga: 0.45, fog: '#5a78b0', fogA: 0.06, mote: '#d0e0ff' }] },
-    bullpen: { n: 34, v: [
-      { nm: 'Fluorescent Grey', amb: '8,10,18', a: 0.6, grade: '#c8ccb8', ga: 0.35, fog: '#7a7a68', fogA: 0.035, mote: '#ffe9b8' },
-      { nm: 'Brownout', amb: '22,12,4', a: 0.64, grade: '#e0a860', ga: 0.5, fog: '#a8742a', fogA: 0.05, mote: '#ffc878' },
-      { nm: 'Night Shift', amb: '4,6,24', a: 0.64, grade: '#7890d0', ga: 0.5, fog: '#3a4a90', fogA: 0.05, mote: '#b8c8ff' }] },
-    callcenter: { n: 30, v: [
-      { nm: 'Violet Hush', amb: '16,6,30', a: 0.62, grade: '#c8a0f0', ga: 0.45, fog: '#8a5ad0', fogA: 0.06, mote: '#d9b8ff' },
-      { nm: 'Hot Line', amb: '30,4,18', a: 0.64, grade: '#f080b0', ga: 0.5, fog: '#c03a80', fogA: 0.06, mote: '#ffb8d8' },
-      { nm: 'Dead Air', amb: '4,16,28', a: 0.64, grade: '#80c8e0', ga: 0.5, fog: '#2a8ab0', fogA: 0.06, mote: '#b8f0ff' }] },
-    tartarus: { n: 40, ember: true, v: [
-      { nm: 'Ember', amb: '26,4,6', a: 0.62, grade: '#f09060', ga: 0.5, fog: '#c0381a', fogA: 0.05, mote: '#ff9a4a' },
-      { nm: 'Ashfall', amb: '16,10,10', a: 0.64, grade: '#b8a098', ga: 0.5, fog: '#6a5a58', fogA: 0.06, mote: '#d8c8c0' },
-      { nm: 'Blood Moon', amb: '32,2,10', a: 0.66, grade: '#e04860', ga: 0.55, fog: '#a01830', fogA: 0.06, mote: '#ff6a7a' }] },
+    styx: { n: 22, v: [
+      { nm: 'Morning Sun', amb: '40,30,18', a: 0.08, grade: '#fff1d2', ga: 0.5, fog: '#fff0c0', fogA: 0.05, mote: '#fff8e0' },
+      { nm: 'Bright Lobby', amb: '24,28,36', a: 0.08, grade: '#eef4ff', ga: 0.4, fog: '#ffffff', fogA: 0.04, mote: '#ffffff' }] },
+    bullpen: { n: 18, v: [
+      { nm: 'Overcast Fluorescent', amb: '22,28,36', a: 0.11, grade: '#eef3ff', ga: 0.4, fog: '#f4f8ff', fogA: 0.03, mote: '#ffffff' },
+      { nm: 'Midday', amb: '36,30,20', a: 0.09, grade: '#fff3dc', ga: 0.45, fog: '#fff2d0', fogA: 0.04, mote: '#fff8e0' }] },
+    callcenter: { n: 18, v: [
+      { nm: 'Afternoon', amb: '44,28,22', a: 0.12, grade: '#ffe6cc', ga: 0.5, fog: '#ffe0b8', fogA: 0.04, mote: '#ffeed8' },
+      { nm: 'Screen Glow', amb: '30,24,40', a: 0.13, grade: '#f0e6ff', ga: 0.4, fog: '#efe2ff', fogA: 0.03, mote: '#f4ecff' }] },
+    tartarus: { n: 18, v: [
+      { nm: 'Storm Skyline', amb: '20,24,40', a: 0.16, grade: '#e2e8ff', ga: 0.4, fog: '#e8eeff', fogA: 0.03, mote: '#ffffff' },
+      { nm: 'Golden Hour', amb: '48,28,14', a: 0.12, grade: '#ffe2b8', ga: 0.55, fog: '#ffd8a0', fogA: 0.05, mote: '#fff0d0' }] },
   };
   let curMood = Object.assign({ n: 30 }, MOOD.bullpen.v[0]);
   R.moodName = '';
@@ -626,7 +660,7 @@
     if (!lc) { lc = document.createElement('canvas'); lg = lc.getContext('2d'); lspr = lightSprite(); }
     if (lc.width !== w || lc.height !== h) { lc.width = w; lc.height = h; }
     lg.globalCompositeOperation = 'source-over'; lg.globalAlpha = 1; lg.clearRect(0, 0, w, h);
-    const mood = curMood; lg.fillStyle = 'rgba(' + mood.amb + ',' + Math.min(0.8, mood.a + n * 0.012).toFixed(3) + ')'; lg.fillRect(0, 0, w, h);
+    const mood = curMood; lg.fillStyle = 'rgba(' + mood.amb + ',' + Math.min(0.3, mood.a + n * 0.006).toFixed(3) + ')'; lg.fillRect(0, 0, w, h);
     lg.globalCompositeOperation = 'destination-out';
     const z = iso.zoom * S;
     const L = (wx, wy, zp, rad, a) => { // rad in world-ish screen px (pre-zoom)
@@ -639,7 +673,7 @@
     if (DD.game.exit) { const X = DD.game.exit, x = (sx(X.x, X.y) - iso.camSX) * z + w / 2, y = (sy(X.x, X.y) - iso.camSY) * z + h / 2, r = 200 * z; lg.globalAlpha = 0.9; lg.drawImage(lspr, x - r, y - r * 0.8, r * 2, r * 1.6); }
     for (const l of ground.lamps || []) { const v = lampLevel(l, DD.game.time); if (v > 0.03) { const x = (l.x - iso.camSX) * z + w / 2, y = (l.y - iso.camSY) * z + h / 2, r = l.rx * 1.9 * z; lg.globalAlpha = 0.6 * v; lg.drawImage(lspr, x - r, y - r * 0.8, r * 2, r * 1.6); } }
     for (const o of DD.world.obstacles) { const R_ = { pillar: 210, brazier: 260, lyre: 200, kiosk: 150, table: 190, bullpillar: 180, glasspod: 150 }[o.kind] || 120; L(o.x + o.w / 2, o.y + o.h / 2, 30, R_, o.kind === 'brazier' ? 0.95 : o.kind === 'turnstile' ? 0.35 : 0.6); }
-    for (const h of DD.hazards.list) { if (h.type === 'lane') L(h.axis === 'x' ? h.bx : h.pos, h.axis === 'x' ? h.pos : h.bx, 16, 200, 0.9); else L(h.x, h.y, 0, h.r * EX * 1.6, h.type === 'coffee' ? 0.2 : 0.8); }
+    for (const h of DD.hazards.list) { if (h.type === 'lane') L(h.axis === 'x' ? h.bx : h.pos, h.axis === 'x' ? h.pos : h.bx, 16, 200, 0.9); else if (h.type === 'cable' || h.type === 'shred') L(h.x, h.y, 0, 160, 0.6); else if (h.r && (h.type === 'alarm' || h.type === 'scald' || h.type === 'cloud')) L(h.x, h.y, 0, h.r * EX * 1.6, 0.8); }
     for (const m of DD.director.markers) L(m.x, m.y, 0, 130, 0.5);
     for (const f of DD.fx.flashes) L(f.x, f.y, f.z, f.size * 5, 0.8 * (f.life / f.max));
     // a few static pools so the room has its own pockets of light
@@ -652,7 +686,7 @@
   R.draw = function () {
     const now = performance.now() / 1000; R.dt = DD.clamp(now - (lastT || now - 1 / 60), 0.001, 0.05); lastT = now;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = '#07090c'; ctx.fillRect(0, 0, vw, vh);
+    ctx.fillStyle = '#8d96a0'; ctx.fillRect(0, 0, vw, vh);
     if (!ground || !DD.world.palette) return;
     const W = DD.world, P = DD.player;
     for (const d of DD.fx.decals) stamp(d); DD.fx.decals.length = 0;
@@ -681,10 +715,10 @@
     ctx.restore();
 
     drawLightmap(); drawExitArrow();
-    if (!vig) { vig = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.3, vw / 2, vh / 2, Math.max(vw, vh) * 0.7); vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(1,3,8,0.88)'); vigR = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.34, vw / 2, vh / 2, Math.max(vw, vh) * 0.68); vigR.addColorStop(0, 'rgba(160,10,10,0)'); vigR.addColorStop(1, 'rgba(190,14,14,1)'); }
+    if (!vig) { vig = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.3, vw / 2, vh / 2, Math.max(vw, vh) * 0.7); vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(20,24,32,0.32)'); vigR = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.34, vw / 2, vh / 2, Math.max(vw, vh) * 0.68); vigR.addColorStop(0, 'rgba(160,10,10,0)'); vigR.addColorStop(1, 'rgba(190,14,14,1)'); }
     ctx.fillStyle = vig; ctx.fillRect(0, 0, vw, vh);
-    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = curMood.ga * 0.28; ctx.fillStyle = curMood.grade; ctx.fillRect(0, 0, vw, vh);
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.045; ctx.translate(Math.floor(Math.random() * 128), Math.floor(Math.random() * 128)); ctx.fillStyle = grain(); ctx.fillRect(-128, -128, vw + 256, vh + 256);
+    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = curMood.ga * 0.12; ctx.fillStyle = curMood.grade; ctx.fillRect(0, 0, vw, vh);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.018; ctx.translate(Math.floor(Math.random() * 128), Math.floor(Math.random() * 128)); ctx.fillStyle = grain(); ctx.fillRect(-128, -128, vw + 256, vh + 256);
     ctx.restore();
     if (DD.fx.hurtFlash > 0) { ctx.fillStyle = 'rgba(255,40,30,' + (DD.fx.hurtFlash * 0.3).toFixed(3) + ')'; ctx.fillRect(0, 0, vw, vh); }
     if (!DD.dev.god && DD.game.state === 'run' && !P.dead && P.hp / P.maxHp <= 0.34) { ctx.globalAlpha = 0.28 + 0.2 * Math.sin(DD.game.time * 5.5); ctx.fillStyle = vigR; ctx.fillRect(0, 0, vw, vh); ctx.globalAlpha = 1; }

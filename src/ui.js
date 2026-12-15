@@ -92,10 +92,14 @@
     $('hud').classList.toggle('on', hudOn);
     if (!hudOn) return;
     const hpKey = P.hp + '/' + P.maxHp;
-    if (cache.hp !== hpKey) {
-      cache.hp = hpKey; const f = Math.max(0, P.hp / P.maxHp) * 100 + '%', hp = $('hp');
-      hp.querySelector('.fill').style.width = f; hp.querySelector('.ghost').style.width = f; hp.querySelector('.num').textContent = P.hp + ' / ' + P.maxHp;
+    if (cache.hp !== hpKey) { // punch card: one slot per HP, lost HP are punched out
+      cache.hp = hpKey; const hp = $('hp'), low = P.hp / P.maxHp <= 0.34; let h = '';
+      for (let i = 0; i < P.maxHp; i++) h += '<i class="' + (i < Math.ceil(P.hp) ? (low ? 'on low' : 'on') : 'punched') + '"></i>';
+      hp.querySelector('.slots').innerHTML = h; hp.querySelector('.num').textContent = Math.max(0, Math.ceil(P.hp)) + '/' + P.maxHp;
     }
+    { const t = Math.max(0, G.time - (G.floorStart || 0)), par = 120, ot = t > par, sh = ot ? t - par : t, mm = Math.floor(sh / 60), ss = Math.floor(sh % 60);
+      setIfChanged('clk', $('clock').querySelector('b'), (ot ? '+' : '') + String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0'));
+      if (cache.ot2 !== ot) { cache.ot2 = ot; $('clock').classList.toggle('ot', ot); $('clock').querySelector('small').textContent = ot ? 'OVERTIME' : 'TIME WORKED'; } }
     // boss bar: shown while an Elite is alive
     let boss = null; for (const e of DD.enemies.list) if (!e.dead && e.def.role === 'Elite' && e.spawnT <= 0) { boss = e; break; }
     const bk = boss ? Math.round(boss.hp / boss.maxHp * 100) : -1;

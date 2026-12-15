@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Downsized, Inc.</title>
+<title>DYS-CORP: Overtime</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Oswald:wght@500;600;700&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Oswald:wght@500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
   /* Layout: one full-viewport stage. Canvas underneath, DOM HUD + screens on top. Single committed dark look (it is a game). */
   :root {
@@ -14,7 +14,7 @@
     --ink: #0b0e11; --panel: #12191e; --panel2: #182229; --line: #2a3a44;
     --text: #ece4cf; --muted: #8c9aa3; --gold: #e5a823; --wax: #ffd37a; --danger: #ff4a3d;
     --common: #8c9aa3; --rare: #7fd0ff; --epic: #c9a2ff;
-    --serif: 'Cinzel', 'Trajan Pro', Georgia, serif; --bronze: #b98a4a; --bronze2: #6e4f26; --display: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+    --serif: 'Oswald', 'Arial Narrow', Impact, sans-serif; --pix: 'Press Start 2P', ui-monospace, Menlo, Consolas, monospace; --bronze: #b98a4a; --bronze2: #6e4f26; --display: 'Oswald', 'Arial Narrow', Impact, sans-serif;
     --ui: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
   }
   html, body { height: 100%; margin: 0; background: var(--ink); color: var(--text); font-family: var(--ui); overflow: hidden; }
@@ -28,21 +28,37 @@
   #hud.on { display: block; }
   .hud-tl { position: absolute; top: 14px; left: max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 3px; }
   #status { display: flex; gap: 6px; margin-top: 4px; }
-  #status .chip { font: 600 11px/1 'Cinzel', Georgia, serif; letter-spacing: .12em; text-transform: uppercase; color: #7fe0d0; border: 1px solid rgba(127,224,208,.55); background: rgba(8,24,24,.72); padding: 5px 9px 5px 8px; border-radius: 2px; box-shadow: 0 0 12px rgba(127,224,208,.18); }
+  #status .chip { font: 600 11px/1 var(--display); letter-spacing: .12em; text-transform: uppercase; color: #7fe0d0; border: 1px solid rgba(127,224,208,.55); background: rgba(8,24,24,.72); padding: 5px 9px 5px 8px; border-radius: 2px; box-shadow: 0 0 12px rgba(127,224,208,.18); }
   #status .chip small { color: #a9c8c4; letter-spacing: .04em; text-transform: none; font-weight: 400; margin-left: 6px; }
   .coin.tix { background: #7fd0ff; box-shadow: 0 0 8px #7fd0ff88; border-radius: 3px; }
+  /* 16-bit HUD: punch-card health, coffee-cup dash meter, punch clock, CRT scanlines */
+  #hp { position: relative; width: auto; height: auto; background: #efe4c4; border: 2px solid #141a2e; box-shadow: 3px 3px 0 #141a2e; padding: 6px 8px 7px; display: grid; gap: 4px; }
+  #hp .lbl { font: 8px/1 var(--pix); color: #7a2a36; letter-spacing: .1em; }
+  #hp .slots { display: flex; gap: 3px; }
+  #hp .slots i { width: 9px; height: 18px; background: #d8c9a0; border: 1px solid #a8976e; display: block; position: relative; }
+  #hp .slots i.on { background: #3b8f5a; border-color: #1f5a36; }
+  #hp .slots i.low { background: #c0392b; border-color: #7a1f16; }
+  #hp .slots i.punched { background: #141a2e; border-color: #141a2e; border-radius: 50% / 30%; transform: scale(.7); }
+  #hp .num { position: absolute; right: 8px; top: 6px; font: 8px/1 var(--pix); color: #141a2e; text-shadow: none; display: block; }
+  #dash { display: flex; gap: 6px; }
+  .dpip { width: 18px; height: 18px; background: #f4efe2; border: 2px solid #141a2e; border-top: 0; border-radius: 0 0 5px 5px; transform: none; position: relative; overflow: visible; margin: 4px 8px 0 0; }
+  .dpip::after { content: ''; position: absolute; right: -7px; top: 3px; width: 5px; height: 8px; border: 2px solid #141a2e; border-left: 0; border-radius: 0 5px 5px 0; }
+  .dpip b { position: absolute; inset: auto 0 0 0; background: #6b3f22; height: 0; display: block; border-radius: 0 0 3px 3px; }
+  .dpip.ready { border-color: #141a2e; box-shadow: none; }
+  .dpip.ready b { background: #8a5530; }
+  .dpip.ready::before { content: ''; position: absolute; left: 4px; top: -9px; width: 3px; height: 6px; background: rgba(255,255,255,.75); box-shadow: 6px 2px 0 rgba(255,255,255,.55); animation: steam 1.2s infinite alternate; }
+  @keyframes steam { from { transform: translateY(0); opacity: .9 } to { transform: translateY(-3px); opacity: .3 } }
+  #clock { position: absolute; top: 12px; right: max(16px, env(safe-area-inset-right, 0px)); background: #1a2030; border: 2px solid #141a2e; box-shadow: 3px 3px 0 rgba(20,26,46,.6); padding: 6px 10px; display: grid; gap: 5px; justify-items: end; }
+  #clock small { font: 7px/1 var(--pix); color: #9fb0c8; letter-spacing: .1em; }
+  #clock b { font: 14px/1 var(--pix); color: #7fff9a; letter-spacing: .08em; }
+  #clock.ot small { color: #ff8a7a; } #clock.ot b { color: #ff5a4c; }
+  #floorName, #waveInfo { font-family: var(--pix) !important; font-size: 10px !important; letter-spacing: .06em !important; color: #fff !important; text-shadow: 2px 2px 0 #141a2e !important; }
+  #waveInfo { font-size: 8px !important; }
+  #stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 50; background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.08) 2px 3px); }
   .hud-bl { position: absolute; bottom: 18px; left: max(16px, env(safe-area-inset-left, 0px)); display: flex; align-items: flex-end; gap: 14px; }
   .hud-br { position: absolute; bottom: 18px; right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 8px; justify-items: end; max-width: 46vw; }
   .vitals { display: grid; gap: 7px; }
-  #hp { position: relative; width: 250px; height: 26px; background: #1a0b0e; border: 2px solid var(--bronze); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000, 0 2px 12px rgba(0,0,0,.7); }
-  #hp .fill { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#ff5a4c, #b3202a 55%, #8a1520); box-shadow: 0 0 14px rgba(255,74,61,.5); transition: width .18s; }
-  #hp .ghost { position: absolute; inset: 0 auto 0 0; background: #fff3; transition: width .7s .15s; }
-  #hp .num { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--serif); font-weight: 700; font-size: 14px; letter-spacing: .08em; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
   #dash { display: flex; gap: 6px; padding-left: 4px; }
-  .dpip { width: 15px; height: 15px; background: #101820; border: 2px solid #4b6f94; display: block; transform: rotate(45deg); position: relative; overflow: hidden; margin: 2px 4px; }
-  .dpip b { position: absolute; inset: auto 0 0 0; background: #6fb6ff; height: 0; display: block; }
-  .dpip.ready { border-color: var(--wax); box-shadow: 0 0 8px rgba(255,211,122,.55); }
-  .dpip.ready b { background: var(--wax); }
   .skills { display: flex; gap: 8px; }
   .skill { position: relative; width: 56px; height: 56px; background: radial-gradient(#1c262e, #0b1014); border: 2px solid var(--bronze2); transform: rotate(45deg) scale(.82); display: grid; place-items: center; overflow: hidden; font-family: var(--display); margin: 6px; box-shadow: 0 0 0 1px #000, 0 2px 10px rgba(0,0,0,.7); }
   .skill > * { transform: rotate(-45deg); }
@@ -136,7 +152,6 @@
 
   @media (max-width: 720px) {
     .title-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-    #hp { width: 180px; }
     .narrow-note { display: block; }
     #hint { display: none; }
   }
@@ -149,9 +164,10 @@
 
   <div id="hud">
     <div class="hud-tl"><div id="floorName"></div><div id="waveInfo"></div><div id="heat"></div><div id="status"></div></div>
+    <div id="clock"><small>TIME WORKED</small><b>00:00</b></div>
     <div id="bossbar"><div id="bossname"></div><div class="bossrail"><u id="bossghost"></u><i id="bossfill"></i></div></div>
     <div class="hud-bl">
-      <div class="vitals"><div id="hp"><div class="ghost"></div><div class="fill"></div><div class="num"></div></div><div id="dash"></div></div>
+      <div class="vitals"><div id="hp"><div class="lbl">HEALTH</div><div class="slots"></div><div class="num"></div></div><div id="dash"></div></div>
       <div class="skills">
         <div class="skill ready" id="sk-q"><b>Q</b><span>Stapler</span></div>
         <div class="skill ready" id="sk-e"><b>E</b><span>Escalate</span></div>
@@ -169,8 +185,8 @@
 
   <section class="screen" id="screen-title">
     <div class="sheet">
-      <div class="eyebrow">Minos Holdings · Human Resources · Form 7-B</div>
-      <h1>Downsized,<br><span>Inc.</span></h1>
+      <div class="eyebrow">DYS-CORP Holdings · Human Resources · Form 7-B</div>
+      <h1>DYS-CORP<br><span>Overtime</span></h1>
       <div class="title-grid">
         <div>
           <p class="lede">You have been let go. The freight elevator goes down, and so do you. Fight your way through the building to the executive suite, where the VP of Operations keeps his office. Facilities will sell you what he can before management notices.</p>
@@ -186,6 +202,7 @@
           <kbd>Space</kbd><span>Dash. I-frames. Cancels attacks. Swing right after for a Dash Strike.</span>
           <kbd>Q</kbd><span>Stapler volley</span>
           <kbd>E</kbd><span>Escalate: shove, stagger, delete bullets</span>
+          <kbd>F</kbd><span>Use coffee machine / water cooler (+HP)</span>
           <kbd>P</kbd><span>Pause</span>
           <kbd>`</kbd><span>Dev / tuning panel</span>
         </div>
@@ -238,7 +255,7 @@
   <section class="screen" id="screen-pause">
     <div class="sheet" style="max-width:420px;text-align:center">
       <h2>On break</h2>
-      <p class="lede" style="margin-inline:auto">The Spartoi are on break too. Press P or Esc to resume.</p>
+      <p class="lede" style="margin-inline:auto">Everyone else is on break too. Press P or Esc to resume.</p>
       <p style="margin-top:22px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="btn-resume">Resume</button><button class="btn ghost" id="btn-quit">Quit to title</button></p>
     </div>
   </section>

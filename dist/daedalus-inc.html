@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Downsized, Inc.</title>
+<title>DYS-CORP: Overtime</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Oswald:wght@500;600;700&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Oswald:wght@500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
   /* Layout: one full-viewport stage. Canvas underneath, DOM HUD + screens on top. Single committed dark look (it is a game). */
   :root {
@@ -14,7 +14,7 @@
     --ink: #0b0e11; --panel: #12191e; --panel2: #182229; --line: #2a3a44;
     --text: #ece4cf; --muted: #8c9aa3; --gold: #e5a823; --wax: #ffd37a; --danger: #ff4a3d;
     --common: #8c9aa3; --rare: #7fd0ff; --epic: #c9a2ff;
-    --serif: 'Cinzel', 'Trajan Pro', Georgia, serif; --bronze: #b98a4a; --bronze2: #6e4f26; --display: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+    --serif: 'Oswald', 'Arial Narrow', Impact, sans-serif; --pix: 'Press Start 2P', ui-monospace, Menlo, Consolas, monospace; --bronze: #b98a4a; --bronze2: #6e4f26; --display: 'Oswald', 'Arial Narrow', Impact, sans-serif;
     --ui: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
   }
   html, body { height: 100%; margin: 0; background: var(--ink); color: var(--text); font-family: var(--ui); overflow: hidden; }
@@ -28,21 +28,37 @@
   #hud.on { display: block; }
   .hud-tl { position: absolute; top: 14px; left: max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 3px; }
   #status { display: flex; gap: 6px; margin-top: 4px; }
-  #status .chip { font: 600 11px/1 'Cinzel', Georgia, serif; letter-spacing: .12em; text-transform: uppercase; color: #7fe0d0; border: 1px solid rgba(127,224,208,.55); background: rgba(8,24,24,.72); padding: 5px 9px 5px 8px; border-radius: 2px; box-shadow: 0 0 12px rgba(127,224,208,.18); }
+  #status .chip { font: 600 11px/1 var(--display); letter-spacing: .12em; text-transform: uppercase; color: #7fe0d0; border: 1px solid rgba(127,224,208,.55); background: rgba(8,24,24,.72); padding: 5px 9px 5px 8px; border-radius: 2px; box-shadow: 0 0 12px rgba(127,224,208,.18); }
   #status .chip small { color: #a9c8c4; letter-spacing: .04em; text-transform: none; font-weight: 400; margin-left: 6px; }
   .coin.tix { background: #7fd0ff; box-shadow: 0 0 8px #7fd0ff88; border-radius: 3px; }
+  /* 16-bit HUD: punch-card health, coffee-cup dash meter, punch clock, CRT scanlines */
+  #hp { position: relative; width: auto; height: auto; background: #efe4c4; border: 2px solid #141a2e; box-shadow: 3px 3px 0 #141a2e; padding: 6px 8px 7px; display: grid; gap: 4px; }
+  #hp .lbl { font: 8px/1 var(--pix); color: #7a2a36; letter-spacing: .1em; }
+  #hp .slots { display: flex; gap: 3px; }
+  #hp .slots i { width: 9px; height: 18px; background: #d8c9a0; border: 1px solid #a8976e; display: block; position: relative; }
+  #hp .slots i.on { background: #3b8f5a; border-color: #1f5a36; }
+  #hp .slots i.low { background: #c0392b; border-color: #7a1f16; }
+  #hp .slots i.punched { background: #141a2e; border-color: #141a2e; border-radius: 50% / 30%; transform: scale(.7); }
+  #hp .num { position: absolute; right: 8px; top: 6px; font: 8px/1 var(--pix); color: #141a2e; text-shadow: none; display: block; }
+  #dash { display: flex; gap: 6px; }
+  .dpip { width: 18px; height: 18px; background: #f4efe2; border: 2px solid #141a2e; border-top: 0; border-radius: 0 0 5px 5px; transform: none; position: relative; overflow: visible; margin: 4px 8px 0 0; }
+  .dpip::after { content: ''; position: absolute; right: -7px; top: 3px; width: 5px; height: 8px; border: 2px solid #141a2e; border-left: 0; border-radius: 0 5px 5px 0; }
+  .dpip b { position: absolute; inset: auto 0 0 0; background: #6b3f22; height: 0; display: block; border-radius: 0 0 3px 3px; }
+  .dpip.ready { border-color: #141a2e; box-shadow: none; }
+  .dpip.ready b { background: #8a5530; }
+  .dpip.ready::before { content: ''; position: absolute; left: 4px; top: -9px; width: 3px; height: 6px; background: rgba(255,255,255,.75); box-shadow: 6px 2px 0 rgba(255,255,255,.55); animation: steam 1.2s infinite alternate; }
+  @keyframes steam { from { transform: translateY(0); opacity: .9 } to { transform: translateY(-3px); opacity: .3 } }
+  #clock { position: absolute; top: 12px; right: max(16px, env(safe-area-inset-right, 0px)); background: #1a2030; border: 2px solid #141a2e; box-shadow: 3px 3px 0 rgba(20,26,46,.6); padding: 6px 10px; display: grid; gap: 5px; justify-items: end; }
+  #clock small { font: 7px/1 var(--pix); color: #9fb0c8; letter-spacing: .1em; }
+  #clock b { font: 14px/1 var(--pix); color: #7fff9a; letter-spacing: .08em; }
+  #clock.ot small { color: #ff8a7a; } #clock.ot b { color: #ff5a4c; }
+  #floorName, #waveInfo { font-family: var(--pix) !important; font-size: 10px !important; letter-spacing: .06em !important; color: #fff !important; text-shadow: 2px 2px 0 #141a2e !important; }
+  #waveInfo { font-size: 8px !important; }
+  #stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 50; background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.08) 2px 3px); }
   .hud-bl { position: absolute; bottom: 18px; left: max(16px, env(safe-area-inset-left, 0px)); display: flex; align-items: flex-end; gap: 14px; }
   .hud-br { position: absolute; bottom: 18px; right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 8px; justify-items: end; max-width: 46vw; }
   .vitals { display: grid; gap: 7px; }
-  #hp { position: relative; width: 250px; height: 26px; background: #1a0b0e; border: 2px solid var(--bronze); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000, 0 2px 12px rgba(0,0,0,.7); }
-  #hp .fill { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#ff5a4c, #b3202a 55%, #8a1520); box-shadow: 0 0 14px rgba(255,74,61,.5); transition: width .18s; }
-  #hp .ghost { position: absolute; inset: 0 auto 0 0; background: #fff3; transition: width .7s .15s; }
-  #hp .num { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--serif); font-weight: 700; font-size: 14px; letter-spacing: .08em; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
   #dash { display: flex; gap: 6px; padding-left: 4px; }
-  .dpip { width: 15px; height: 15px; background: #101820; border: 2px solid #4b6f94; display: block; transform: rotate(45deg); position: relative; overflow: hidden; margin: 2px 4px; }
-  .dpip b { position: absolute; inset: auto 0 0 0; background: #6fb6ff; height: 0; display: block; }
-  .dpip.ready { border-color: var(--wax); box-shadow: 0 0 8px rgba(255,211,122,.55); }
-  .dpip.ready b { background: var(--wax); }
   .skills { display: flex; gap: 8px; }
   .skill { position: relative; width: 56px; height: 56px; background: radial-gradient(#1c262e, #0b1014); border: 2px solid var(--bronze2); transform: rotate(45deg) scale(.82); display: grid; place-items: center; overflow: hidden; font-family: var(--display); margin: 6px; box-shadow: 0 0 0 1px #000, 0 2px 10px rgba(0,0,0,.7); }
   .skill > * { transform: rotate(-45deg); }
@@ -136,7 +152,6 @@
 
   @media (max-width: 720px) {
     .title-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-    #hp { width: 180px; }
     .narrow-note { display: block; }
     #hint { display: none; }
   }
@@ -149,9 +164,10 @@
 
   <div id="hud">
     <div class="hud-tl"><div id="floorName"></div><div id="waveInfo"></div><div id="heat"></div><div id="status"></div></div>
+    <div id="clock"><small>TIME WORKED</small><b>00:00</b></div>
     <div id="bossbar"><div id="bossname"></div><div class="bossrail"><u id="bossghost"></u><i id="bossfill"></i></div></div>
     <div class="hud-bl">
-      <div class="vitals"><div id="hp"><div class="ghost"></div><div class="fill"></div><div class="num"></div></div><div id="dash"></div></div>
+      <div class="vitals"><div id="hp"><div class="lbl">HEALTH</div><div class="slots"></div><div class="num"></div></div><div id="dash"></div></div>
       <div class="skills">
         <div class="skill ready" id="sk-q"><b>Q</b><span>Stapler</span></div>
         <div class="skill ready" id="sk-e"><b>E</b><span>Escalate</span></div>
@@ -169,8 +185,8 @@
 
   <section class="screen" id="screen-title">
     <div class="sheet">
-      <div class="eyebrow">Minos Holdings · Human Resources · Form 7-B</div>
-      <h1>Downsized,<br><span>Inc.</span></h1>
+      <div class="eyebrow">DYS-CORP Holdings · Human Resources · Form 7-B</div>
+      <h1>DYS-CORP<br><span>Overtime</span></h1>
       <div class="title-grid">
         <div>
           <p class="lede">You have been let go. The freight elevator goes down, and so do you. Fight your way through the building to the executive suite, where the VP of Operations keeps his office. Facilities will sell you what he can before management notices.</p>
@@ -186,6 +202,7 @@
           <kbd>Space</kbd><span>Dash. I-frames. Cancels attacks. Swing right after for a Dash Strike.</span>
           <kbd>Q</kbd><span>Stapler volley</span>
           <kbd>E</kbd><span>Escalate: shove, stagger, delete bullets</span>
+          <kbd>F</kbd><span>Use coffee machine / water cooler (+HP)</span>
           <kbd>P</kbd><span>Pause</span>
           <kbd>`</kbd><span>Dev / tuning panel</span>
         </div>
@@ -238,7 +255,7 @@
   <section class="screen" id="screen-pause">
     <div class="sheet" style="max-width:420px;text-align:center">
       <h2>On break</h2>
-      <p class="lede" style="margin-inline:auto">The Spartoi are on break too. Press P or Esc to resume.</p>
+      <p class="lede" style="margin-inline:auto">Everyone else is on break too. Press P or Esc to resume.</p>
       <p style="margin-top:22px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="btn-resume">Resume</button><button class="btn ghost" id="btn-quit">Quit to title</button></p>
     </div>
   </section>
@@ -314,7 +331,7 @@
   const deg = (d) => (d * Math.PI) / 180;
 
   DD.DATA = {
-    meta: { title: 'DAEDALUS, INC.', version: '0.1 playtest' },
+    meta: { title: 'DYS-CORP: OVERTIME', version: '0.1 playtest' },
 
     // ───────────────────────── RUN RULES ─────────────────────────
     run: {
@@ -409,8 +426,8 @@
       {
         id: 'styx', name: 'Reception Lobby', tag: 'Floor 1', blurb: 'Reception is closed. Please take a number.',
         scatter: { crate: [2, 4], cooler: [1, 2], toner: [1, 1], server: [0, 1] },
-        palette: { floorA: '#4a4944', floorB: '#51504a', border: '#34332f', seam: 'rgba(0,0,0,0.34)', rug: '#5a5547', rugLine: '#c9a45a', wall: '#55575c', wallB: '#47494e', wallLow: '#3a3b40', trim: '#c9a45a', lip: '#26262a', light: '#fff1d6', obsTop: '#9a9a95', obsA: '#7b7c7a', obsB: '#5f6368' },
-        decor: { floor: 'marble', noRug: true, stencil: 'QUEUE HERE', wall: ['screen', 'poster', 'plain', 'board', 'window', 'screen'], strip: { kiosk: 3, bench: 2, plant: 2, cooler: 1, cabinet: 1, trophy: 1, bin: 1 }, low: { stanchion: 5, mat: 1, wetsign: 1 }, outer: { kiosk: 2, bench: 2, cabinet: 2, boxes: 2, plant: 1, pallet: 1, chairs: 1 } },
+        palette: { floorA: '#34426a', floorB: '#3a4974', border: '#26304e', seam: 'rgba(0,0,0,0.22)', rug: '#2c3a60', rugLine: '#c9a24a', wall: '#e8dcc0', wallB: '#d6c8a8', wallLow: '#b8a988', trim: '#c9a24a', lip: '#5a5f68', light: '#fff4d6', obsTop: '#d8d2c4', obsA: '#b9b3a6', obsB: '#8f97a3' },
+        decor: { floor: 'carpet', noRug: true, stencil: 'QUEUE HERE', wall: ['screen', 'poster', 'plain', 'board', 'window', 'screen'], strip: { kiosk: 3, bench: 2, plant: 2, cooler: 1, cabinet: 1, trophy: 1, bin: 1 }, low: { stanchion: 5, mat: 1, wetsign: 1 }, outer: { kiosk: 2, bench: 2, cabinet: 2, boxes: 2, plant: 1, pallet: 1, chairs: 1 } },
         obstacles: [
           { kind: 'desk', brk: true, cx: 0, cy: -9, w: 5, h: 1.4, z: 30, opt: true },
           { kind: 'turnstile', cx: -7.5, cy: 3.5, w: 1.0, h: 0.7, z: 38 }, { kind: 'turnstile', cx: -6.2, cy: 3.5, w: 1.0, h: 0.7, z: 38 }, { kind: 'turnstile', cx: -4.9, cy: 3.5, w: 1.0, h: 0.7, z: 38 },
@@ -418,7 +435,7 @@
           { kind: 'kiosk', cx: -8, cy: -7.5, w: 1.0, h: 0.9, z: 66 }, { kind: 'kiosk', cx: 8, cy: -7.5, w: 1.0, h: 0.9, z: 66 },
           { kind: 'pillar', cx: -7, cy: 8, w: 1.6, h: 1.6, z: 72 }, { kind: 'pillar', cx: 7, cy: 8, w: 1.6, h: 1.6, z: 72 },
         ],
-        hazards: [],
+        hazards: [{ type: 'wet', cx: -5, cy: -2, r: 1.2 }, { type: 'wet', cx: 5, cy: 2.5, r: 1.1 }],
         rules: [],
         waves: [
           { budget: 5, pool: { intern: 1 } },
@@ -428,8 +445,8 @@
       },
       {
         id: 'bullpen', name: 'Open-Plan Bullpen', tag: 'Floor 2', blurb: 'Hot-desking was a mistake.',
-        scatter: { toner: [2, 3], crate: [3, 5], cooler: [1, 2], server: [0, 1], barrel: [0, 1] },
-        palette: { floorA: '#3a3c40', floorB: '#3f4145', border: '#2b2c30', seam: 'rgba(0,0,0,0.3)', rug: '#4a4c50', rugLine: '#a8864a', wall: '#6a695c', wallB: '#5b5a4e', wallLow: '#46453c', trim: '#a8864a', lip: '#222326', light: '#e8ecd8', obsTop: '#9a9da1', obsA: '#7a7d82', obsB: '#8d9094' },
+        scatter: { toner: [2, 3], crate: [2, 4], cooler: [1, 2], server: [0, 1] },
+        palette: { floorA: '#7b8c84', floorB: '#83948b', border: '#5e6e67', seam: 'rgba(0,0,0,0.18)', rug: '#6f8079', rugLine: '#1f5f62', wall: '#e6e0d0', wallB: '#d4cdb9', wallLow: '#b9b29d', trim: '#1f5f62', lip: '#5c6168', light: '#f4f8ff', obsTop: '#c9cfd6', obsA: '#a8b0ba', obsB: '#7d8aa0' },
         decor: { floor: 'carpet', noRug: true, lanes: true, stencil: 'LANE B', cables: true, wall: ['plain', 'board', 'board', 'board', 'vent', 'poster'], strip: { cabinet: 4, copier: 1, bin: 2, boxes: 1, plant: 1, extinguisher: 1 }, low: { shreds: 3, lowbox: 1, mat: 1 }, outer: { cabinet: 3, chairs: 3, boxes: 2, rack: 1, pallet: 1, bin: 1 } },
         obstacles: [
           { kind: 'wall', cx: -5, cy: -5, w: 7, h: 0.8, z: 46 }, { kind: 'wall', cx: -8.4, cy: -2, w: 0.8, h: 6, z: 46 },
@@ -439,8 +456,8 @@
           { kind: 'pillar', cx: 0, cy: 0, w: 1.7, h: 1.7, z: 84 },
           { kind: 'pillar', cx: -9.5, cy: 9, w: 1.6, h: 1.6, z: 78, opt: true }, { kind: 'pillar', cx: 9.5, cy: -9, w: 1.6, h: 1.6, z: 78, opt: true },
         ],
-        hazards: [],
-        rules: [{ type: 'lane', every: 6 }, { type: 'alarm', every: 9 }],
+        hazards: [{ type: 'cord', cx: -2, cy: 6.5, r: 1.0 }, { type: 'cord', cx: 6.5, cy: -2, r: 1.0 }, { type: 'cord', cx: -6.5, cy: 1.5, r: 0.9 }],
+        rules: [{ type: 'shredder', every: 5.5 }, { type: 'alarm', every: 9, theme: 'steam' }],
         waves: [
           { budget: 9, pool: { intern: 3, harpy: 2 } },
           { budget: 12, pool: { intern: 3, harpy: 2, talos: 1 } },
@@ -450,7 +467,7 @@
       {
         id: 'callcenter', name: 'Call Center', tag: 'Floor 3', blurb: 'Your call is important to us. Please hold. Do not hold.',
         scatter: { server: [1, 2], cooler: [1, 2], crate: [1, 3], toner: [0, 1] },
-        palette: { floorA: '#3a3548', floorB: '#403b4f', border: '#2a2636', seam: 'rgba(0,0,0,0.32)', rug: '#4a4260', rugLine: '#a98be0', wall: '#554a6b', wallB: '#483f5c', wallLow: '#3a3249', trim: '#a98be0', lip: '#221e2c', light: '#e6d8ff', obsTop: '#9d94b0', obsA: '#7d7592', obsB: '#6a6280' },
+        palette: { floorA: '#7a3a44', floorB: '#83414b', border: '#5a2a32', seam: 'rgba(0,0,0,0.2)', rug: '#6e3440', rugLine: '#1f5f62', wall: '#ddd4c6', wallB: '#cbc1b1', wallLow: '#aea493', trim: '#7a2a36', lip: '#555a62', light: '#ffe6cc', obsTop: '#cfc8d6', obsA: '#aaa2b4', obsB: '#7d758e' },
         decor: { floor: 'carpet', noRug: true, waves: true, stencil: 'PLEASE HOLD', wall: ['foam', 'foam', 'wave', 'door', 'foam', 'window'], strip: { cabinet: 2, sofa: 2, cooler: 1, plant: 2, bin: 1, extinguisher: 1 }, low: { mat: 2, wetsign: 1, cone: 1 }, outer: { cabinet: 2, chairs: 3, sofa: 1, plant: 1, boxes: 1 } },
         obstacles: [
           { kind: 'pillar', cx: 0, cy: 0, w: 1.4, h: 1.4, z: 78 }, { kind: 'pillar', cx: -7.5, cy: -6.5, w: 1.2, h: 1.2, z: 72, opt: true }, { kind: 'pillar', cx: 7.5, cy: 6.5, w: 1.2, h: 1.2, z: 72, opt: true },
@@ -459,7 +476,7 @@
           { kind: 'desk', brk: true, cx: 0, cy: 8.5, w: 4.2, h: 1.2, z: 28, opt: true },
         ],
         hazards: [],
-        rules: [{ type: 'alarm', every: 4.6, theme: 'sonic' }],
+        rules: [{ type: 'alarm', every: 6, theme: 'sonic' }, { type: 'ceiling', every: 4 }],
         waves: [
           { budget: 10, pool: { intern: 3, harpy: 1, siren: 1 } },
           { budget: 13, pool: { intern: 2, harpy: 2, siren: 2, talos: 1 } },
@@ -468,9 +485,9 @@
       },
       {
         id: 'tartarus', name: 'Executive Suite', tag: 'Floor 4', blurb: 'The view is incredible. The meeting is mandatory.',
-        scatter: { barrel: [2, 3], server: [1, 2], crate: [1, 2] },
-        palette: { floorA: '#24252b', floorB: '#2a2b32', border: '#17181c', seam: 'rgba(0,0,0,0.45)', rug: '#2f2a30', rugLine: '#d6b45a', wall: '#3a3236', wallB: '#2f2a2e', wallLow: '#241f22', trim: '#d6b45a', lip: '#15151a', light: '#ffd9b0', obsTop: '#8a6a4a', obsA: '#7a5a3e', obsB: '#6b4a36' },
-        decor: { floor: 'marble', stencil: 'EXECUTIVE ONLY', noRug: true, wall: ['city', 'city', 'redscreen', 'plain', 'city'], strip: { server: 2, trophy: 2, plant: 1, plant: 1, cabinet: 1 }, low: { mat: 1, wetsign: 1, shreds: 1 }, outer: { server: 2, cabinet: 2, boxes: 1, chairs: 2 } },
+        scatter: { cooler: [1, 2], server: [1, 2], crate: [1, 2] },
+        palette: { floorA: '#8a2a2e', floorB: '#932f33', border: '#5e1c20', seam: 'rgba(0,0,0,0.2)', rug: '#7a2428', rugLine: '#d6b45a', wall: '#7a4a30', wallB: '#6a3e28', wallLow: '#55311f', trim: '#d6b45a', lip: '#3e2a20', light: '#ffe2b8', obsTop: '#a8744a', obsA: '#8a5a3a', obsB: '#6b4a36' },
+        decor: { floor: 'carpet', stencil: 'EXECUTIVE ONLY', noRug: true, wall: ['city', 'city', 'redscreen', 'plain', 'city'], strip: { server: 2, trophy: 2, plant: 1, plant: 1, cabinet: 1 }, low: { mat: 1, wetsign: 1, shreds: 1 }, outer: { server: 2, cabinet: 2, boxes: 1, chairs: 2 } },
         obstacles: [
           { kind: 'table', cx: 0, cy: -1, w: 7, h: 2.2, z: 28 },
           { kind: 'desk', brk: true, cx: -6.5, cy: 6, w: 3.2, h: 1.3, z: 28 }, { kind: 'desk', brk: true, cx: 6.5, cy: 6, w: 3.2, h: 1.3, z: 28, opt: true },
@@ -478,7 +495,7 @@
           { kind: 'pillar', cx: -7.5, cy: -8.5, w: 1.5, h: 1.5, z: 72, opt: true }, { kind: 'pillar', cx: 7.5, cy: -8.5, w: 1.5, h: 1.5, z: 72, opt: true },
         ],
         hazards: [],
-        rules: [{ type: 'alarm', every: 5, theme: 'vent' }],
+        rules: [{ type: 'cable', every: 4.5 }, { type: 'ceiling', every: 6 }, { type: 'alarm', every: 8, theme: 'fire' }],
         waves: [
           { budget: 10, pool: { intern: 3, harpy: 2, talos: 1, siren: 1 } },
           { budget: 13, pool: { intern: 3, harpy: 2, talos: 2, siren: 1 } },
@@ -518,7 +535,7 @@
       Perk:   { 2: { desc: '+25% Budget', mods: { sev: 0.25 } },                    3: { desc: '+1 max HP', mods: { maxHp: 1 } } },
     },
 
-    // ───────────────────────── DAEDALUS'S BLUEPRINTS (next-floor modifiers) ─────────────────────────
+    // ───────────────────────── FACILITIES BLUEPRINTS (next-floor modifiers) ─────────────────────────
     blueprints: [
       { id: 'standard',  name: 'Standard Layout',  desc: 'No changes. Facilities calls this "the control group".', threat: 0, sev: 0, walls: 'normal', rarityBoost: 0 },
       { id: 'open',      name: 'Open Floor Plan',  desc: 'Fewer walls. +25% enemies. +50% Budget.', threat: 0.25, sev: 0.5, walls: 'less', rarityBoost: 0 },
@@ -526,12 +543,12 @@
       { id: 'reorg',     name: 'Surprise Reorg',   desc: '+40% enemies. Updates are rarer and better.', threat: 0.4, sev: 0.2, walls: 'normal', rarityBoost: 1 },
     ],
     daedalusLines: [
-      'The floor plan is a suggestion. The ceiling is a liability.',
-      'I built this place to keep one monster in. Management had other ideas.',
-      'Wax is cheap. Feathers are not. Choose carefully.',
+      'The floor plan is a suggestion. The ceiling tiles are a liability.',
+      'Please badge in. Please badge out. Please stop badging in.',
       'Do not thank me. Sign the release form.',
-      'My son flew too high. Keep it to the middle path.',
       'Every blueprint is final. Until the next reorg.',
+      'The elevator is under maintenance. It has been since 1994.',
+      'Fire drill at three. Actual fire at four.',
     ],
   };
 })();
@@ -913,7 +930,8 @@
 
 </script>
 <script>
-/* hazards.js — floor hazards. Static (coffee), timed (fire alarm), lane sweeps (shredder), enemy-made (scald). */
+/* hazards.js — office hazards. Static (wet floor, cord tangles), timed (alarms, copier steam, shredder spray, falling ceiling tiles,
+ * server-cable fires), enemy-made (scald), debris left behind. */
 (function () {
   'use strict';
   const DD = (window.DD = window.DD || {});
@@ -930,10 +948,11 @@
 
   H.slowAt = (x, y) => {
     let m = 1;
-    for (const h of H.list) if ((h.type === 'coffee' || h.type === 'styx') && Math.hypot(x - h.x, y - h.y) < h.r) m = Math.min(m, h.slow);
+    for (const h of H.list) if ((h.type === 'coffee' || h.type === 'debris') && Math.hypot(x - h.x, y - h.y) < h.r) m = Math.min(m, h.slow || 0.7);
     return m;
   };
 
+  H.at = (type, x, y) => { for (const h of H.list) if (h.type === type && Math.hypot(x - h.x, y - h.y) < h.r) return h; return null; };
   H.styxAt = (x, y) => { for (const h of H.list) if (h.type === 'styx' && Math.hypot(x - h.x, y - h.y) < h.r) return true; return false; };
 
   function spawnRule(r) {
@@ -943,6 +962,17 @@
       const x = DD.clamp(near ? P.x + DD.rr(-4, 4) : DD.rr(2, W.w - 2), 2, W.w - 2);
       const y = DD.clamp(near ? P.y + DD.rr(-4, 4) : DD.rr(2, W.h - 2), 2, W.h - 2);
       H.add({ type: 'alarm', theme: r.theme || 'fire', x, y, r: 2.2, state: 'tele', tele: 1.3, t: 0, life: 2.0, tick: 0.5, tickT: 0, dmg: 1 });
+      DD.audio.play('alarm');
+    } else if (r.type === 'shredder') { // a shredder jams and sprays a cone of paper shards at the player
+      const a0 = DD.rand() * Math.PI * 2, d = DD.rr(2.5, 3.5), x = DD.clamp(P.x + Math.cos(a0) * d, 1.5, W.w - 1.5), y = DD.clamp(P.y + Math.sin(a0) * d, 1.5, W.h - 1.5);
+      H.add({ type: 'shred', x, y, ang: Math.atan2(P.y - y, P.x - x), len: 3.4, arc: Math.PI / 2, state: 'tele', tele: 0.6, t: 0, life: 0.35, dmg: 1, hit: false });
+      DD.audio.play('alarm');
+    } else if (r.type === 'ceiling') { // a ceiling tile comes loose: a growing shadow, then impact and a debris patch
+      const x = DD.clamp(P.x + DD.rr(-2.2, 2.2), 1.5, W.w - 1.5), y = DD.clamp(P.y + DD.rr(-2.2, 2.2), 1.5, W.h - 1.5);
+      H.add({ type: 'tile', x, y, r: 0.95, state: 'tele', tele: 0.75, t: 0, dmg: 2 });
+    } else if (r.type === 'cable') { // exposed server cabling flares along a line
+      const ang = DD.rand() < 0.5 ? 0 : Math.PI / 2;
+      H.add({ type: 'cable', x: DD.clamp(P.x + DD.rr(-1.5, 1.5), 2, W.w - 2), y: DD.clamp(P.y + DD.rr(-1.5, 1.5), 2, W.h - 2), ang, len: 7, width: 0.8, state: 'tele', tele: 0.6, t: 0, life: 1.2, tick: 0.6, tickT: 0, dmg: 2 });
       DD.audio.play('alarm');
     } else if (r.type === 'lane') {
       const axis = DD.rand() < 0.5 ? 'x' : 'y'; // 'x' = blade travels along x at a fixed y
@@ -991,6 +1021,31 @@
             else if (h.fx === 'fire') { e.burnT = 2; e.burnDps = 1.5; DD.combat.damageEnemy(e, 0.5, { dot: true }); }
           }
           if (h.fx === 'fire' && Math.hypot(P.x - h.x, P.y - h.y) < h.r) DD.combat.hurtPlayer(1, h.x, h.y);
+        }
+      } else if (h.type === 'shred') {
+        if (h.state === 'tele') { if (h.t >= h.tele) { h.state = 'active'; h.t = 0; for (let k = 0; k < 14; k++) { const a = h.ang + DD.rr(-h.arc / 2, h.arc / 2), v = DD.rr(4, 9); DD.fx.spark(h.x + Math.cos(a) * 0.4, h.y + Math.sin(a) * 0.4, '#f4f0e4', 1, v, 0.4, 14); } } }
+        else {
+          if (h.t >= h.life) { H.list.splice(i, 1); continue; }
+          const dx = P.x - h.x, dy = P.y - h.y, d = Math.hypot(dx, dy), da = Math.abs(((Math.atan2(dy, dx) - h.ang + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+          if (!h.hit && d < h.len && da < h.arc / 2) { h.hit = true; DD.combat.hurtPlayer(h.dmg, h.x, h.y); }
+        }
+      } else if (h.type === 'tile') {
+        if (h.t >= h.tele) {
+          H.list.splice(i, 1); DD.fx.addShake(3); DD.fx.puff(h.x, h.y, '#e8e4d6', 12, 4, 0.6, 10);
+          if (Math.hypot(P.x - h.x, P.y - h.y) < h.r + P.r * 0.4) DD.combat.hurtPlayer(h.dmg, h.x, h.y);
+          for (const e of DD.enemies.list) if (!e.dead && e.spawnT <= 0 && Math.hypot(e.x - h.x, e.y - h.y) < h.r + e.r) DD.combat.damageEnemy(e, 2, {});
+          H.add({ type: 'debris', x: h.x, y: h.y, r: 1.0, t: 0, life: 4, slow: 0.65 });
+        }
+      } else if (h.type === 'debris') {
+        if (h.t >= h.life) { H.list.splice(i, 1); continue; }
+      } else if (h.type === 'cable') {
+        if (h.state === 'tele') { if (h.t >= h.tele) { h.state = 'active'; h.t = 0; h.tickT = 0; DD.fx.addShake(2); } }
+        else {
+          if (h.t >= h.life) { H.list.splice(i, 1); continue; }
+          h.tickT = Math.max(0, h.tickT - dt);
+          const c = Math.cos(h.ang), s2 = Math.sin(h.ang), dx = P.x - h.x, dy = P.y - h.y, along = dx * c + dy * s2, across = -dx * s2 + dy * c;
+          if (Math.abs(along) < h.len / 2 && Math.abs(across) < h.width / 2 + P.r * 0.5 && h.tickT === 0) { h.tickT = h.tick; DD.combat.hurtPlayer(h.dmg, P.x - c * 0.5, P.y - s2 * 0.5); }
+          if (DD.rand() < 0.5) { const u = DD.rr(-h.len / 2, h.len / 2); DD.fx.spark(h.x + c * u, h.y + s2 * u, DD.rand() < 0.5 ? '#ffb347' : '#ff5a2a', 1, 2, 0.4, 8); }
         }
       } else if (h.type === 'scald') {
         if (h.t >= h.life) { H.list.splice(i, 1); continue; }
@@ -1087,6 +1142,7 @@
       const ang = o.ang === undefined ? 0 : o.ang;
       const kb = (o.kb || 0) * (1 - def.kbResist);
       e.kvx += Math.cos(ang) * kb * 9; e.kvy += Math.sin(ang) * kb * 9;
+      if (kb >= 1.4) e.splatT = 0.45; // Final Notice: a hard knockback can slam them into furniture
       if (def.poise > 0) {
         e.poise -= o.poise || 1;
         if (e.poise <= 0 && e.state !== 'stun') {
@@ -1313,7 +1369,12 @@
     if (ml > 0) { mx /= ml; my /= ml; }
     P.moving = ml > 0; P.mdir.x = mx; P.mdir.y = my;
     const speed = D.speed * (1 + S.moveSpeed) * DD.hazards.slowAt(P.x, P.y) * (P.overtime > 0 ? 0.88 : 1);
-    const walk = (mul) => { if (P.moving) { W.move(P, mx * speed * mul * dt, my * speed * mul * dt); P.walkT += dt * speed * mul; } };
+    const wet = DD.hazards.at('wet', P.x, P.y); // wet floor: momentum carries, stopping and turning slide
+    const walk = (mul) => {
+      const tx = P.moving ? mx * speed * mul : 0, ty = P.moving ? my * speed * mul : 0, k = wet ? Math.min(1, dt * 2.4) : 1;
+      P.vx = (P.vx || 0) + (tx - (P.vx || 0)) * k; P.vy = (P.vy || 0) + (ty - (P.vy || 0)) * k;
+      if (Math.abs(P.vx) + Math.abs(P.vy) > 0.01) { W.move(P, P.vx * dt, P.vy * dt); P.walkT += dt * Math.hypot(P.vx, P.vy); }
+    };
 
     if (I.buffered('f', 0.25) && !P.dead) {
       for (const o of W.obstacles) {
@@ -1377,7 +1438,8 @@
       }
       case 'dash': {
         const Dd = D.dash; P.t += dt;
-        const sp = Dd.dist / Dd.time;
+        const sp = Dd.dist / Dd.time * (DD.hazards.at('cord', P.x, P.y) ? 0.5 : 1); // cord tangles halve dash distance
+        P.vx = 0; P.vy = 0;
         W.move(P, Math.cos(P.dashDir) * sp * dt, Math.sin(P.dashDir) * sp * dt);
         P.trailT -= dt;
         if (P.trailT <= 0) { P.trailT = 0.025; P.trail.push({ x: P.x, y: P.y, t: 0 }); }
@@ -1413,7 +1475,9 @@
   const E = (DD.enemies = { list: [] });
   const AI = (E.AI = {});
 
-  const tempo = () => 1 - 0.08 * DD.game.heat; // Heat shortens windups slightly
+  // telegraph length: generous in the lobby, tight in the executive suite, shrinking further on later loops; Heat shortens it too
+  const AREA_TELE = [1.3, 1.12, 1.0, 0.88];
+  const tempo = () => { const n = (DD.game.floorN || 1) - 1; return AREA_TELE[n % 4] * Math.max(0.8, 1 - 0.05 * Math.floor(n / 4)) * (1 - 0.08 * DD.game.heat); };
 
   function speedOf(e) {
     let s = e.def.speed;
@@ -1459,7 +1523,14 @@
       if (e.def.poise > 0 && DD.game.time - e.lastHit > 2.5) e.poise = e.def.poise; // poise regenerates
       // knockback glide
       if (e.kvx || e.kvy) {
-        DD.world.move(e, e.kvx * dt, e.kvy * dt);
+        const bumped = DD.world.move(e, e.kvx * dt, e.kvy * dt);
+        if (e.splatT > 0) {
+          e.splatT -= dt;
+          if (bumped && Math.hypot(e.kvx, e.kvy) > 4) { // wall/desk splat: +2 damage and a 1 s stun
+            e.splatT = 0; e.kvx = e.kvy = 0; DD.fx.addShake(4); DD.fx.puff(e.x, e.y, '#e8e4d6', 8, 3, 0.4, 20); DD.fx.float(e.x, e.y, 'SPLAT!', '#ffd35a', 16);
+            DD.combat.damageEnemy(e, 2, {}); if (!e.dead) { e.stagger = Math.max(e.stagger || 0, 1); e.state = 'staggered'; }
+          }
+        }
         const f = 1 - Math.min(1, dt * 9); e.kvx *= f; e.kvy *= f;
         if (Math.abs(e.kvx) + Math.abs(e.kvy) < 0.05) e.kvx = e.kvy = 0;
       }
@@ -2283,10 +2354,10 @@
     // grime: drip streaks, stains, cracks, torn patches, holes
     const span = t1 - t0;
     g.save();
-    for (let n = 0, N = Math.round(span * 0.9); n < N; n++) { const t = t0 + rw() * span, z = WALLH - rw() * 14, ln = 14 + rw() * 60; fillPoly(g, [W2(t - 0.03, z), W2(t + 0.03 + rw() * 0.05, z), W2(t + 0.02, z - ln), W2(t - 0.02, z - ln)], 'rgba(0,0,0,' + (0.07 + rw() * 0.16).toFixed(2) + ')', 0); }
-    for (let n = 0, N = Math.round(span * 0.5); n < N; n++) { const t = t0 + rw() * span, z = 8 + rw() * 60, wd = 0.2 + rw() * 0.7, hh = 6 + rw() * 22; fillPoly(g, Q(t, t + wd, z, z + hh), rw() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(60,40,20,0.1)', 0); }
+    for (let n = 0, N = Math.round(span * 0.2); n < N; n++) { const t = t0 + rw() * span, z = WALLH - rw() * 14, ln = 14 + rw() * 60; fillPoly(g, [W2(t - 0.03, z), W2(t + 0.03 + rw() * 0.05, z), W2(t + 0.02, z - ln), W2(t - 0.02, z - ln)], 'rgba(0,0,0,' + (0.07 + rw() * 0.16).toFixed(2) + ')', 0); }
+    for (let n = 0, N = Math.round(span * 0.12); n < N; n++) { const t = t0 + rw() * span, z = 8 + rw() * 60, wd = 0.2 + rw() * 0.7, hh = 6 + rw() * 22; fillPoly(g, Q(t, t + wd, z, z + hh), rw() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(60,40,20,0.1)', 0); }
     g.lineCap = 'round'; g.lineJoin = 'round';
-    for (let n = 0, N = Math.round(span * 0.35); n < N; n++) {
+    for (let n = 0, N = Math.round(span * 0.05); n < N; n++) {
       let t = t0 + rw() * span, z = 10 + rw() * 70; g.beginPath(); g.moveTo(...W2(t, z)); const L = 3 + Math.floor(rw() * 6);
       for (let k = 0; k < L; k++) { t = DD.clamp(t + (rw() - 0.5) * 0.35, t0, t1); z = DD.clamp(z + (rw() - 0.6) * 22, 2, WALLH - 2); g.lineTo(...W2(t, z)); }
       g.strokeStyle = 'rgba(8,8,10,0.7)'; g.lineWidth = 1.5; g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.07)'; g.lineWidth = 1; g.translate(1, 0); g.stroke(); g.translate(-1, 0);
@@ -2362,7 +2433,7 @@
       }
       g.strokeStyle = pal.seam; g.lineWidth = 1; poly(g, tile); g.stroke();
       g.strokeStyle = 'rgba(255,255,255,0.05)'; g.beginPath(); g.moveTo(...P(i, j + 1)); g.lineTo(...P(i, j)); g.lineTo(...P(i + 1, j)); g.stroke();
-      if (!border && r() < 0.1) { g.strokeStyle = 'rgba(8,10,12,0.55)'; g.lineWidth = 1.4; g.beginPath(); let u = r(), v = r(); g.moveTo(...P(i + u, j + v)); for (let s = 0; s < 4; s++) { u = DD.clamp(u + (r() - 0.5) * 0.5, 0, 1); v = DD.clamp(v + (r() - 0.5) * 0.5, 0, 1); g.lineTo(...P(i + u, j + v)); } g.stroke(); }
+      if (!border && r() < 0.0) { g.strokeStyle = 'rgba(8,10,12,0.55)'; g.lineWidth = 1.4; g.beginPath(); let u = r(), v = r(); g.moveTo(...P(i + u, j + v)); for (let s = 0; s < 4; s++) { u = DD.clamp(u + (r() - 0.5) * 0.5, 0, 1); v = DD.clamp(v + (r() - 0.5) * 0.5, 0, 1); g.lineTo(...P(i + u, j + v)); } g.stroke(); }
       if (!border && r() < 0.08) { const p = P(i + 0.5, j + 0.5); g.fillStyle = 'rgba(40,30,20,0.13)'; g.beginPath(); g.ellipse(p[0], p[1], 10 + r() * 14, 5 + r() * 7, 0, 0, TAU); g.fill(); }
     }
     // rug, Greek-key border and the labyrinth seal
@@ -2469,19 +2540,19 @@
       }
       // ── chaos layer: grime, stains, cracks and litter, placed with no regard for the tile grid ──
       g.save(); poly(g, arena); g.clip();
-      for (let n = 0; n < 80; n++) { const q = P(r() * w, r() * h); A.glow(g, q[0], q[1], 30 + r() * 140, 15 + r() * 70, '#000000', 0.05 + r() * 0.17); }
+      for (let n = 0; n < 24; n++) { const q = P(r() * w, r() * h); A.glow(g, q[0], q[1], 30 + r() * 140, 15 + r() * 70, '#000000', 0.03 + r() * 0.06); }
       const stain = { styx: '#1f6a72', bullpen: '#08080a', callcenter: '#5a3a8a', tartarus: '#0a0606' }[def.id] || '#000000';
-      for (let n = 0; n < 16; n++) { const q = P(r() * w, r() * h); A.glow(g, q[0], q[1], 20 + r() * 70, 10 + r() * 35, stain, 0.1 + r() * 0.18); }
+      for (let n = 0; n < 5; n++) { const q = P(r() * w, r() * h); A.glow(g, q[0], q[1], 12 + r() * 30, 6 + r() * 15, '#5a3a1a', 0.08 + r() * 0.1); } // coffee stains
       g.globalCompositeOperation = 'lighter'; for (let n = 0; n < 40; n++) { const q = P(r() * w, r() * h); g.save(); g.translate(q[0], q[1]); g.rotate(0.46 + (r() - 0.5) * 0.3); g.fillStyle = 'rgba(255,255,255,' + (0.015 + r() * 0.03).toFixed(3) + ')'; g.fillRect(-10 - r() * 40, -1, 20 + r() * 80, 2 + r() * 3); g.restore(); } g.globalCompositeOperation = 'source-over';
       g.lineCap = 'round'; g.lineJoin = 'round';
       const crack = (u, v, a, L, depth) => {
         const pts = [[u, v]]; for (let k = 0; k < L; k++) { a += (r() - 0.5) * 1.1; u += Math.cos(a) * (0.35 + r() * 0.8); v += Math.sin(a) * (0.35 + r() * 0.8); pts.push([u, v]); if (depth < 2 && r() < 0.16) crack(u, v, a + (r() < 0.5 ? 1 : -1) * (0.6 + r()), 2 + Math.floor(r() * 4), depth + 1); }
         for (const [lw, col, dx] of [[1.8, 'rgba(4,4,6,0.7)', 0], [1, 'rgba(255,255,255,0.07)', 1.3]]) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); pts.forEach(([a1, b1], i2) => { const q = P(a1, b1); if (i2) g.lineTo(q[0] + dx, q[1]); else g.moveTo(q[0] + dx, q[1]); }); g.stroke(); }
       };
-      for (let n = 0; n < 10; n++) crack(r() * w, r() * h, r() * TAU, 5 + Math.floor(r() * 9), 0);
+      // office carpet does not crack
       const centers = []; for (let n = 0; n < 10; n++) centers.push([1.5 + r() * (w - 3), 1.5 + r() * (h - 3), 0.8 + r() * 1.8]);
       const gz = () => (r() + r() + r() - 1.5) / 1.5, TONE = ['#ebe7d8', '#d9d3bd', '#f4f0e4', '#c9d6dc', '#e8d36a', '#e9c9c0', '#bfc7b0'];
-      for (let n = 0; n < 300; n++) {
+      for (let n = 0; n < 80; n++) {
         let x, y; if (r() < 0.78) { const c = centers[Math.floor(r() * centers.length)]; x = c[0] + gz() * c[2]; y = c[1] + gz() * c[2]; } else { x = r() * w; y = r() * h; }
         x = DD.clamp(x, 0.7, w - 0.7); y = DD.clamp(y, 0.7, h - 0.7); const kind = r();
         ground(x, y, (gg) => {
@@ -2966,6 +3037,7 @@
   const THEMES = {
     fire: { tele: '255,74,61', edge: '#ff5a46', act: '255,120,40', core: '255,226,140', rim: '#ffb347', spark: '#ffd35a', glow: '#ff8a3d' },
     sonic: { tele: '176,122,255', edge: '#c79bff', act: '150,90,255', core: '235,208,255', rim: '#d9b8ff', spark: '#f0dcff', glow: '#b07aff' },
+    steam: { tele: '220,230,240', edge: '#e8eef4', act: '235,240,245', core: '255,255,255', rim: '#c9d4de', spark: '#ffffff', glow: '#dfe8f0' },
     vent: { tele: '255,122,42', edge: '#ff8a3d', act: '255,90,30', core: '255,214,122', rim: '#ff9a52', spark: '#ffd27a', glow: '#ff6a2a' },
   };
   function drawLitter() {
@@ -3018,6 +3090,42 @@
         for (let i = 0; i < 4; i++) { const a = i * 1.7 + h.x, rr = h.r * (0.25 + 0.4 * ((i * 0.37) % 1)), q = P3(h.x + Math.cos(a + t * 0.12) * rr, h.y + Math.sin(a + t * 0.12) * rr, 0); ctx.fillStyle = 'rgba(232,228,214,0.55)'; ctx.fillRect(q[0] - 3, q[1] - 1.4, 6, 2.8); }
         ctx.strokeStyle = INK; ctx.lineWidth = 2.6; groundCircle(ctx, h.x, h.y, h.r); ctx.stroke(); ctx.strokeStyle = 'rgba(120,170,200,0.4)'; ctx.lineWidth = 1.4; groundCircle(ctx, h.x, h.y, h.r * 0.97); ctx.stroke();
         if (h.boat) drawBoat(h, t);
+      } else if (h.type === 'wet') { // wet-floor patch with a yellow caution cone
+        ctx.fillStyle = 'rgba(170,215,240,0.32)'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
+        ctx.save(); groundCircle(ctx, h.x, h.y, h.r); ctx.clip(); A.glow(ctx, sx(h.x, h.y) + Math.sin(t * 0.7) * 10, sy(h.x, h.y) - 3, h.r * 30, h.r * 9, '#ffffff', 0.35); ctx.restore();
+        ctx.strokeStyle = 'rgba(120,170,200,0.55)'; ctx.lineWidth = 1.4; groundCircle(ctx, h.x, h.y, h.r); ctx.stroke();
+        const c = P3(h.x + h.r * 0.55, h.y - h.r * 0.2, 0); ctx.save(); ctx.translate(c[0], c[1]);
+        ctx.fillStyle = '#ffd23a'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(8, 0); ctx.lineTo(3, -22); ctx.lineTo(-3, -22); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#141a2e'; ctx.fillRect(-4, -12, 8, 3); ctx.restore();
+      } else if (h.type === 'cord') { // tangle of extension cords
+        ctx.save(); ctx.lineCap = 'round';
+        for (let i = 0; i < 5; i++) { ctx.strokeStyle = ['#2a2f36', '#f2eee2', '#1f5f62', '#2a2f36', '#7a2a36'][i]; ctx.lineWidth = 2.2; ctx.beginPath();
+          for (let k = 0; k <= 10; k++) { const a = k / 10 * TAU * 1.3 + i * 1.7 + h.x, rr = h.r * (0.25 + 0.65 * ((k * 0.37 + i * 0.21) % 1)), q = P3(h.x + Math.cos(a) * rr, h.y + Math.sin(a) * rr, 0); if (k) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
+          ctx.stroke(); }
+        const pq = P3(h.x, h.y + h.r * 0.6, 0); ctx.fillStyle = '#f2eee2'; ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.fillRect(pq[0] - 6, pq[1] - 4, 12, 7); ctx.strokeRect(pq[0] - 6, pq[1] - 4, 12, 7);
+        ctx.restore();
+      } else if (h.type === 'shred') { // paper-shard spray cone
+        const k = h.state === 'tele' ? DD.clamp(h.t / h.tele, 0, 1) : 1, n = 14, pts = [P3(h.x, h.y, 0)];
+        for (let i = 0; i <= n; i++) { const a = h.ang - h.arc / 2 + h.arc * i / n; pts.push(P3(h.x + Math.cos(a) * h.len, h.y + Math.sin(a) * h.len, 0)); }
+        ctx.fillStyle = h.state === 'tele' ? 'rgba(255,210,60,' + (0.1 + 0.12 * k).toFixed(2) + ')' : 'rgba(245,240,228,0.55)'; poly(ctx, pts); ctx.fill();
+        ctx.strokeStyle = INK; ctx.lineWidth = 4; poly(ctx, pts); ctx.stroke(); ctx.strokeStyle = '#f2c230'; ctx.lineWidth = 2; poly(ctx, pts); ctx.stroke();
+        const o = P3(h.x, h.y, 0); ctx.fillStyle = '#3a3f46'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.fillRect(o[0] - 11, o[1] - 20, 22, 20); ctx.strokeRect(o[0] - 11, o[1] - 20, 22, 20);
+        ctx.fillStyle = '#f2eee2'; ctx.fillRect(o[0] - 7, o[1] - 23, 14, 4);
+      } else if (h.type === 'tile') { // falling ceiling tile: shadow grows until impact
+        const k = DD.clamp(h.t / h.tele, 0, 1), s2 = h.r * (0.4 + 0.6 * k);
+        ctx.fillStyle = 'rgba(20,26,46,' + (0.15 + 0.4 * k).toFixed(2) + ')'; poly(ctx, [P3(h.x - s2, h.y - s2), P3(h.x + s2, h.y - s2), P3(h.x + s2, h.y + s2), P3(h.x - s2, h.y + s2)]); ctx.fill();
+        ctx.strokeStyle = '#ff5a46'; ctx.lineWidth = 2; poly(ctx, [P3(h.x - h.r, h.y - h.r), P3(h.x + h.r, h.y - h.r), P3(h.x + h.r, h.y + h.r), P3(h.x - h.r, h.y + h.r)]); ctx.stroke();
+        const z = (1 - k) * 260, q = P3(h.x, h.y, z); ctx.fillStyle = '#e8e4d6'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(q[0], q[1] - 14); ctx.lineTo(q[0] + 28, q[1]); ctx.lineTo(q[0], q[1] + 14); ctx.lineTo(q[0] - 28, q[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (h.type === 'debris') {
+        const f = DD.clamp((h.life - h.t) / 0.8, 0, 1); ctx.globalAlpha = f;
+        ctx.fillStyle = 'rgba(200,196,182,0.75)'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
+        for (let i = 0; i < 7; i++) { const a = i * 0.9 + h.x, rr = h.r * ((i * 0.31) % 0.8), q = P3(h.x + Math.cos(a) * rr, h.y + Math.sin(a) * rr, 0); ctx.fillStyle = i % 2 ? '#f2eee2' : '#a8a292'; ctx.fillRect(q[0] - 5, q[1] - 3, 10, 6); }
+        ctx.globalAlpha = 1;
+      } else if (h.type === 'cable') { // server-cable fire line
+        const c = Math.cos(h.ang), s2 = Math.sin(h.ang), hw = h.width / 2, L2 = h.len / 2;
+        const pts = [P3(h.x - c * L2 - s2 * hw, h.y - s2 * L2 + c * hw), P3(h.x + c * L2 - s2 * hw, h.y + s2 * L2 + c * hw), P3(h.x + c * L2 + s2 * hw, h.y + s2 * L2 - c * hw), P3(h.x - c * L2 + s2 * hw, h.y - s2 * L2 - c * hw)];
+        if (h.state === 'tele') { ctx.fillStyle = 'rgba(255,140,40,' + (0.12 + 0.12 * Math.sin(t * 30)).toFixed(2) + ')'; poly(ctx, pts); ctx.fill(); ctx.strokeStyle = '#ff8a3d'; ctx.setLineDash([10, 8]); ctx.lineWidth = 2.5; poly(ctx, pts); ctx.stroke(); ctx.setLineDash([]); }
+        else { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,110,30,' + (0.45 + 0.15 * Math.sin(t * 25)).toFixed(2) + ')'; poly(ctx, pts); ctx.fill(); ctx.restore(); ctx.strokeStyle = INK; ctx.lineWidth = 3; poly(ctx, pts); ctx.stroke(); }
       } else if (h.type === 'coffee') {
         ctx.fillStyle = 'rgba(48,30,20,0.9)'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
         ctx.fillStyle = 'rgba(112,72,44,0.7)'; groundCircle(ctx, h.x - 0.1, h.y - 0.08, h.r * 0.72); ctx.fill();
@@ -3208,7 +3316,7 @@
         const cxo = o.x + o.w / 2, cyo = o.y + o.h / 2, K = o.kind, tt = DD.game.time, q = 0.85 + 0.15 * Math.sin(tt * 11 + cxo);
         if (K === 'brazier') gl(cxo, cyo, -26, 26, 70, '#ff9a4a', 0.3 * q);
         else if (K === 'kiosk') gl(cxo, cyo, -20, 24, 60, '#5fd6ea', 0.22);
-        else if (K === 'pillar') gl(cxo, cyo, -30, 22, 90, DD.world.def.id === 'tartarus' ? '#ffb070' : '#3dffc0', 0.16);
+        else if (K === 'pillar') {}
       }
     }
     for (const l of ground.lamps || []) { const v = lampLevel(l, DD.game.time); if (v > 0.03) A.glow(ctx, l.x, l.y, l.rx, l.ry, l.col, l.a * v); }
@@ -3225,7 +3333,7 @@
     const x0 = e, y0 = e, x1 = W.w - e, y1 = W.h - e;
     const bands = [[x0, y0, x1, y0 + bw], [x0, y1 - bw, x1, y1], [x0, y0, x0 + bw, y1], [x1 - bw, y0, x1, y1]];
     ctx.save(); ctx.lineJoin = 'round';
-    ctx.fillStyle = 'rgba(6,8,12,0.5)';
+    ctx.fillStyle = 'rgba(30,34,40,0.22)';
     for (const b of bands) { poly(ctx, [P3(b[0], b[1]), P3(b[2], b[1]), P3(b[2], b[3]), P3(b[0], b[3])]); ctx.fill(); }
     // hazard chevrons along the band
     ctx.strokeStyle = col; ctx.globalAlpha = 0.5 + 0.2 * k; ctx.lineWidth = 3.2;
@@ -3242,23 +3350,20 @@
   }
 
   // ── per-floor mood: lightmap tint + drifting atmosphere ───────────────────
+  // office-life lighting: bright, warm daylight + fluorescent; each floor rolls one of its variants per visit
   const MOOD = {
-    styx: { n: 26, v: [
-      { nm: 'Drowned', amb: '3,14,20', a: 0.6, grade: '#8fd0c8', ga: 0.45, fog: '#2f9a94', fogA: 0.07, mote: '#bfeee6' },
-      { nm: 'Sickly Neon', amb: '8,18,6', a: 0.62, grade: '#c0d870', ga: 0.4, fog: '#7aa82a', fogA: 0.06, mote: '#e0ff9a' },
-      { nm: 'Pale Morgue', amb: '6,10,26', a: 0.62, grade: '#9bb0e0', ga: 0.45, fog: '#5a78b0', fogA: 0.06, mote: '#d0e0ff' }] },
-    bullpen: { n: 34, v: [
-      { nm: 'Fluorescent Grey', amb: '8,10,18', a: 0.6, grade: '#c8ccb8', ga: 0.35, fog: '#7a7a68', fogA: 0.035, mote: '#ffe9b8' },
-      { nm: 'Brownout', amb: '22,12,4', a: 0.64, grade: '#e0a860', ga: 0.5, fog: '#a8742a', fogA: 0.05, mote: '#ffc878' },
-      { nm: 'Night Shift', amb: '4,6,24', a: 0.64, grade: '#7890d0', ga: 0.5, fog: '#3a4a90', fogA: 0.05, mote: '#b8c8ff' }] },
-    callcenter: { n: 30, v: [
-      { nm: 'Violet Hush', amb: '16,6,30', a: 0.62, grade: '#c8a0f0', ga: 0.45, fog: '#8a5ad0', fogA: 0.06, mote: '#d9b8ff' },
-      { nm: 'Hot Line', amb: '30,4,18', a: 0.64, grade: '#f080b0', ga: 0.5, fog: '#c03a80', fogA: 0.06, mote: '#ffb8d8' },
-      { nm: 'Dead Air', amb: '4,16,28', a: 0.64, grade: '#80c8e0', ga: 0.5, fog: '#2a8ab0', fogA: 0.06, mote: '#b8f0ff' }] },
-    tartarus: { n: 40, ember: true, v: [
-      { nm: 'Ember', amb: '26,4,6', a: 0.62, grade: '#f09060', ga: 0.5, fog: '#c0381a', fogA: 0.05, mote: '#ff9a4a' },
-      { nm: 'Ashfall', amb: '16,10,10', a: 0.64, grade: '#b8a098', ga: 0.5, fog: '#6a5a58', fogA: 0.06, mote: '#d8c8c0' },
-      { nm: 'Blood Moon', amb: '32,2,10', a: 0.66, grade: '#e04860', ga: 0.55, fog: '#a01830', fogA: 0.06, mote: '#ff6a7a' }] },
+    styx: { n: 22, v: [
+      { nm: 'Morning Sun', amb: '40,30,18', a: 0.08, grade: '#fff1d2', ga: 0.5, fog: '#fff0c0', fogA: 0.05, mote: '#fff8e0' },
+      { nm: 'Bright Lobby', amb: '24,28,36', a: 0.08, grade: '#eef4ff', ga: 0.4, fog: '#ffffff', fogA: 0.04, mote: '#ffffff' }] },
+    bullpen: { n: 18, v: [
+      { nm: 'Overcast Fluorescent', amb: '22,28,36', a: 0.11, grade: '#eef3ff', ga: 0.4, fog: '#f4f8ff', fogA: 0.03, mote: '#ffffff' },
+      { nm: 'Midday', amb: '36,30,20', a: 0.09, grade: '#fff3dc', ga: 0.45, fog: '#fff2d0', fogA: 0.04, mote: '#fff8e0' }] },
+    callcenter: { n: 18, v: [
+      { nm: 'Afternoon', amb: '44,28,22', a: 0.12, grade: '#ffe6cc', ga: 0.5, fog: '#ffe0b8', fogA: 0.04, mote: '#ffeed8' },
+      { nm: 'Screen Glow', amb: '30,24,40', a: 0.13, grade: '#f0e6ff', ga: 0.4, fog: '#efe2ff', fogA: 0.03, mote: '#f4ecff' }] },
+    tartarus: { n: 18, v: [
+      { nm: 'Storm Skyline', amb: '20,24,40', a: 0.16, grade: '#e2e8ff', ga: 0.4, fog: '#e8eeff', fogA: 0.03, mote: '#ffffff' },
+      { nm: 'Golden Hour', amb: '48,28,14', a: 0.12, grade: '#ffe2b8', ga: 0.55, fog: '#ffd8a0', fogA: 0.05, mote: '#fff0d0' }] },
   };
   let curMood = Object.assign({ n: 30 }, MOOD.bullpen.v[0]);
   R.moodName = '';
@@ -3324,7 +3429,7 @@
     if (!lc) { lc = document.createElement('canvas'); lg = lc.getContext('2d'); lspr = lightSprite(); }
     if (lc.width !== w || lc.height !== h) { lc.width = w; lc.height = h; }
     lg.globalCompositeOperation = 'source-over'; lg.globalAlpha = 1; lg.clearRect(0, 0, w, h);
-    const mood = curMood; lg.fillStyle = 'rgba(' + mood.amb + ',' + Math.min(0.8, mood.a + n * 0.012).toFixed(3) + ')'; lg.fillRect(0, 0, w, h);
+    const mood = curMood; lg.fillStyle = 'rgba(' + mood.amb + ',' + Math.min(0.3, mood.a + n * 0.006).toFixed(3) + ')'; lg.fillRect(0, 0, w, h);
     lg.globalCompositeOperation = 'destination-out';
     const z = iso.zoom * S;
     const L = (wx, wy, zp, rad, a) => { // rad in world-ish screen px (pre-zoom)
@@ -3337,7 +3442,7 @@
     if (DD.game.exit) { const X = DD.game.exit, x = (sx(X.x, X.y) - iso.camSX) * z + w / 2, y = (sy(X.x, X.y) - iso.camSY) * z + h / 2, r = 200 * z; lg.globalAlpha = 0.9; lg.drawImage(lspr, x - r, y - r * 0.8, r * 2, r * 1.6); }
     for (const l of ground.lamps || []) { const v = lampLevel(l, DD.game.time); if (v > 0.03) { const x = (l.x - iso.camSX) * z + w / 2, y = (l.y - iso.camSY) * z + h / 2, r = l.rx * 1.9 * z; lg.globalAlpha = 0.6 * v; lg.drawImage(lspr, x - r, y - r * 0.8, r * 2, r * 1.6); } }
     for (const o of DD.world.obstacles) { const R_ = { pillar: 210, brazier: 260, lyre: 200, kiosk: 150, table: 190, bullpillar: 180, glasspod: 150 }[o.kind] || 120; L(o.x + o.w / 2, o.y + o.h / 2, 30, R_, o.kind === 'brazier' ? 0.95 : o.kind === 'turnstile' ? 0.35 : 0.6); }
-    for (const h of DD.hazards.list) { if (h.type === 'lane') L(h.axis === 'x' ? h.bx : h.pos, h.axis === 'x' ? h.pos : h.bx, 16, 200, 0.9); else L(h.x, h.y, 0, h.r * EX * 1.6, h.type === 'coffee' ? 0.2 : 0.8); }
+    for (const h of DD.hazards.list) { if (h.type === 'lane') L(h.axis === 'x' ? h.bx : h.pos, h.axis === 'x' ? h.pos : h.bx, 16, 200, 0.9); else if (h.type === 'cable' || h.type === 'shred') L(h.x, h.y, 0, 160, 0.6); else if (h.r && (h.type === 'alarm' || h.type === 'scald' || h.type === 'cloud')) L(h.x, h.y, 0, h.r * EX * 1.6, 0.8); }
     for (const m of DD.director.markers) L(m.x, m.y, 0, 130, 0.5);
     for (const f of DD.fx.flashes) L(f.x, f.y, f.z, f.size * 5, 0.8 * (f.life / f.max));
     // a few static pools so the room has its own pockets of light
@@ -3350,7 +3455,7 @@
   R.draw = function () {
     const now = performance.now() / 1000; R.dt = DD.clamp(now - (lastT || now - 1 / 60), 0.001, 0.05); lastT = now;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = '#07090c'; ctx.fillRect(0, 0, vw, vh);
+    ctx.fillStyle = '#8d96a0'; ctx.fillRect(0, 0, vw, vh);
     if (!ground || !DD.world.palette) return;
     const W = DD.world, P = DD.player;
     for (const d of DD.fx.decals) stamp(d); DD.fx.decals.length = 0;
@@ -3379,10 +3484,10 @@
     ctx.restore();
 
     drawLightmap(); drawExitArrow();
-    if (!vig) { vig = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.3, vw / 2, vh / 2, Math.max(vw, vh) * 0.7); vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(1,3,8,0.88)'); vigR = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.34, vw / 2, vh / 2, Math.max(vw, vh) * 0.68); vigR.addColorStop(0, 'rgba(160,10,10,0)'); vigR.addColorStop(1, 'rgba(190,14,14,1)'); }
+    if (!vig) { vig = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.3, vw / 2, vh / 2, Math.max(vw, vh) * 0.7); vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(20,24,32,0.32)'); vigR = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.34, vw / 2, vh / 2, Math.max(vw, vh) * 0.68); vigR.addColorStop(0, 'rgba(160,10,10,0)'); vigR.addColorStop(1, 'rgba(190,14,14,1)'); }
     ctx.fillStyle = vig; ctx.fillRect(0, 0, vw, vh);
-    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = curMood.ga * 0.28; ctx.fillStyle = curMood.grade; ctx.fillRect(0, 0, vw, vh);
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.045; ctx.translate(Math.floor(Math.random() * 128), Math.floor(Math.random() * 128)); ctx.fillStyle = grain(); ctx.fillRect(-128, -128, vw + 256, vh + 256);
+    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = curMood.ga * 0.12; ctx.fillStyle = curMood.grade; ctx.fillRect(0, 0, vw, vh);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.018; ctx.translate(Math.floor(Math.random() * 128), Math.floor(Math.random() * 128)); ctx.fillStyle = grain(); ctx.fillRect(-128, -128, vw + 256, vh + 256);
     ctx.restore();
     if (DD.fx.hurtFlash > 0) { ctx.fillStyle = 'rgba(255,40,30,' + (DD.fx.hurtFlash * 0.3).toFixed(3) + ')'; ctx.fillRect(0, 0, vw, vh); }
     if (!DD.dev.god && DD.game.state === 'run' && !P.dead && P.hp / P.maxHp <= 0.34) { ctx.globalAlpha = 0.28 + 0.2 * Math.sin(DD.game.time * 5.5); ctx.fillStyle = vigR; ctx.fillRect(0, 0, vw, vh); ctx.globalAlpha = 1; }
@@ -3485,10 +3590,14 @@
     $('hud').classList.toggle('on', hudOn);
     if (!hudOn) return;
     const hpKey = P.hp + '/' + P.maxHp;
-    if (cache.hp !== hpKey) {
-      cache.hp = hpKey; const f = Math.max(0, P.hp / P.maxHp) * 100 + '%', hp = $('hp');
-      hp.querySelector('.fill').style.width = f; hp.querySelector('.ghost').style.width = f; hp.querySelector('.num').textContent = P.hp + ' / ' + P.maxHp;
+    if (cache.hp !== hpKey) { // punch card: one slot per HP, lost HP are punched out
+      cache.hp = hpKey; const hp = $('hp'), low = P.hp / P.maxHp <= 0.34; let h = '';
+      for (let i = 0; i < P.maxHp; i++) h += '<i class="' + (i < Math.ceil(P.hp) ? (low ? 'on low' : 'on') : 'punched') + '"></i>';
+      hp.querySelector('.slots').innerHTML = h; hp.querySelector('.num').textContent = Math.max(0, Math.ceil(P.hp)) + '/' + P.maxHp;
     }
+    { const t = Math.max(0, G.time - (G.floorStart || 0)), par = 120, ot = t > par, sh = ot ? t - par : t, mm = Math.floor(sh / 60), ss = Math.floor(sh % 60);
+      setIfChanged('clk', $('clock').querySelector('b'), (ot ? '+' : '') + String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0'));
+      if (cache.ot2 !== ot) { cache.ot2 = ot; $('clock').classList.toggle('ot', ot); $('clock').querySelector('small').textContent = ot ? 'OVERTIME' : 'TIME WORKED'; } }
     // boss bar: shown while an Elite is alive
     let boss = null; for (const e of DD.enemies.list) if (!e.dead && e.def.role === 'Elite' && e.spawnT <= 0) { boss = e; break; }
     const bk = boss ? Math.round(boss.hp / boss.maxHp * 100) : -1;
@@ -3620,7 +3729,7 @@
     DD.render.buildGround(); DD.live.reset(W);
     dir.start(def);
     G.floorLabel = 'Floor ' + G.floorN + ' · ' + def.name;
-    G.state = 'run'; G.clearT = 0; G.deadT = 0; G.timeScale = 1;
+    G.state = 'run'; G.clearT = 0; G.deadT = 0; G.timeScale = 1; G.floorStart = G.time;
     DD.ui.hide(); DD.ui.banner('FLOOR ' + G.floorN + ' — ' + def.name.toUpperCase(), def.blurb, 2600);
   };
 

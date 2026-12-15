@@ -1,4 +1,5 @@
-/* hazards.js — floor hazards. Static (coffee), timed (fire alarm), lane sweeps (shredder), enemy-made (scald). */
+/* hazards.js — office hazards. Static (wet floor, cord tangles), timed (alarms, copier steam, shredder spray, falling ceiling tiles,
+ * server-cable fires), enemy-made (scald), debris left behind. */
 (function () {
   'use strict';
   const DD = (window.DD = window.DD || {});
@@ -15,10 +16,11 @@
 
   H.slowAt = (x, y) => {
     let m = 1;
-    for (const h of H.list) if ((h.type === 'coffee' || h.type === 'styx') && Math.hypot(x - h.x, y - h.y) < h.r) m = Math.min(m, h.slow);
+    for (const h of H.list) if ((h.type === 'coffee' || h.type === 'debris') && Math.hypot(x - h.x, y - h.y) < h.r) m = Math.min(m, h.slow || 0.7);
     return m;
   };
 
+  H.at = (type, x, y) => { for (const h of H.list) if (h.type === type && Math.hypot(x - h.x, y - h.y) < h.r) return h; return null; };
   H.styxAt = (x, y) => { for (const h of H.list) if (h.type === 'styx' && Math.hypot(x - h.x, y - h.y) < h.r) return true; return false; };
 
   function spawnRule(r) {
@@ -28,6 +30,17 @@
       const x = DD.clamp(near ? P.x + DD.rr(-4, 4) : DD.rr(2, W.w - 2), 2, W.w - 2);
       const y = DD.clamp(near ? P.y + DD.rr(-4, 4) : DD.rr(2, W.h - 2), 2, W.h - 2);
       H.add({ type: 'alarm', theme: r.theme || 'fire', x, y, r: 2.2, state: 'tele', tele: 1.3, t: 0, life: 2.0, tick: 0.5, tickT: 0, dmg: 1 });
+      DD.audio.play('alarm');
+    } else if (r.type === 'shredder') { // a shredder jams and sprays a cone of paper shards at the player
+      const a0 = DD.rand() * Math.PI * 2, d = DD.rr(2.5, 3.5), x = DD.clamp(P.x + Math.cos(a0) * d, 1.5, W.w - 1.5), y = DD.clamp(P.y + Math.sin(a0) * d, 1.5, W.h - 1.5);
+      H.add({ type: 'shred', x, y, ang: Math.atan2(P.y - y, P.x - x), len: 3.4, arc: Math.PI / 2, state: 'tele', tele: 0.6, t: 0, life: 0.35, dmg: 1, hit: false });
+      DD.audio.play('alarm');
+    } else if (r.type === 'ceiling') { // a ceiling tile comes loose: a growing shadow, then impact and a debris patch
+      const x = DD.clamp(P.x + DD.rr(-2.2, 2.2), 1.5, W.w - 1.5), y = DD.clamp(P.y + DD.rr(-2.2, 2.2), 1.5, W.h - 1.5);
+      H.add({ type: 'tile', x, y, r: 0.95, state: 'tele', tele: 0.75, t: 0, dmg: 2 });
+    } else if (r.type === 'cable') { // exposed server cabling flares along a line
+      const ang = DD.rand() < 0.5 ? 0 : Math.PI / 2;
+      H.add({ type: 'cable', x: DD.clamp(P.x + DD.rr(-1.5, 1.5), 2, W.w - 2), y: DD.clamp(P.y + DD.rr(-1.5, 1.5), 2, W.h - 2), ang, len: 7, width: 0.8, state: 'tele', tele: 0.6, t: 0, life: 1.2, tick: 0.6, tickT: 0, dmg: 2 });
       DD.audio.play('alarm');
     } else if (r.type === 'lane') {
       const axis = DD.rand() < 0.5 ? 'x' : 'y'; // 'x' = blade travels along x at a fixed y
@@ -76,6 +89,31 @@
             else if (h.fx === 'fire') { e.burnT = 2; e.burnDps = 1.5; DD.combat.damageEnemy(e, 0.5, { dot: true }); }
           }
           if (h.fx === 'fire' && Math.hypot(P.x - h.x, P.y - h.y) < h.r) DD.combat.hurtPlayer(1, h.x, h.y);
+        }
+      } else if (h.type === 'shred') {
+        if (h.state === 'tele') { if (h.t >= h.tele) { h.state = 'active'; h.t = 0; for (let k = 0; k < 14; k++) { const a = h.ang + DD.rr(-h.arc / 2, h.arc / 2), v = DD.rr(4, 9); DD.fx.spark(h.x + Math.cos(a) * 0.4, h.y + Math.sin(a) * 0.4, '#f4f0e4', 1, v, 0.4, 14); } } }
+        else {
+          if (h.t >= h.life) { H.list.splice(i, 1); continue; }
+          const dx = P.x - h.x, dy = P.y - h.y, d = Math.hypot(dx, dy), da = Math.abs(((Math.atan2(dy, dx) - h.ang + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+          if (!h.hit && d < h.len && da < h.arc / 2) { h.hit = true; DD.combat.hurtPlayer(h.dmg, h.x, h.y); }
+        }
+      } else if (h.type === 'tile') {
+        if (h.t >= h.tele) {
+          H.list.splice(i, 1); DD.fx.addShake(3); DD.fx.puff(h.x, h.y, '#e8e4d6', 12, 4, 0.6, 10);
+          if (Math.hypot(P.x - h.x, P.y - h.y) < h.r + P.r * 0.4) DD.combat.hurtPlayer(h.dmg, h.x, h.y);
+          for (const e of DD.enemies.list) if (!e.dead && e.spawnT <= 0 && Math.hypot(e.x - h.x, e.y - h.y) < h.r + e.r) DD.combat.damageEnemy(e, 2, {});
+          H.add({ type: 'debris', x: h.x, y: h.y, r: 1.0, t: 0, life: 4, slow: 0.65 });
+        }
+      } else if (h.type === 'debris') {
+        if (h.t >= h.life) { H.list.splice(i, 1); continue; }
+      } else if (h.type === 'cable') {
+        if (h.state === 'tele') { if (h.t >= h.tele) { h.state = 'active'; h.t = 0; h.tickT = 0; DD.fx.addShake(2); } }
+        else {
+          if (h.t >= h.life) { H.list.splice(i, 1); continue; }
+          h.tickT = Math.max(0, h.tickT - dt);
+          const c = Math.cos(h.ang), s2 = Math.sin(h.ang), dx = P.x - h.x, dy = P.y - h.y, along = dx * c + dy * s2, across = -dx * s2 + dy * c;
+          if (Math.abs(along) < h.len / 2 && Math.abs(across) < h.width / 2 + P.r * 0.5 && h.tickT === 0) { h.tickT = h.tick; DD.combat.hurtPlayer(h.dmg, P.x - c * 0.5, P.y - s2 * 0.5); }
+          if (DD.rand() < 0.5) { const u = DD.rr(-h.len / 2, h.len / 2); DD.fx.spark(h.x + c * u, h.y + s2 * u, DD.rand() < 0.5 ? '#ffb347' : '#ff5a2a', 1, 2, 0.4, 8); }
         }
       } else if (h.type === 'scald') {
         if (h.t >= h.life) { H.list.splice(i, 1); continue; }
