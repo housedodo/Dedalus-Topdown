@@ -1,7 +1,7 @@
 # Daedalus, Inc.: playtest build
 
 A fast isometric action-roguelike set in a corporate Labyrinth. This is the first playable slice: tight combat,
-five enemy roles, Updates (boons), Daedalus's Blueprint choice and Heat. **Arena size is fixed for now.**
+five enemy roles, Updates (boons), Facilities' Blueprint choice and Heat. **Arena size is fixed for now.**
 
 ## Run it
 
@@ -92,3 +92,7 @@ Sprite atlases: empty-row gaps in VP charge and Talos slam frames were filled.
 - **System updates & services** replace patents (slots: System Update / Service; tags Network / Thermal / Policy / Perk); HUD shows Budget and **Tickets solved**.
 - **Exits:** clearing the last wave opens a glowing EXIT door (edge arrow if off-screen). Walk in to pick your system update, then the next floor.
 - **Coffee machine** (one per floor, 2 charges): press **F** next to it for +3 HP.
+
+### v8b — bland office pass
+- New hand-drawn sprite sheet (player, intern, paper clerk, security, HR, VP) replaces the procedural people; the plaid-shirt "Karo Kevin" is now the Paper Clerk.
+- Removed the Styx slow pools (and the Overtime trigger with them), boat, Greek-key rug/labyrinth inlay, lava cracks, lyres and braziers. Floors renamed Reception Lobby / Open-Plan Bullpen / Call Center / Executive Suite; title is "Downsized, Inc."

@@ -1,4 +1,4 @@
-/* ui.js — DOM overlays: HUD, banners, and the between-floor screens (Update pick, Daedalus's desk, death, pause). */
+/* ui.js — DOM overlays: HUD, banners, and the between-floor screens (Update pick, Facilities desk, death, pause). */
 (function () {
   'use strict';
   const DD = (window.DD = window.DD || {});
@@ -35,7 +35,7 @@
     UI.show('reward'); DD.audio.play('ui');
   };
 
-  // ── Daedalus's desk ──────────────────────────────────────────────────────
+  // ── Facilities desk ──────────────────────────────────────────────────────
   UI.showBlueprint = function (ctx) {
     const D = DD.DATA, G = DD.game;
     const render = () => {
@@ -43,11 +43,11 @@
       $('bp-sev').textContent = DD.player.sev;
       $('bp-hp').textContent = DD.player.hp + ' / ' + DD.player.maxHp;
       const heatBtn = $('btn-heat'), healBtn = $('btn-heal');
-      heatBtn.textContent = G.heat >= D.run.maxHeat ? 'Icarus Clause (max Heat)' : 'Sign Icarus Clause: Heat ' + G.heat + ' → ' + (G.heat + 1);
+      heatBtn.textContent = G.heat >= D.run.maxHeat ? 'Overtime Clause (max Heat)' : 'Sign Overtime Clause: Heat ' + G.heat + ' → ' + (G.heat + 1);
       heatBtn.disabled = G.heat >= D.run.maxHeat;
       healBtn.textContent = 'Facilities repair: +1 HP (' + D.run.healCost + ')';
       healBtn.disabled = DD.player.sev < D.run.healCost || DD.player.hp >= DD.player.maxHp;
-      $('bp-heat').textContent = G.heat ? 'Heat ' + G.heat + ': +' + Math.round(G.heat * D.run.heatThreat * 100) + '% enemies, +' + G.heat * 25 + '% Budget, rarer updates.' : 'No Heat. Daedalus looks disappointed.';
+      $('bp-heat').textContent = G.heat ? 'Heat ' + G.heat + ': +' + Math.round(G.heat * D.run.heatThreat * 100) + '% enemies, +' + G.heat * 25 + '% Budget, rarer updates.' : 'No Overtime Clause signed.';
     };
     $('bp-cards').innerHTML = ctx.options.map((b, i) =>
       '<button class="card bp" data-i="' + i + '"><div class="card-top"><span class="slot">Blueprint</span><span class="key">' + (i + 1) + '</span></div><h3>' + esc(b.name) + '</h3><p>' + esc(b.desc) + '</p><div class="card-foot"><span class="rar">Descend →</span></div></button>').join('');
