@@ -21,7 +21,12 @@
   }
   const walk = (e, ang, speed, dt) => DD.world.move(e, Math.cos(ang) * speed * dt, Math.sin(ang) * speed * dt);
   // chasing: route via the stairs when the player is on the other level, side-step whatever we keep bumping into
-  const chase = (e, ang, speed, dt) => { const P = DD.player, a = DD.world.steer(e, ang, P.x, P.y), b = walk(e, a, speed, dt); DD.world.noteBlocked(e, b, dt); return b; };
+  // melee only starts when attacker and player are on the same level (no lunging into the mezzanine railing)
+  const sameLevel = (e) => { const W = DD.world, P = DD.player; return !W.tiers.length || Math.abs(W.elevAt(e.x, e.y) - W.elevAt(P.x, P.y)) < 8; };
+  const chase = (e, ang, speed, dt) => { // only counts as stuck when we barely moved (sliding along a railing is fine)
+    const P = DD.player, x0 = e.x, y0 = e.y, a = DD.world.steer(e, ang, P.x, P.y), b = walk(e, a, speed, dt);
+    DD.world.noteBlocked(e, b && Math.hypot(e.x - x0, e.y - y0) < speed * dt * 0.35, dt); return b;
+  };
   const hitCircle = (cx, cy, R) => { const P = DD.player; return Math.hypot(P.x - cx, P.y - cy) < R + P.r; };
   const inCone = (e, range, arc, ang) => {
     const P = DD.player, d = Math.hypot(P.x - e.x, P.y - e.y);
@@ -103,7 +108,7 @@
         case 'chase':
           e.face = ang; e.cd -= dt;
           chase(e, ang + Math.sin(e.clock * 3 + e.seed) * 0.35, speedOf(e), dt);
-          if (dist < d.range && e.cd <= 0) { e.state = 'windup'; e.t = 0; e.dur = d.windup * tempo(); e.lock = ang; }
+          if (dist < d.range && e.cd <= 0 && sameLevel(e)) { e.state = 'windup'; e.t = 0; e.dur = d.windup * tempo(); e.lock = ang; }
           break;
         case 'windup':
           e.t += dt;
@@ -179,7 +184,7 @@
         case 'chase':
           e.face = ang; e.cd -= dt;
           chase(e, ang, speedOf(e), dt);
-          if (dist < d.range && e.cd <= 0) {
+          if (dist < d.range && e.cd <= 0 && sameLevel(e)) {
             e.state = 'windup'; e.t = 0; e.dur = d.windup * tempo();
             e.cx = e.x + Math.cos(ang) * d.reach; e.cy = e.y + Math.sin(ang) * d.reach; e.face = ang;
           }
@@ -270,7 +275,7 @@
           e.face = ang; e.cd -= dt;
           chase(e, ang, speedOf(e) * (e.enraged ? 1.25 : 1), dt);
           if (e.cd <= 0) {
-            if (dist < 3.6 && DD.rand() < 0.65) { e.state = 'swing'; e.swings = 0; e.t = 0; e.dur = d.swingWindup * rate * tempo(); e.lock = ang; }
+            if (dist < 3.6 && sameLevel(e) && DD.rand() < 0.65) { e.state = 'swing'; e.swings = 0; e.t = 0; e.dur = d.swingWindup * rate * tempo(); e.lock = ang; }
             else { e.state = 'cwind'; e.t = 0; e.dur = d.chargeWindup * rate * tempo(); e.lock = ang; }
           }
           break;

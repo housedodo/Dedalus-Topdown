@@ -7,12 +7,36 @@
   const DD = (window.DD = window.DD || {});
   const deg = (d) => (d * Math.PI) / 180;
 
+  // ── layout helpers (centre-relative tiles) ──
+  // A bank of n workstations side by side, all facing the camera, with a fabric spine behind and panels between,
+  // like a real cubicle row. vert: the row runs along y instead (desks face +x).
+  function bank(x, y, n, o) {
+    o = o || {};
+    const pitch = 2.85, a0 = -(n * pitch) / 2, out = [];
+    const put = (u, v, e) => { if (o.vert) { e.cx = x + v; e.cy = y + u; if (e.w !== undefined) { const t = e.w; e.w = e.h; e.h = t; } if (e.spr) e.flip = true; } else { e.cx = x + u; e.cy = y + v; } out.push(e); };
+    put(0, -0.85, { kind: 'partition', w: n * pitch, h: 0.22, deco: true, z: 46 });
+    for (let i = 0; i < n; i++) put(a0 + pitch * (i + 0.5), 0, { spr: (i + (o.alt || 0)) % 2 ? 'desk_chair' : 'cubicle_desk', brk: true, opt: !!o.opt && i === n - 1 });
+    for (let i = 0; i <= n; i++) put(a0 + pitch * i, -0.1, { kind: 'partition', w: 0.22, h: 1.5 });
+    return out;
+  }
+  // an interior drywall run from (x0,y0) to (x1,y1) (axis-aligned) with doorway gaps [from,to] along it
+  function wall(x0, y0, x1, y1, gaps, o) {
+    o = o || {};
+    const along = Math.abs(x1 - x0) >= Math.abs(y1 - y0), a = along ? Math.min(x0, x1) : Math.min(y0, y1), b = along ? Math.max(x0, x1) : Math.max(y0, y1), out = [];
+    let t = a; const gs = (gaps || []).slice().sort((p, q) => p[0] - q[0]).concat([[b, b]]);
+    for (const [g0, g1] of gs) {
+      if (g0 - t > 0.4) { const c = (t + g0) / 2, L = g0 - t; out.push(Object.assign({ kind: o.kind || 'wall', z: o.z || 62 }, along ? { cx: c, cy: y0, w: L, h: 0.26 } : { cx: x0, cy: c, w: 0.26, h: L }, o.extra || {})); }
+      t = g1;
+    }
+    return out;
+  }
+
   DD.DATA = {
     meta: { title: 'DYS-CORP: OVERTIME', version: '0.1 playtest' },
 
     // ───────────────────────── RUN RULES ─────────────────────────
     run: {
-      baseArena: { w: 28, h: 28 }, // tiles (floors are hand-built for this size)
+      baseArena: { w: 30, h: 30 }, // tiles (floors are hand-built for this size)
       shrinkPerFloor: 0,           // ← the shrinking-floor hook. 0 = off (hand-built layouts need a fixed size). Tiles lost per floor (arena never below minArena).
       minArena: 12,
       threatPerDepth: 0.14,        // +14% threat budget per floor beyond the first
@@ -97,39 +121,45 @@
     },
 
     // ───────────────────────── FLOORS ─────────────────────────
-    // Layouts are hand-built for a 28 x 28 plate. Obstacle cx/cy are CENTRE-relative; tiers/stairs use absolute tiles
-    // from the back corner. spr: a sheet sprite from tiles.js (footprint comes from the art); kind: a drawn fixture.
+    // Layouts are hand-built for a 30 x 30 plate. Obstacle cx/cy are CENTRE-relative (usable area about -14.3..14.3);
+    // tiers/stairs use absolute tiles from the back corner. spr: a sheet sprite from tiles.js (footprint comes from the
+    // art); kind: a drawn fixture. bank() = a cubicle row, wall() = an interior drywall run with doorways (see top).
     // opt:true = removed by "Open Floor Plan". gate:true = security turnstile that opens and shuts on a timer.
     // Each visit the whole layout may be mirrored across the diagonal (world.js), so it reads fresh but stays designed.
     // Waves: budget = threat points spent from `pool` (weights). `fixed` = guaranteed spawns.
     floors: [
       {
-        id: 'styx', name: 'Ground Floor Atrium', tag: 'Floor 1', blurb: 'Reception is closed. Please take a number.', size: { w: 28, h: 28 },
-        scatter: { crate: [1, 3], cooler: [1, 1] },
+        id: 'styx', name: 'Ground Floor Atrium', tag: 'Floor 1', blurb: 'Reception is closed. Please take a number.', size: { w: 30, h: 30 },
+        scatter: { crate: [1, 2], cooler: [1, 1] },
         palette: { carpet: '#33406a', runner: '#26305a', trim: '#c9a24a', wall: '#efe5c8', wallB: '#ddd2b4', edge: '#d9cfb3', base: '#2f343c', partition: '#5f8a8c', wood: '#8a5a34', leather: '#8a4a2c', sun: '255,236,180' },
         decor: {
           carpet: 'check', contrast: 0.9, wallFirst: 'curtain', wall: ['curtain', 'curtain', 'picture', 'clock'], wallB: ['elevator', 'elevator', 'picture', 'clock', 'elevator', 'sign'], sign: 'RECEPTION',
-          runners: [{ cx0: -1.7, cx1: 1.7, cy0: -13, cy1: 13 }, { cx0: -13, cx1: 13, cy0: -5.3, cy1: -2.9 }],
-          mats: [[-5, -11.6], [4, -11.6]], litter: 10,
-          strip: { palm: 2, plant: 2, cooler_a: 1, cabinet_beige: 1, bin: 1 },
+          runners: [{ cx0: -1.8, cx1: 1.8, cy0: -14, cy1: 14 }, { cx0: -14, cx1: 14, cy0: -5.8, cy1: -3.3 }],
+          mats: [[-5.4, -12.8], [4.4, -12.8]], litter: 8,
+          strip: { palm: 1, plant: 1, cooler_a: 1, cabinet_beige: 3, bin: 1 },
         },
         obstacles: [
-          // security line: rope, gates, x-ray, gates, rope, with open lanes between
-          { kind: 'stanchions', cx: -11, cy: 0.6, w: 3, h: 0.3 },
-          { kind: 'turnstile', gate: true, cx: -8.9, cy: 0.6, w: 0.9, h: 0.5 }, { kind: 'turnstile', gate: true, cx: -7.7, cy: 0.6, w: 0.9, h: 0.5 }, { kind: 'turnstile', gate: true, cx: -6.5, cy: 0.6, w: 0.9, h: 0.5 },
-          { kind: 'xray', cx: -2.6, cy: 0.6, w: 1.6, h: 0.9 },
-          { kind: 'turnstile', gate: true, cx: 4.6, cy: 0.6, w: 0.9, h: 0.5 }, { kind: 'turnstile', gate: true, cx: 5.8, cy: 0.6, w: 0.9, h: 0.5 }, { kind: 'turnstile', gate: true, cx: 7.0, cy: 0.6, w: 0.9, h: 0.5 },
-          { kind: 'stanchions', cx: 11, cy: 0.6, w: 3, h: 0.3 },
-          // reception
-          { kind: 'counter', cx: 0, cy: -9, w: 6, h: 1.1 }, { kind: 'counter', cx: 9.4, cy: -7.6, w: 1.1, h: 3.6, opt: true },
-          { kind: 'stanchions', cx: -4.8, cy: -6.3, w: 3.6, h: 0.3, opt: true }, { kind: 'stanchions', cx: 4.8, cy: -6.3, w: 3.6, h: 0.3, opt: true },
-          // waiting lounges
-          { kind: 'sofa', cx: -9.6, cy: 6.6, w: 2.6, h: 0.95 }, { kind: 'sofa', cx: -11.6, cy: 9.4, w: 0.95, h: 2.6 }, { kind: 'ctable', cx: -9.4, cy: 9.2, w: 1.6, h: 1.0 },
-          { kind: 'sofa', cx: 9.4, cy: 10.6, w: 2.6, h: 0.95, opt: true }, { kind: 'ctable', cx: 9.4, cy: 8.4, w: 1.6, h: 1.0, opt: true },
-          { spr: 'palm', cx: -12, cy: 5.4 }, { spr: 'palm', cx: 12, cy: 6.6 }, { spr: 'plant', cx: -4.6, cy: -9 }, { spr: 'plant', cx: 4.6, cy: -9 },
-          { spr: 'cooler_a', brk: true, cx: 3.6, cy: 3.4 }, { spr: 'cabinet_grey', cx: 12, cy: -3.6, flip: true },
+          // security line across the hall: rope, gates, x-ray, gates, rope
+          { kind: 'stanchions', cx: -12.2, cy: 1, w: 4, h: 0.3 },
+          { kind: 'turnstile', gate: true, cx: -9.4, cy: 1, w: 0.9, h: 0.5 }, { kind: 'turnstile', gate: true, cx: -8.2, cy: 1, w: 0.9, h: 0.5 }, { kind: 'turnstile', gate: true, cx: -7.0, cy: 1, w: 0.9, h: 0.5 },
+          { kind: 'stanchions', cx: -5.4, cy: 1, w: 1.8, h: 0.3 }, { kind: 'xray', cx: -3.2, cy: 1, w: 1.6, h: 0.9 },
+          { kind: 'turnstile', gate: true, cx: 4.8, cy: 1, w: 0.9, h: 0.5 }, { kind: 'turnstile', gate: true, cx: 6.0, cy: 1, w: 0.9, h: 0.5 }, { kind: 'turnstile', gate: true, cx: 7.2, cy: 1, w: 0.9, h: 0.5 },
+          { kind: 'xray', cx: 3.2, cy: 1, w: 1.6, h: 0.9, opt: true },
+          { kind: 'stanchions', cx: 8.8, cy: 1, w: 2.0, h: 0.3 }, { kind: 'stanchions', cx: 12.2, cy: 1, w: 4, h: 0.3 },
+          // reception desks and the queue
+          { kind: 'counter', cx: 0, cy: -10, w: 7, h: 1.2 }, { kind: 'counter', cx: 10.6, cy: -8.6, w: 1.2, h: 4.2, opt: true },
+          { kind: 'stanchions', cx: -5.4, cy: -7, w: 4, h: 0.3, opt: true }, { kind: 'stanchions', cx: 5.4, cy: -7, w: 4, h: 0.3, opt: true },
+          { spr: 'plant', cx: -4.4, cy: -10.2 }, { spr: 'plant', cx: 4.4, cy: -10.2 },
+          // waiting lounge behind a low glazed wall
+          ...wall(-14.3, 5, -5.5, 5, [[-9.6, -7.6]], { z: 28, extra: { glazed: 60 } }),
+          { kind: 'sofa', cx: -10.8, cy: 7.2, w: 2.8, h: 0.95 }, { kind: 'sofa', cx: -13.6, cy: 10.4, w: 0.95, h: 2.8 }, { kind: 'ctable', cx: -10.6, cy: 10.2, w: 1.7, h: 1.0 },
+          { kind: 'sofa', cx: -9.4, cy: 13.6, w: 2.8, h: 0.95, opt: true }, { spr: 'palm', cx: -6.4, cy: 6.4 },
+          // a second lounge by the elevators
+          { kind: 'sofa', cx: 10.4, cy: 12, w: 2.8, h: 0.95, opt: true }, { kind: 'ctable', cx: 10.4, cy: 9.8, w: 1.7, h: 1.0, opt: true },
+          { spr: 'palm', cx: 13.6, cy: 7.4 }, { spr: 'palm', cx: 6.8, cy: 12.6 },
+          { spr: 'cooler_a', brk: true, cx: 3.8, cy: 4.4 }, { spr: 'cabinet_grey', cx: 13.6, cy: -4, flip: true },
         ],
-        hazards: [{ type: 'wet', cx: -5, cy: 4, r: 1.2 }, { type: 'wet', cx: 6, cy: -3.5, r: 1.1 }],
+        hazards: [{ type: 'wet', cx: -5.5, cy: 4.4, r: 1.2 }, { type: 'wet', cx: 6.5, cy: -3.8, r: 1.1 }],
         rules: [],
         waves: [
           { budget: 5, pool: { intern: 1 } },
@@ -138,29 +168,34 @@
         ],
       },
       {
-        id: 'bullpen', name: 'Open-Plan Bullpen', tag: 'Floor 2', blurb: 'Hot-desking was a mistake.', size: { w: 28, h: 28 },
-        scatter: { crate: [2, 4], toner: [0, 1], cooler: [0, 1] },
+        id: 'bullpen', name: 'Open-Plan Bullpen', tag: 'Floor 2', blurb: 'Hot-desking was a mistake.', size: { w: 30, h: 30 },
+        scatter: { crate: [2, 3], cooler: [0, 1] },
         palette: { carpet: '#4a6468', trim: '#2f6f72', wall: '#ece4ce', wallB: '#d9d0b8', edge: '#d6ccb2', base: '#2f343c', partition: '#5f8a8c', wood: '#8a5a34', sun: '255,240,196' },
         decor: {
-          carpet: 'check', contrast: 0.85, wall: ['window', 'window', 'cork', 'whiteboard', 'clock', 'window'], wallB: ['window', 'cork', 'window', 'vent', 'whiteboard'],
-          runners: [{ worn: true, cx0: -1.5, cx1: 1.5, cy0: -13, cy1: 13 }, { worn: true, cx0: -13, cx1: 13, cy0: -0.9, cy1: 1.9 }], litter: 22,
-          strip: { cabinet_grey: 3, copier: 1, cooler_a: 1, plant: 1, box_pallet: 1, bin_full: 1, printer: 1, fern: 1 },
+          carpet: 'check', contrast: 0.85, wall: ['window', 'window', 'cork', 'window', 'clock', 'window'], wallB: ['window', 'cork', 'window', 'whiteboard', 'window'],
+          runners: [{ worn: true, cx0: -2.2, cx1: 2.2, cy0: -14, cy1: 14 }, { worn: true, cx0: -14, cx1: 14, cy0: -2.2, cy1: -0.8 }], litter: 18,
+          strip: { cabinet_grey: 4, copier: 1, cooler_a: 1, plant: 2, box_pallet: 1, bin_full: 1, printer: 1 },
         },
-        obstacles: [].concat(
-          ...[[-7.4, -9], [7.4, -9], [-7.4, -3.4], [7.4, -3.4], [-7.4, 5.6], [7.4, 5.6]].map(([x, y], i) => [ // cubicle pod: back spine, two desks, side panels
-            { kind: 'partition', cx: x, cy: y - 0.75, w: 4.8, h: 0.22, deco: true },
-            { spr: i % 2 ? 'desk_chair' : 'cubicle_desk', brk: true, cx: x - 1.2, cy: y },
-            { spr: i % 2 ? 'cubicle_desk' : 'desk_chair', brk: true, cx: x + 1.2, cy: y, opt: true },
-            { kind: 'partition', cx: x - 2.5, cy: y + 0.05, w: 0.22, h: 1.8 }, { kind: 'partition', cx: x + 2.5, cy: y + 0.05, w: 0.22, h: 1.8 },
-          ]),
-          [
-            // Xerox hubs and the water cooler
-            { spr: 'copier', brk: true, cx: 3.4, cy: -7.4 }, { spr: 'shredder', brk: true, cx: 3.4, cy: -5.4 }, { spr: 'printer', brk: true, cx: -3.4, cy: -7.2 },
-            { spr: 'copier', brk: true, cx: -3.4, cy: 8.6, opt: true }, { spr: 'cooler_b', brk: true, cx: 3.4, cy: 8.8 },
-            { spr: 'cabinet_grey', cx: -3.6, cy: -11.2 }, { spr: 'plant', cx: 3.6, cy: -11.4 },
-            { spr: 'box', brk: true, cx: -11.6, cy: 1.2 }, { spr: 'box_open', brk: true, cx: 11.6, cy: -0.4 },
-          ]),
-        hazards: [{ type: 'cord', cx: -1.6, cy: -6.2, r: 1.0 }, { type: 'cord', cx: 6.5, cy: 0.6, r: 1.0 }, { type: 'cord', cx: -6.5, cy: 0.9, r: 0.9 }],
+        obstacles: [
+          // cubicle rows either side of the main aisle
+          ...bank(-7.8, -10, 3), ...bank(-7.8, -4.6, 3, { alt: 1 }), ...bank(-7.8, 1.6, 3, { opt: true }),
+          ...bank(7.8, -4.6, 3, { alt: 1 }), ...bank(7.8, 1.6, 3), ...bank(7.8, 7.2, 3, { alt: 1, opt: true }), ...bank(7.8, 12.4, 3),
+          // manager's island at the head of the aisle
+          { kind: 'counter', cx: 0, cy: -10.4, w: 3.4, h: 1.2 },
+          // storage room (left corner): drywall, glazed front, a doorway in each
+          ...wall(-14.3, 7, -6.4, 7, [[-10.6, -8.6]]),
+          ...wall(-6.4, 7, -6.4, 14.3, [[9.6, 11.6]], { z: 26, extra: { glazed: 62 } }),
+          { spr: 'box_pallet', brk: true, cx: -12.6, cy: 9.4 }, { spr: 'box', brk: true, cx: -13.6, cy: 12.6 }, { spr: 'box_b', brk: true, cx: -11.6, cy: 13.4 },
+          { spr: 'cabinet_grey', cx: -13.6, cy: 8.2, flip: true }, { kind: 'server', brk: true, hp: 4, fx: 'shock', cx: -8, cy: 13.2, w: 0.9, h: 0.9, z: 70 },
+          // copy room (right corner): glass front, copier, printer, shredder, water cooler
+          ...wall(6.4, -14.3, 6.4, -7, [[-10.8, -8.8]]),
+          ...wall(6.4, -7, 14.3, -7, [[9.4, 11.4]], { z: 26, extra: { glazed: 62 } }),
+          { spr: 'copier', brk: true, cx: 9.2, cy: -13 }, { spr: 'printer', brk: true, cx: 11.6, cy: -13.4 }, { spr: 'shredder', brk: true, cx: 13.4, cy: -11.2, flip: true },
+          { spr: 'cooler_b', brk: true, cx: 7.4, cy: -13.4 }, { spr: 'plant', cx: 13.6, cy: -8.2 },
+          // break corner by the aisle
+          { spr: 'cooler_a', brk: true, cx: -3.6, cy: 13.4 }, { spr: 'plant', cx: -5.2, cy: 13.6 }, { spr: 'cabinet_grey', cx: 2.4, cy: 13.8 },
+        ],
+        hazards: [{ type: 'cord', cx: 0.2, cy: -6.8, r: 1.0 }, { type: 'cord', cx: -4.4, cy: 4.4, r: 0.9 }, { type: 'cord', cx: 4.4, cy: 10, r: 0.9 }],
         rules: [{ type: 'shredder', every: 5.5 }, { type: 'alarm', every: 9, theme: 'steam' }],
         waves: [
           { budget: 9, pool: { intern: 3, harpy: 2 } },
@@ -169,33 +204,34 @@
         ],
       },
       {
-        id: 'callcenter', name: 'Call Center & HR Wing', tag: 'Floor 3', blurb: 'Your call is important to us. Please hold. Do not hold.', size: { w: 28, h: 28 },
-        scatter: { crate: [1, 2], cooler: [1, 1], toner: [0, 1] },
+        id: 'callcenter', name: 'Call Center & HR Wing', tag: 'Floor 3', blurb: 'Your call is important to us. Please hold. Do not hold.', size: { w: 30, h: 30 },
+        scatter: { crate: [1, 2], cooler: [1, 1] },
         palette: { carpet: '#6e2c3a', tierCarpet: '#7a3442', trim: '#8a5a34', wall: '#e8dcc4', wallB: '#d4c7ad', edge: '#d0c3a8', base: '#2f343c', partition: '#a49c88', wood: '#8a5a34', sun: '255,226,190' },
         decor: {
-          carpet: 'check', contrast: 0.8, wall: ['foam', 'window', 'foam', 'sign', 'whiteboard', 'foam'], wallB: ['foam', 'window', 'foam', 'clock', 'glassdoor'], sign: 'CALL CENTER',
-          runners: [{ worn: true, cx0: -6, cx1: 13, cy0: -0.6, cy1: 2.2 }], litter: 16,
-          strip: { cabinet_grey: 2, cooler_b: 1, plant: 2, fern: 1, bin: 1, printer: 1 },
+          carpet: 'check', contrast: 0.8, wall: ['foam', 'window', 'foam', 'sign', 'window', 'foam'], wallB: ['foam', 'window', 'foam', 'clock', 'glassdoor'], sign: 'CALL CENTER',
+          runners: [{ worn: true, cx0: -8.8, cx1: 14, cy0: -3.2, cy1: -1.6 }], litter: 14,
+          strip: { cabinet_grey: 3, cooler_b: 1, plant: 2, bin: 1, printer: 1 },
         },
         // mezzanine along both back walls: 6 tiles deep, 30 px up, one flight of stairs down from each wing
         tiers: [
-          { x0: 0, y0: 0, x1: 28, y1: 6, z: 30, stairs: [{ x0: 13, x1: 16, y0: 6, y1: 8.6, dir: 'y' }] },
-          { x0: 0, y0: 0, x1: 6, y1: 28, z: 30, stairs: [{ x0: 6, x1: 8.6, y0: 17, y1: 20, dir: 'x' }] },
+          { x0: 0, y0: 0, x1: 30, y1: 6, z: 30, stairs: [{ x0: 14, x1: 17, y0: 6, y1: 8.6, dir: 'y' }] },
+          { x0: 0, y0: 0, x1: 6, y1: 30, z: 30, stairs: [{ x0: 6, x1: 8.6, y0: 18, y1: 21, dir: 'x' }] },
         ],
         obstacles: [
           // glass balustrade along the mezzanine edge, open at the stairs
-          { kind: 'railing', cx: -4.5, cy: -8.12, w: 7, h: 0.2 }, { kind: 'railing', cx: 7.5, cy: -8.12, w: 11, h: 0.2 },
-          { kind: 'railing', cx: -8.12, cy: -2.6, w: 0.2, h: 10.8 }, { kind: 'railing', cx: -8.12, cy: 9.5, w: 0.2, h: 7 },
-          // up on the mezzanine: HR desks and filing
-          { spr: 'cubicle_desk', brk: true, cx: -1.5, cy: -11.2 }, { spr: 'desk_chair', brk: true, cx: 4.6, cy: -11.2 }, { spr: 'cubicle_desk', brk: true, cx: 9.6, cy: -11.2, opt: true },
-          { spr: 'desk_chair', brk: true, cx: -11.2, cy: -1, flip: true }, { spr: 'cubicle_desk', brk: true, cx: -11.2, cy: 8, flip: true, opt: true },
-          { spr: 'cabinet_beige', cx: -10.4, cy: 3.4, flip: true },
+          { kind: 'railing', cx: -5, cy: -9.12, w: 8, h: 0.2 }, { kind: 'railing', cx: 8.2, cy: -9.12, w: 12.4, h: 0.2 },
+          { kind: 'railing', cx: -9.12, cy: -3, w: 0.2, h: 12 }, { kind: 'railing', cx: -9.12, cy: 10.2, w: 0.2, h: 8.4 },
+          // up on the mezzanine: a row of HR desks, a glass HR office, filing
+          ...bank(4.6, -12.4, 3, { opt: true }),
+          ...wall(10.4, -14.3, 10.4, -9.4, [[-12.4, -10.8]], { kind: 'glasswall', z: 62, extra: { brk: true } }),
+          { spr: 'desk_chair', brk: true, cx: 12.6, cy: -12.8 },
+          ...bank(-12.2, -2.2, 3, { vert: true, alt: 1 }),
+          { spr: 'cabinet_beige', cx: -13.6, cy: 8.6, flip: true }, { spr: 'desk_chair', brk: true, cx: -12.6, cy: 12, flip: true, opt: true },
           // call floor: round glass booths and tight rows of desks
-          { kind: 'pod', brk: true, cx: -2.2, cy: -3.4, w: 2.2, h: 2.2, z: 62 }, { kind: 'pod', brk: true, cx: 3.8, cy: -2.2, w: 2.2, h: 2.2, z: 62 },
-          { kind: 'pod', brk: true, cx: -3.8, cy: 3.4, w: 2.2, h: 2.2, z: 62, opt: true },
-          ...[2.6, 4.9, 7.2, 9.5, 11.8].map((x, i) => ({ spr: i % 2 ? 'desk_chair' : 'cubicle_desk', brk: true, cx: x, cy: 7.2, opt: i === 4 })),
-          ...[2.6, 4.9, 7.2, 9.5, 11.8].map((x, i) => ({ spr: i % 2 ? 'cubicle_desk' : 'desk_chair', brk: true, cx: x, cy: 10.4 })),
-          { kind: 'partition', cx: 7.2, cy: 6.45, w: 11.4, h: 0.22 }, { kind: 'partition', cx: 7.2, cy: 9.65, w: 11.4, h: 0.22, deco: true },
+          { kind: 'pod', brk: true, cx: -4.4, cy: -4.6, w: 2.2, h: 2.2, z: 62 }, { kind: 'pod', brk: true, cx: 3.2, cy: -5, w: 2.2, h: 2.2, z: 62, opt: true },
+          { kind: 'pod', brk: true, cx: -4, cy: 1.2, w: 2.2, h: 2.2, z: 62 },
+          ...bank(8.4, -0.2, 3), ...bank(8.4, 4.8, 3, { alt: 1 }), ...bank(8.4, 9.8, 3), ...bank(-0.6, 11.8, 3, { alt: 1, opt: true }),
+          { spr: 'printer', brk: true, cx: -6.8, cy: 13.8 }, { spr: 'cooler_b', brk: true, cx: 13.8, cy: 13.6 },
         ],
         hazards: [],
         rules: [{ type: 'alarm', every: 6, theme: 'sonic' }, { type: 'ceiling', every: 4 }],
@@ -206,28 +242,34 @@
         ],
       },
       {
-        id: 'tartarus', name: 'Executive Boardrooms', tag: 'Floor 4', blurb: 'The view is incredible. The meeting is mandatory.', size: { w: 28, h: 28 },
-        scatter: { server: [1, 2], cooler: [0, 1], crate: [0, 1] },
+        id: 'tartarus', name: 'Executive Boardrooms', tag: 'Floor 4', blurb: 'The view is incredible. The meeting is mandatory.', size: { w: 30, h: 30 },
+        scatter: { server: [1, 2], cooler: [0, 1] },
         palette: { carpet: '#7a2228', runner: '#5e1a1e', trim: '#d6b45a', wall: '#efe3c6', wallB: '#ddcfb0', wainscot: '#6b3a24', edge: '#cdbf9f', base: '#2a1a14', wood: '#6b3a24', leather: '#5a2a1a', sun: '255,214,160' },
         decor: {
           carpet: 'plain', contrast: 0.8, wallFirst: 'city', wall: ['city', 'city', 'picture', 'city'], wallB: ['city', 'picture', 'sign', 'city', 'clock'], sign: 'BOARD ROOM', outside: 'city',
-          runners: [{ cx0: -13, cx1: 13, cy0: -1.4, cy1: 1.4, tex: 'pattern' }, { cx0: -1.4, cx1: 1.4, cy0: 1.4, cy1: 13, tex: 'pattern' }], litter: 6,
-          strip: { palm: 2, cabinet_beige: 1, plant: 2, cooler_b: 1 },
+          runners: [{ cx0: -14, cx1: 14, cy0: -1.5, cy1: 1.5, tex: 'pattern' }, { cx0: -1.5, cx1: 1.5, cy0: 1.5, cy1: 14, tex: 'pattern' }], litter: 4,
+          strip: { palm: 1, cabinet_beige: 4, plant: 1, cooler_b: 1 },
         },
         obstacles: [
           // two glass-walled boardrooms off the sky corridor, each with a door on the corridor and one on the side
-          { kind: 'glasswall', brk: true, cx: -10.8, cy: -2.8, w: 3.6, h: 0.2 }, { kind: 'glasswall', brk: true, cx: -5.6, cy: -2.8, w: 3.4, h: 0.2 },
-          { kind: 'glasswall', brk: true, cx: -3.8, cy: -10.4, w: 0.2, h: 4.4 }, { kind: 'glasswall', brk: true, cx: -3.8, cy: -4.6, w: 0.2, h: 3.4, opt: true },
-          { kind: 'table', cx: -8.4, cy: -7.6, w: 4.4, h: 1.3 },
-          { kind: 'glasswall', brk: true, cx: 5.6, cy: -2.8, w: 3.4, h: 0.2 }, { kind: 'glasswall', brk: true, cx: 10.8, cy: -2.8, w: 3.6, h: 0.2 },
-          { kind: 'glasswall', brk: true, cx: 3.8, cy: -10.4, w: 0.2, h: 4.4, opt: true }, { kind: 'glasswall', brk: true, cx: 3.8, cy: -4.6, w: 0.2, h: 3.4 },
-          { kind: 'table', cx: 8.4, cy: -7.6, w: 1.3, h: 4.4 },
-          // executive desks and a lounge out front
-          { spr: 'desk_chair', brk: true, cx: -8.6, cy: 6.2 }, { spr: 'desk_chair', brk: true, cx: 8.8, cy: 5.4, flip: true },
-          { kind: 'sofa', cx: -9.6, cy: 10.8, w: 2.6, h: 0.95, opt: true }, { kind: 'ctable', cx: -9.6, cy: 8.9, w: 1.5, h: 0.9, opt: true },
-          { kind: 'sofa', cx: 10.8, cy: 10, w: 0.95, h: 2.6 },
-          { spr: 'palm', cx: -2.6, cy: 3.4 }, { spr: 'palm', cx: 2.6, cy: 3.4 }, { spr: 'palm', cx: -12, cy: 1.6 }, { spr: 'palm', cx: 12, cy: 1.6 },
-          { kind: 'pillar', cx: -5, cy: 11, w: 1.1, h: 1.1, z: 92, opt: true }, { kind: 'pillar', cx: 5, cy: 11, w: 1.1, h: 1.1, z: 92, opt: true },
+          ...wall(-14.3, -3, -3.4, -3, [[-9.4, -7.4]], { kind: 'glasswall', z: 76, extra: { brk: true } }),
+          ...wall(-3.4, -14.3, -3.4, -3, [[-7.4, -5.6]], { kind: 'glasswall', z: 76, extra: { brk: true } }),
+          { kind: 'table', cx: -8.8, cy: -8.6, w: 4.8, h: 1.4 },
+          ...wall(3.4, -3, 14.3, -3, [[7.4, 9.4]], { kind: 'glasswall', z: 76, extra: { brk: true } }),
+          ...wall(3.4, -14.3, 3.4, -3, [[-7.4, -5.6]], { kind: 'glasswall', z: 76, extra: { brk: true } }),
+          { kind: 'table', cx: 8.8, cy: -8.6, w: 1.4, h: 4.8 },
+          // two corner offices out front, glazed above a wood-panelled base
+          ...wall(-14.3, 5, -4, 5, [[-10.2, -8.2]], { z: 30, extra: { glazed: 72 } }),
+          ...wall(-4, 5, -4, 14.3, [[9, 11]], { z: 30, extra: { glazed: 72 } }),
+          { spr: 'desk_chair', brk: true, cx: -9.4, cy: 9.4 }, { spr: 'cabinet_beige', cx: -13.6, cy: 7.6, flip: true },
+          { kind: 'sofa', cx: -10, cy: 13.6, w: 2.8, h: 0.95, opt: true }, { spr: 'palm', cx: -5.4, cy: 6.6 },
+          ...wall(4, 5, 14.3, 5, [[8.2, 10.2]], { z: 30, extra: { glazed: 72 } }),
+          ...wall(4, 5, 4, 14.3, [[9, 11]], { z: 30, extra: { glazed: 72 } }),
+          { spr: 'desk_chair', brk: true, cx: 10, cy: 8.2, flip: true }, { kind: 'sofa', cx: 13.4, cy: 11.6, w: 0.95, h: 2.8, opt: true }, { kind: 'ctable', cx: 11.2, cy: 11.6, w: 0.9, h: 1.6, opt: true },
+          { spr: 'plant', cx: 13.6, cy: 6.4 }, { spr: 'cabinet_beige', cx: 6.6, cy: 13.8 },
+          // the sky corridor: palms and a secretary's desk
+          { spr: 'palm', cx: -2.8, cy: 3.4 }, { spr: 'palm', cx: 2.8, cy: 3.4 }, { spr: 'palm', cx: -13.6, cy: 1.8 }, { spr: 'palm', cx: 13.6, cy: 1.8 },
+          { kind: 'counter', cx: 0, cy: -10.6, w: 3.6, h: 1.2 }, { spr: 'plant', cx: -2.6, cy: -12.8 }, { spr: 'plant', cx: 2.6, cy: -12.8 },
         ],
         hazards: [],
         rules: [{ type: 'cable', every: 4.5 }, { type: 'ceiling', every: 6 }, { type: 'alarm', every: 8, theme: 'fire' }],

@@ -52,7 +52,7 @@
       let w = o.w, h = o.h;
       if (o.spr) { const f = footprint(o.spr, o.flip); w = f.w; h = f.h; }
       const kind = o.spr ? 'sprite' : o.kind;
-      const r = { kind, spr: o.spr || null, flip: !!o.flip, x: cx + o.cx - w / 2, y: cy + o.cy - h / 2, w, h, z: o.z || (o.spr ? 40 : 30), brk: !!o.brk, hp: 0, hitT: -9, gate: !!o.gate, open: false, v: DD.rand(), fx: o.fx || (o.spr && o.brk ? SPR_FX[o.spr] || null : null), deco: o.deco || null };
+      const r = { kind, spr: o.spr || null, flip: !!o.flip, x: cx + o.cx - w / 2, y: cy + o.cy - h / 2, w, h, z: o.z || (o.spr ? 40 : 30), brk: !!o.brk, hp: 0, hitT: -9, gate: !!o.gate, open: false, v: DD.rand(), fx: o.fx || (o.spr && o.brk ? SPR_FX[o.spr] || null : null), deco: o.deco || null, glazed: o.glazed || 0 };
       if (r.brk) r.hp = o.hp || BRK_HP[kind] || 6;
       r.maxHp = r.hp;
       r.zb = W.elevRect(r);
@@ -88,7 +88,9 @@
       if (!d) continue;
       for (let i = 0, tries = 0; i < cnt && tries < 80; tries++) {
         const flip = DD.rand() < 0.5, key = d.spr ? DD.pick(d.spr) : null, f = key ? footprint(key, flip) : { w: d.w, h: d.h };
-        const x = DD.rr(2.2, W.w - 2.2 - f.w), y = DD.rr(2.2, W.h - 2.2 - f.h);
+        // keep loose props tidy: stacked against a wall, never dumped in the middle of an aisle
+        const side = Math.floor(DD.rand() * 4), along = DD.rr(2.2, (side & 1 ? W.h : W.w) - 2.2 - 1.5), off = DD.rr(1.15, 2.0);
+        const x = side === 0 ? along : side === 1 ? off : side === 2 ? along : W.w - off - f.w, y = side === 0 ? off : side === 1 ? along : side === 2 ? W.h - off - f.h : along;
         if (Math.hypot(x + f.w / 2 - spawn.x, y + f.h / 2 - spawn.y) < 4.5 || !clear(x, y, f.w, f.h, 1.1)) continue;
         const o = { kind: key ? 'sprite' : d.kind, spr: key, flip, x, y, w: f.w, h: f.h, z: d.z || 40, brk: true, hp: d.hp, maxHp: d.hp, hitT: -9, fx: d.fx || null, v: DD.rand() };
         o.zb = W.elevRect(o); W.obstacles.push(o); i++;
@@ -141,6 +143,12 @@
           const p = s.dir === 'x' ? [down ? s.x1 - 0.35 : s.x0 + 0.35, my] : [mx, down ? s.y1 - 0.35 : s.y0 + 0.35];
           const d = Math.hypot(p[0] - e.x, p[1] - e.y) + Math.hypot(tx - mx, ty - my) * 0.6;
           if (d < bd) { bd = d; wp = p; }
+        }
+      }
+      else if (tl === 1) { // up on the mezzanine but still standing in a stair gap: step back from the railing first
+        for (const t of W.tiers) for (const s of t.stairs) {
+          const mx = (s.x0 + s.x1) / 2, my = (s.y0 + s.y1) / 2, top = s.dir === 'x' ? [s.x0, my] : [mx, s.y0];
+          if (Math.hypot(e.x - top[0], e.y - top[1]) < 1.3 && Math.hypot(tx - top[0], ty - top[1]) > 3) wp = s.dir === 'x' ? [s.x0 - 1.8, my] : [mx, s.y0 - 1.8];
         }
       }
       if (wp) ang = Math.atan2(wp[1] - e.y, wp[0] - e.x);

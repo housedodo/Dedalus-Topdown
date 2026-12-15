@@ -263,9 +263,11 @@
     // 2) carpet
     const base = carpetTex(dc.carpet || 'check', pal.carpet, dc.contrast);
     groundFill(g, base, 0, 0, w, h);
-    g.save(); poly(g, [P(0, 0), P(w, 0), P(w, h), P(0, h)]); g.clip(); g.strokeStyle = 'rgba(0,0,0,0.1)'; g.lineWidth = 1; // carpet-tile seams every 2 tiles
-    for (let i = 2; i < w; i += 2) { g.beginPath(); g.moveTo(...P(i, 0)); g.lineTo(...P(i, h)); g.stroke(); }
-    for (let j = 2; j < h; j += 2) { g.beginPath(); g.moveTo(...P(0, j)); g.lineTo(...P(w, j)); g.stroke(); }
+    g.save(); poly(g, [P(0, 0), P(w, 0), P(w, h), P(0, h)]); g.clip(); // square carpet tiles: faint checker + a seam on every tile
+    for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if ((i + j) & 1) { g.fillStyle = 'rgba(255,255,255,0.035)'; poly(g, [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]); g.fill(); }
+    g.strokeStyle = 'rgba(0,0,0,0.13)'; g.lineWidth = 1;
+    for (let i = 1; i < w; i++) { g.beginPath(); g.moveTo(...P(i, 0)); g.lineTo(...P(i, h)); g.stroke(); }
+    for (let j = 1; j < h; j++) { g.beginPath(); g.moveTo(...P(0, j)); g.lineTo(...P(w, j)); g.stroke(); }
     g.restore();
     // walkway runners: patterned carpet with trim lines (lobby, boardrooms) or worn lanes (bullpen, call centre)
     for (const rn of (dc.runners || [])) {
@@ -306,13 +308,17 @@
     const list = [], stripT = dc.strip || { cabinet_grey: 2, plant: 2, cooler_a: 1, box: 1, bin: 1 };
     for (const wall of ['a', 'b']) {
       const len = wall === 'a' ? w : h;
-      for (let t = 1.2 + r() * 1.5; t < len - 1.2;) {
-        if (r() < 0.25) { t += 1.0 + r(); continue; }
-        const key = pickWeighted(r, stripT), d = IMG[key] && IMG[key].d; if (!d) { t += 1; continue; }
+      let prev = null;
+      for (let t = 1.0 + r() * 0.8; t < len - 1.2;) {
+        if (r() < 0.1) { t += 0.8 + r() * 1.2; prev = null; continue; }
+        let key = prev && /^cabinet/.test(prev) && r() < 0.6 ? prev : pickWeighted(r, stripT); // filing cabinets come in runs, nothing else repeats
+        if (key === prev && !/^cabinet/.test(key)) key = pickWeighted(r, stripT);
+        const d = IMG[key] && IMG[key].d; if (!d) { t += 1; continue; }
+        prev = key;
         const flip = wall === 'b', fw = flip ? d.fh : d.fw, fh = flip ? d.fw : d.fh;
         const x = wall === 'a' ? t : 0.06, y = wall === 'a' ? 0.06 : t;
         if (!W.obstacles.some((o) => x < o.x + o.w + 0.3 && x + fw > o.x - 0.3 && y < o.y + o.h + 0.3 && y + fh > o.y - 0.3)) list.push({ key, flip, x: x + fw, y: y + fh, z: W.elevAt(x + fw / 2, y + fh / 2) });
-        t += (wall === 'a' ? fw : fh) + 0.25 + r() * 1.6;
+        t += (wall === 'a' ? fw : fh) + 0.06 + (r() < 0.2 ? 0.6 + r() * 1.0 : r() * 0.25);
       }
     }
     list.sort((p, q) => p.x + p.y - q.x - q.y);
@@ -321,9 +327,31 @@
     return { c, ox: minX, oy: minY, lamps: [] };
   };
 
+  // ── front cut-away walls ─────────────────────────────────────────────────
+  const FH = 34;
+  D.frontItems = function (W) {
+    const out = [];
+    for (let t = 0; t < W.h; t++) out.push({ d: W.w - 0.15 + t + 0.5, side: 'x', t0: t, t1: Math.min(W.h, t + 1) });
+    for (let t = 0; t < W.w; t++) out.push({ d: W.h - 0.15 + t + 0.5, side: 'y', t0: t, t1: Math.min(W.w, t + 1) });
+    return out;
+  };
+  D.drawFront = function (g, W, it) {
+    const pal = W.palette, X = W.w, Y = W.h, T = 0.3; ZB = 0;
+    if (it.side === 'x') {
+      fillPoly(g, quadX(X, it.t0, it.t1, 0, FH), pal.wallB || dark(pal.wall, 0.1), 0); fillPoly(g, quadX(X, it.t0, it.t1, 0, 7), pal.base || '#2f343c', 0);
+      fillPoly(g, [P(X - T, it.t0, FH), P(X, it.t0, FH), P(X, it.t1, FH), P(X - T, it.t1, FH)], '#4a505a', 0);
+      g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.moveTo(...P(X, it.t0, FH)); g.lineTo(...P(X, it.t1, FH)); g.moveTo(...P(X - T, it.t0, FH)); g.lineTo(...P(X - T, it.t1, FH)); g.stroke();
+    } else {
+      fillPoly(g, quadY(Y, it.t0, it.t1, 0, FH), pal.wall, 0); fillPoly(g, quadY(Y, it.t0, it.t1, 0, 7), pal.base || '#2f343c', 0);
+      fillPoly(g, [P(it.t0, Y - T, FH), P(it.t1, Y - T, FH), P(it.t1, Y, FH), P(it.t0, Y, FH)], '#4a505a', 0);
+      g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.moveTo(...P(it.t0, Y, FH)); g.lineTo(...P(it.t1, Y, FH)); g.moveTo(...P(it.t0, Y - T, FH)); g.lineTo(...P(it.t1, Y - T, FH)); g.stroke();
+      if (it.t1 >= X) { g.beginPath(); g.moveTo(...P(X, Y, 0)); g.lineTo(...P(X, Y, FH)); g.stroke(); }
+    }
+  };
+
   // ── per-frame obstacles ──────────────────────────────────────────────────
   // long fixtures are drawn in slices so actors depth-sort correctly against them
-  const SEG = { partition: 1, glasswall: 1, railing: 1, counter: 1, table: 1, stanchions: 1 };
+  const SEG = { partition: 1, glasswall: 1, railing: 1, counter: 1, table: 1, stanchions: 1, wall: 1 };
   D.segments = (o) => (SEG[o.kind] ? Math.max(1, Math.round(Math.max(o.w, o.h) / 1.2)) : 1);
 
   // rack of servers (vector, the sheet has none)
@@ -380,6 +408,38 @@
         g.save(); g.globalAlpha = 0.5; g.strokeStyle = '#ffffff'; g.lineWidth = 1.2; g.beginPath(); // sheen
         const a0 = along ? P(x + w * 0.3, y + h, zt - 6) : P(x + w, y + h * 0.3, zt - 6), a1 = along ? P(x + w * 0.15, y + h, 8) : P(x + w, y + h * 0.15, 8); g.moveTo(...a0); g.lineTo(...a1); g.stroke(); g.restore();
         if (o.brk && o.hp < o.maxHp) { g.strokeStyle = 'rgba(235,248,255,0.9)'; g.lineWidth = 1.2; const rc = rng32(Math.floor(x * 97 + y * 31)); for (let c2 = 0; c2 < Math.ceil((1 - o.hp / o.maxHp) * 4); c2++) { let u = 0.2 + rc() * 0.6, zz = 20 + rc() * 30; g.beginPath(); const pt = (uu, z2) => along ? P(x + uu * w, y + h, z2) : P(x + w, y + uu * h, z2); g.moveTo(...pt(u, zz)); for (let k = 0; k < 3; k++) { u = DD.clamp(u + (rc() - 0.5) * 0.3, 0, 1); zz = DD.clamp(zz + (rc() - 0.5) * 26, 4, zt - 4); g.lineTo(...pt(u, zz)); } g.stroke(); } }
+        break;
+      }
+      case 'wall': { // interior drywall: cream faces, rubber baseboard, dark cap; glazed walls carry a glass band on top
+        const zt = z || 62, gz = o.glazed || 0, top = Math.max(zt, gz), pl = DD.player;
+        let fade = false;
+        if (pl && !pl.dead && pl.x + pl.y < x + w / 2 + y + h / 2) { // see-through when the player stands behind it
+          const a = P(x, y + h, 0), b = P(x + w, y + h, 0), c = P(x + w, y, 0), q = P(pl.x, pl.y, 30 + (DD.world.tiers.length ? DD.world.elevAt(pl.x, pl.y) : 0));
+          const xl = Math.min(a[0], b[0], c[0]) - 14, xr = Math.max(a[0], b[0], c[0]) + 14, yb = Math.max(a[1], b[1], c[1]) + 4, yt = Math.min(a[1], b[1], c[1]) - top - 10;
+          fade = q[0] > xl && q[0] < xr && q[1] > yt && q[1] < yb;
+        }
+        if (fade) { g.save(); g.globalAlpha = 0.42; }
+        fillPoly(g, quadX(x + w, y, y + h, 0, zt), pal.wallB || dark(pal.wall, 0.1), 0); fillPoly(g, quadY(y + h, x, x + w, 0, zt), pal.wall, 0);
+        fillPoly(g, quadX(x + w, y, y + h, 0, 6), pal.base || '#2f343c', 0); fillPoly(g, quadY(y + h, x, x + w, 0, 6), pal.base || '#2f343c', 0);
+        if (pal.wainscot) { fillPoly(g, quadX(x + w, y, y + h, 6, Math.min(zt, 30)), dark(pal.wainscot, 0.12), 0); fillPoly(g, quadY(y + h, x, x + w, 6, Math.min(zt, 30)), pal.wainscot, 0); }
+        if (gz > zt) {
+          glassPanel(g, quadX(x + w, y, y + h, zt, gz), 0.3); glassPanel(g, quadY(y + h, x, x + w, zt, gz), 0.26);
+          g.strokeStyle = '#5a626c'; g.lineWidth = 2; g.beginPath();
+          const L = along ? w : h, n = Math.max(1, Math.round(L / 1.2));
+          for (let i = first ? 0 : 1; i <= n; i++) { const u = i / n, p0 = along ? P(x + w * u, y + h, zt) : P(x + w, y + h * u, zt), p1 = along ? P(x + w * u, y + h, gz) : P(x + w, y + h * u, gz); g.moveTo(...p0); g.lineTo(...p1); }
+          g.stroke();
+          g.save(); g.globalAlpha = 0.5; g.strokeStyle = '#ffffff'; g.lineWidth = 1.2; g.beginPath(); const s0p = along ? P(x + w * 0.35, y + h, gz - 5) : P(x + w, y + h * 0.35, gz - 5), s1p = along ? P(x + w * 0.2, y + h, zt + 4) : P(x + w, y + h * 0.2, zt + 4); g.moveTo(...s0p); g.lineTo(...s1p); g.stroke(); g.restore();
+          fillPoly(g, [P(x, y, gz), P(x + w, y, gz), P(x + w, y + h, gz), P(x, y + h, gz)], '#5a626c', 0);
+        }
+        fillPoly(g, [P(x, y, zt), P(x + w, y, zt), P(x + w, y + h, zt), P(x, y + h, zt)], gz > zt ? '#e8dfc8' : '#4a505a', 0);
+        g.strokeStyle = INK; g.lineWidth = 1.6; g.lineJoin = 'round'; g.beginPath();
+        if (along) { g.moveTo(...P(x, y + h, zt)); g.lineTo(...P(x + w, y + h, zt)); g.moveTo(...P(x, y + h, 0)); g.lineTo(...P(x + w, y + h, 0)); if (gz > zt) { g.moveTo(...P(x, y + h, gz)); g.lineTo(...P(x + w, y + h, gz)); } }
+        else { g.moveTo(...P(x + w, y, zt)); g.lineTo(...P(x + w, y + h, zt)); g.moveTo(...P(x + w, y, 0)); g.lineTo(...P(x + w, y + h, 0)); if (gz > zt) { g.moveTo(...P(x + w, y, gz)); g.lineTo(...P(x + w, y + h, gz)); } }
+        if (last) { g.moveTo(...P(x + w, y + h, 0)); g.lineTo(...P(x + w, y + h, top)); }
+        if (first) { const e0 = along ? P(x, y + h, 0) : P(x + w, y, 0), e1 = along ? P(x, y + h, top) : P(x + w, y, top); g.moveTo(...e0); g.lineTo(...e1); }
+        g.stroke();
+        if (!gz && o.v > 0.5 && last && (along ? w : h) > 0.8) { const c2 = along ? P(x + w * 0.5, y + h, zt * 0.62) : P(x + w, y + h * 0.5, zt * 0.62); g.fillStyle = INK; g.fillRect(c2[0] - 7, c2[1] - 8, 14, 11); g.fillStyle = o.v > 0.75 ? '#f4f1e6' : '#cfe3ef'; g.fillRect(c2[0] - 6, c2[1] - 7, 12, 9); g.fillStyle = 'rgba(40,40,60,0.4)'; g.fillRect(c2[0] - 4, c2[1] - 4, 8, 1); g.fillRect(c2[0] - 4, c2[1] - 2, 6, 1); }
+        if (fade) g.restore();
         break;
       }
       case 'counter': { // reception desk: wood front, cream top, CRTs

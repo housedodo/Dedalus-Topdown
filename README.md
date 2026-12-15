@@ -35,12 +35,12 @@ Open `index.html` in a desktop browser. No build step, no server, no dependencie
 
 | Floor | Look | Hazards | New enemies |
 |---|---|---|---|
-| 1 Ground Floor Atrium | Navy carpet with brass runners, reception desks, stanchion queues, lounges | Security turnstiles that open and close on a cycle, wet floors | Interns |
-| 2 Open-Plan Bullpen | Teal carpet with worn lanes, cubicle pods, copier and water-cooler hubs | Cord tangles (halve dash), shredder spray, copier steam | Paper Clerks, Security |
-| 3 Call Center & HR Wing | Burgundy carpet, raised mezzanine with stairs and glass railings, glass isolation pods | Acoustic fields, falling ceiling tiles | HR Reps |
-| 4 Executive Boardrooms | Crimson carpet, mahogany, glass-walled boardrooms, city skyline | Server-cable fire lines, ceiling tiles, fire alarms | VP of Operations (boss) |
+| 1 Ground Floor Atrium | Navy carpet with brass runners, a security line with x-rays, reception desks, stanchion queues, a lounge behind a glazed half-wall | Security turnstiles that open and close on a cycle, wet floors | Interns |
+| 2 Open-Plan Bullpen | Teal carpet with worn lanes, rows of cubicles either side of the main aisle, a storage room and a glass-fronted copy room | Cord tangles (halve dash), shredder spray, copier steam | Paper Clerks, Security |
+| 3 Call Center & HR Wing | Burgundy carpet, raised mezzanine with HR desks, a glass HR office, stairs and glass railings, glass isolation pods, rows of call desks | Acoustic fields, falling ceiling tiles | HR Reps |
+| 4 Executive Boardrooms | Crimson carpet, mahogany, two glass-walled boardrooms, two glazed corner offices, city skyline | Server-cable fire lines, ceiling tiles, fire alarms | VP of Operations (boss) |
 
-Every floor is the same size. Each layout is randomly mirrored, so a floor does not always face the same way.
+Every floor is a 30 x 30 tile plate with low cut-away walls along the front edges; the camera sits close, as in the reference shots. Each layout is randomly mirrored, so a floor does not always face the same way.
 Copiers, coolers, boxes, cabinets, plants and glass walls can be broken (copiers spill toner, coolers spill water,
 shredders spark). On floor 3 enemies take the stairs to reach you on the mezzanine.
 Attack telegraphs are longest on floor 1 and shortest on floor 4, then shrink a little more on each loop.
@@ -71,7 +71,8 @@ pixel atlases), `render`, `ui`, `main`, `dev`.
 Office props, carpet tiles and HUD icons come from the level-builder sheet `assets/office-sheet.webp`.
 `python3 tools/build_tiles.py` (needs Pillow, numpy, scipy) cuts it into `src/tiles.js` (generated, embedded
 images with footprints). `decor.js` builds walls, windows, carpet and stairs from those tiles; `world.js` holds
-obstacles, mezzanine tiers, gates and enemy stair routing. Internal ids (`styx`, `harpy`, `talos`, `siren`) are legacy keys only
+obstacles, mezzanine tiers, gates and enemy stair routing. In `data.js`, `bank()` builds a cubicle row and `wall()`
+builds an interior drywall run with doorways. Internal ids (`styx`, `harpy`, `talos`, `siren`) are legacy keys only
 and never shown to players.
 
 ## Design

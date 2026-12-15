@@ -11,7 +11,7 @@
   const EX = 45.25; // world radius -> screen horizontal radius (sqrt(2) * 32)
   const INK = A.INK;
 
-  let vigR = null, cv, ctx, dpr = 1, vw = 1, vh = 1, ground = null, dcv = null, dctx = null, vig = null, lastT = 0;
+  let vigR = null, cv, ctx, dpr = 1, vw = 1, vh = 1, ground = null, dcv = null, dctx = null, front = null, vig = null, lastT = 0;
 
   R.init = function (canvas) {
     cv = canvas; ctx = cv.getContext('2d');
@@ -23,7 +23,7 @@
     vw = cv.clientWidth || window.innerWidth; vh = cv.clientHeight || window.innerHeight;
     cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
     iso.vw = vw; iso.vh = vh;
-    const raw = Math.min(vw / 1300, vh / 720) * 1.08; iso.zoom = raw >= 2 ? 2 : raw >= 1 ? 1 : raw >= 0.75 ? 0.75 : 0.5; // snapped so sprite pixels stay crisp
+    const raw = Math.min(vw / 1300, vh / 720) * 1.3; iso.zoom = Math.max(0.5, Math.min(2.5, Math.floor(raw * 4) / 4)); // close camera like the reference shots, snapped to quarter steps
     vig = null;
   };
 
@@ -32,6 +32,8 @@
     ground = DD.decor.bake(DD.world, DD.world.def, DD.game.floorN || 1);
     dcv = document.createElement('canvas'); dcv.width = ground.c.width; dcv.height = ground.c.height;
     dctx = dcv.getContext('2d'); dctx.translate(-ground.ox, -ground.oy);
+    front = document.createElement('canvas'); front.width = ground.c.width; front.height = ground.c.height;
+    const fg = front.getContext('2d'); fg.translate(-ground.ox, -ground.oy); for (const it of DD.decor.frontItems(DD.world)) DD.decor.drawFront(fg, DD.world, it);
   };
 
   // ── helpers ──────────────────────────────────────────────────────────────
@@ -667,7 +669,6 @@
     ctx.translate(vw / 2, vh / 2); ctx.scale(iso.zoom, iso.zoom); ctx.translate(-iso.camSX, -iso.camSY);
     ctx.drawImage(ground.c, ground.ox, ground.oy);
     ctx.drawImage(dcv, ground.ox, ground.oy);
-    drawBoundary();
     drawObstacleShadows(); drawLitter();
     drawHazards(); drawMarkers();
     for (const e of DD.enemies.list) if (e.tele && !e.dead) { const z = W.tiers.length ? W.elevAt(e.tele.x, e.tele.y) : 0; if (z) { ctx.save(); ctx.translate(0, -z); drawTele(e.tele); ctx.restore(); } else drawTele(e.tele); }
@@ -687,6 +688,7 @@
     for (const h of DD.hazards.list) if (h.type === 'lane' && h.state === 'sweep') items.push({ d: h.axis === 'x' ? h.bx + h.pos : h.pos + h.bx, f: drawLaneBlades });
     items.sort((a, b) => a.d - b.d);
     for (const it of items) it.f();
+    ctx.drawImage(front, ground.ox, ground.oy); // front cut-away walls: nothing can stand in front of them, so they are cached and drawn last
     if (P.swing) lift(P.x, P.y, () => drawSlash(P.swing, P))();
     drawTethers(); drawFx(); drawGlows(); drawAtmos(); drawFloats();
     if (DD.dev.hitboxes) drawHitboxes();

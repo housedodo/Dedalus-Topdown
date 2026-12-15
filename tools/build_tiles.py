@@ -81,7 +81,7 @@ def footprint(im):
     fh = max(0.25, (xr - ax) / 32.0)
     return round(ax, 1), int(yb), round(fw, 2), round(fh, 2)
 
-S = 0.69  # sheet pixels -> world pixels (sheet characters ~87 px tall, game sprites ~60 px)
+S = 0.86  # sheet pixels -> world pixels (props drawn a bit larger than the sheet ratio, like the reference shots)
 PROPS = {
     # key: (rect x0,y0,x1,y1 on the sheet, scale, options)
     'cubicle_panel': ((22, 410, 90, 522), S, {}),
@@ -97,8 +97,8 @@ PROPS = {
     'fax': ((907, 392, 981, 459), S * 0.8, {}),
     'printer': ((906, 459, 978, 524), S * 0.8, {}),
     'shredder': ((978, 413, 1078, 515), S * 0.82, {}),
-    'cooler_a': ((1081, 408, 1133, 523), S * 0.7, {}),
-    'cooler_b': ((1131, 408, 1181, 523), S * 0.7, {}),
+    'cooler_a': ((1081, 408, 1133, 523), S * 0.85, {}),
+    'cooler_b': ((1131, 408, 1181, 523), S * 0.85, {}),
     'box': ((1190, 400, 1250, 459), S, {'one': True}),
     'box_pallet': ((1249, 398, 1323, 462), S, {'one': True}),
     'box_b': ((1190, 461, 1250, 523), S, {'one': True}),
