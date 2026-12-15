@@ -88,7 +88,7 @@
     W.resolve(P);
     DD.render.buildGround(); DD.live.reset(W);
     dir.start(def);
-    G.floorLabel = 'Floor ' + G.floorN + ' · ' + def.name;
+    G.floorLabel = 'Floor ' + G.floorN + ' • ' + def.name;
     G.state = 'run'; G.clearT = 0; G.deadT = 0; G.timeScale = 1; G.floorStart = G.time;
     DD.ui.hide(); DD.ui.banner('FLOOR ' + G.floorN + ' — ' + def.name.toUpperCase(), def.blurb, 2600);
   };
@@ -147,7 +147,7 @@
     DD.player.update(dt);
     DD.enemies.update(dt);
     DD.combat.update(dt);
-    DD.hazards.update(dt); DD.live.update(dt);
+    DD.hazards.update(dt); DD.live.update(dt); DD.world.update(dt);
     dir.update(dt);
     DD.fx.update(dt);
     if (dir.state === 'clear' && G.state === 'run' && G.exit) { const X = G.exit, Pl = DD.player; X.t += dt; if (!Pl.dead && Math.hypot(Pl.x - X.x, Pl.y - X.y) < X.r) { X.in += dt; if (X.in > 0.35) { G.exit = null; G.toReward(); } } else X.in = Math.max(0, X.in - dt); }

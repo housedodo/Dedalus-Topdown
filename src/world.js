@@ -1,74 +1,170 @@
-/* world.js — the arena: bounds, obstacles, circle-vs-rect collision. Pure 2D, no rendering. */
+/* world.js — the arena: bounds, obstacles, raised tiers, circle-vs-rect collision. Pure 2D, no rendering.
+ * Obstacles come from the floor's hand-made layout (data.js). Sprite props (o.spr) take their footprint from the art
+ * (DD.propData, built by tools/build_tiles.py); fixtures (partitions, glass walls, counters...) give w/h in the data.
+ * Every visit the layout may be mirrored across the room's diagonal, so the same floor is never quite the same.
+ */
 (function () {
   'use strict';
   const DD = (window.DD = window.DD || {});
-  const W = (DD.world = { w: 26, h: 26, edge: 1, obstacles: [], staticHazards: [], rules: [], palette: null, def: null }); // edge = unwalkable baseboard strip (props live there)
+  const W = (DD.world = { w: 26, h: 26, edge: 1, obstacles: [], staticHazards: [], rules: [], palette: null, def: null, tiers: [], mirrored: false }); // edge = unwalkable baseboard strip
+
+  const BRK_HP = { pod: 4, glasswall: 5, desk: 6, sprite: 5 };
+  // sprite props that break, and what they do when they go
+  const SPR_FX = { copier: 'toner', printer: 'toner', fax: 'toner', cooler_a: 'puddle', cooler_b: 'puddle', shredder: 'shock' };
+
+  function footprint(key, flip) {
+    const d = DD.propData && DD.propData[key];
+    if (!d) return { w: 1, h: 1 };
+    return flip ? { w: d.fh, h: d.fw } : { w: d.fw, h: d.fh };
+  }
+  W.footprint = footprint;
+
+  // mirror a centre-relative layout entry across the diagonal x = y (walls a and b swap, the room stays a room)
+  function mirror(o) {
+    const m = Object.assign({}, o);
+    m.cx = o.cy; m.cy = o.cx;
+    if (o.w !== undefined) { m.w = o.h; m.h = o.w; }
+    if (o.spr) m.flip = !o.flip;
+    if (o.x0 !== undefined) { m.x0 = o.y0; m.y0 = o.x0; m.x1 = o.y1; m.y1 = o.x1; }
+    if (o.dir) m.dir = o.dir === 'x' ? 'y' : 'x';
+    return m;
+  }
 
   W.load = function (def, n, bp) {
     const D = DD.DATA.run, base = def.size || D.baseArena, shrink = D.shrinkPerFloor * (n - 1);
     W.w = Math.max(D.minArena, base.w - shrink);
     W.h = Math.max(D.minArena, base.h - shrink);
     W.def = def; W.palette = def.palette;
-    const cx = W.w / 2, cy = W.h / 2;
+    W.mirrored = def.mirror !== false && DD.rand() < 0.5;
+    const cx = W.w / 2, cy = W.h / 2, mir = (o) => (W.mirrored ? mirror(o) : o);
+
+    // raised tiers (mezzanine): absolute tile rectangles measured from the back corner, with stairs down to the floor
+    W.tiers = (def.tiers || []).map((t0) => {
+      const t = mir(t0);
+      return { x0: t.x0, y0: t.y0, x1: t.x1, y1: t.y1, z: t.z, stairs: (t.stairs || []).map((s0) => { const s = W.mirrored ? mirror(s0) : s0; return { x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1, dir: s.dir }; }) };
+    });
 
     W.obstacles = [];
     const spawn = { x: cx, y: cy + 5 };
-    for (const o0 of def.obstacles) {
-      if (bp.walls === 'less' && o0.opt) continue;
-      // chaos: every visit the room is rearranged a little: nudged, slightly resized, long partitions sometimes turned
-      const o = Object.assign({}, o0), big = o.w >= 3 || o.h >= 3;
-      o.cx += DD.rr(-0.7, 0.7); o.cy += DD.rr(-0.7, 0.7);
-      o.w *= DD.rr(0.9, 1.12); o.h *= DD.rr(0.9, 1.12);
-      if ((o.kind === 'wall' || o.kind === 'partition' || o.kind === 'desk') && big && DD.rand() < 0.3) { const t = o.w; o.w = o.h; o.h = t; }
-      if (Math.hypot(o.cx - 0, o.cy - 5) < 2.4) continue; // never rearrange into the spawn point
-      const r = { kind: o.kind, x: cx + o.cx - o.w / 2, y: cy + o.cy - o.h / 2, w: o.w, h: o.h, z: o.z, brk: !!o.brk, hp: o.brk ? (o.kind === 'glasspod' ? 4 : 6) : 0, hitT: -9 };
+    for (const o00 of def.obstacles) {
+      if (bp.walls === 'less' && o00.opt) continue;
+      const o = mir(o00);
+      let w = o.w, h = o.h;
+      if (o.spr) { const f = footprint(o.spr, o.flip); w = f.w; h = f.h; }
+      const kind = o.spr ? 'sprite' : o.kind;
+      const r = { kind, spr: o.spr || null, flip: !!o.flip, x: cx + o.cx - w / 2, y: cy + o.cy - h / 2, w, h, z: o.z || (o.spr ? 40 : 30), brk: !!o.brk, hp: 0, hitT: -9, gate: !!o.gate, open: false, v: DD.rand(), fx: o.fx || (o.spr && o.brk ? SPR_FX[o.spr] || null : null), deco: o.deco || null };
+      if (r.brk) r.hp = o.hp || BRK_HP[kind] || 6;
       r.maxHp = r.hp;
-      if (r.x < 1.2 || r.y < 1.2 || r.x + r.w > W.w - 1.2 || r.y + r.h > W.h - 1.2) continue; // dropped when the arena shrinks past it
+      r.zb = W.elevRect(r);
+      if (r.x < 0.6 || r.y < 0.6 || r.x + r.w > W.w - 0.6 || r.y + r.h > W.h - 0.6) continue;
+      if (Math.hypot(r.x + r.w / 2 - spawn.x, r.y + r.h / 2 - spawn.y) < 1.6) continue; // never build into the spawn point
       W.obstacles.push(r);
     }
-    if (bp.walls === 'more') {
-      for (let i = 0, tries = 0; i < 4 && tries < 60; tries++) {
-        const x = DD.rr(3, W.w - 5), y = DD.rr(3, W.h - 5);
-        if (Math.hypot(x - cx, y - (cy + 6)) < 4) continue; // keep the spawn area clear
-        const cand = { kind: 'desk', x, y, w: 1.8, h: 1.8, z: 30, brk: true, hp: 6, maxHp: 6, hitT: -9 };
+    if (bp.walls === 'more') { // "Partitioned Wing": a few extra cubicle panels
+      for (let i = 0, tries = 0; i < 4 && tries < 80; tries++) {
+        const along = DD.rand() < 0.5, w = along ? 2.4 : 0.22, h = along ? 0.22 : 2.4, x = DD.rr(3, W.w - 3 - w), y = DD.rr(3, W.h - 3 - h);
+        if (Math.hypot(x - cx, y - (cy + 5)) < 4 || W.elevAt(x, y) > 0) continue;
+        const cand = { kind: 'partition', x, y, w, h, z: 40, brk: false, hp: 0, maxHp: 0, hitT: -9, zb: 0 };
         let ok = true;
-        for (const o of W.obstacles) if (cand.x < o.x + o.w + 1.2 && cand.x + cand.w > o.x - 1.2 && cand.y < o.y + o.h + 1.2 && cand.y + cand.h > o.y - 1.2) ok = false;
+        for (const o of W.obstacles) if (cand.x < o.x + o.w + 1.4 && cand.x + cand.w > o.x - 1.4 && cand.y < o.y + o.h + 1.4 && cand.y + cand.h > o.y - 1.4) ok = false;
         if (ok) { W.obstacles.push(cand); i++; }
       }
     }
-    // scatter: random interactive props and cover, different every run
+    // scatter: breakable props that move between visits
     const SC = {
-      crate: { w: [1.0, 1.8], h: [1.0, 1.6], z: [24, 46], hp: 4 },
-      toner: { w: [1.25, 1.35], h: [0.85, 0.95], z: [36, 36], hp: 3, fx: 'toner' },
-      server: { w: [0.9, 0.95], h: [0.9, 0.95], z: [70, 70], hp: 4, fx: 'shock' },
-      cooler: { w: [0.7, 0.75], h: [0.7, 0.75], z: [44, 44], hp: 2, fx: 'puddle' },
-      barrel: { w: [0.85, 0.9], h: [0.85, 0.9], z: [32, 32], hp: 2, fx: 'fire' },
+      crate: { spr: ['box', 'box_b', 'box_open', 'box_pallet'], hp: 3 },
+      toner: { spr: ['copier'], hp: 3, fx: 'toner' },
+      cooler: { spr: ['cooler_a', 'cooler_b'], hp: 2, fx: 'puddle' },
+      server: { kind: 'server', w: 0.9, h: 0.9, z: 70, hp: 4, fx: 'shock' },
+    };
+    const clear = (x, y, w, h, pad) => {
+      for (const o of W.obstacles) if (x < o.x + o.w + pad && x + w > o.x - pad && y < o.y + o.h + pad && y + h > o.y - pad) return false;
+      for (const s2 of (def.hazards || [])) if (Math.hypot(x + w / 2 - (cx + s2.cx), y + h / 2 - (cy + s2.cy)) < s2.r + pad) return false;
+      for (const t of W.tiers) for (const s of t.stairs) if (x < s.x1 + 0.6 && x + w > s.x0 - 0.6 && y < s.y1 + 0.6 && y + h > s.y0 - 0.6) return false;
+      return true;
     };
     for (const kind in (def.scatter || {})) {
-      const [a, b] = def.scatter[kind], n = a + Math.floor(DD.rand() * (b - a + 1)), d = SC[kind];
-      for (let i = 0, tries = 0; i < n && tries < 80; tries++) {
-        const w = DD.rr(d.w[0], d.w[1]), h = DD.rr(d.h[0], d.h[1]), x = DD.rr(2.4, W.w - 2.4 - w), y = DD.rr(2.4, W.h - 2.4 - h);
-        if (Math.hypot(x + w / 2 - spawn.x, y + h / 2 - spawn.y) < 4.5) continue;
-        let ok = true;
-        for (const o of W.obstacles) if (x < o.x + o.w + 1.1 && x + w > o.x - 1.1 && y < o.y + o.h + 1.1 && y + h > o.y - 1.1) ok = false;
-        for (const s2 of (def.hazards || [])) if (Math.hypot(x + w / 2 - (cx + s2.cx), y + h / 2 - (cy + s2.cy)) < s2.r + 0.9) ok = false;
-        if (!ok) continue;
-        W.obstacles.push({ kind, x, y, w, h, z: DD.rr(d.z[0], d.z[1]), brk: true, hp: d.hp, maxHp: d.hp, hitT: -9, fx: d.fx || null, v: DD.rand() }); i++;
+      const [a, b] = def.scatter[kind], cnt = a + Math.floor(DD.rand() * (b - a + 1)), d = SC[kind];
+      if (!d) continue;
+      for (let i = 0, tries = 0; i < cnt && tries < 80; tries++) {
+        const flip = DD.rand() < 0.5, key = d.spr ? DD.pick(d.spr) : null, f = key ? footprint(key, flip) : { w: d.w, h: d.h };
+        const x = DD.rr(2.2, W.w - 2.2 - f.w), y = DD.rr(2.2, W.h - 2.2 - f.h);
+        if (Math.hypot(x + f.w / 2 - spawn.x, y + f.h / 2 - spawn.y) < 4.5 || !clear(x, y, f.w, f.h, 1.1)) continue;
+        const o = { kind: key ? 'sprite' : d.kind, spr: key, flip, x, y, w: f.w, h: f.h, z: d.z || 40, brk: true, hp: d.hp, maxHp: d.hp, hitT: -9, fx: d.fx || null, v: DD.rand() };
+        o.zb = W.elevRect(o); W.obstacles.push(o); i++;
       }
     }
-    // one coffee machine per floor, a short walk from the spawn
-    for (let tries = 0; tries < 200; tries++) {
+    // one coffee machine per floor, a short walk from the spawn, on the main floor
+    for (let tries = 0; tries < 300; tries++) {
       const w = 1.0, h = 0.8, x = DD.rr(3, W.w - 3 - w), y = DD.rr(3, W.h - 3 - h), d = Math.hypot(x + w / 2 - spawn.x, y + h / 2 - spawn.y);
-      if (d < 3.5 || d > 9) continue;
-      let ok = true;
-      for (const o of W.obstacles) if (x < o.x + o.w + 1.3 && x + w > o.x - 1.3 && y < o.y + o.h + 1.3 && y + h > o.y - 1.3) ok = false;
-      for (const s2 of (def.hazards || [])) if (Math.hypot(x + w / 2 - (cx + s2.cx), y + h / 2 - (cy + s2.cy)) < s2.r + 1.2) ok = false;
-      if (!ok) continue;
-      W.obstacles.push({ kind: 'coffee', x, y, w, h, z: 58, brk: false, hp: 0, maxHp: 0, hitT: -9, charges: 2, v: DD.rand() }); break;
+      if (d < 3.5 || d > 9 || W.elevAt(x, y) > 0 || W.elevAt(x + w, y + h) > 0 || !clear(x, y, w, h, 1.3)) continue;
+      W.obstacles.push({ kind: 'coffee', x, y, w, h, z: 58, brk: false, hp: 0, maxHp: 0, hitT: -9, charges: 2, v: DD.rand(), zb: 0 }); break;
     }
-    W.staticHazards = def.hazards || [];
+    W.staticHazards = (def.hazards || []).map(mir);
     W.rules = (def.rules || []).map((r) => Object.assign({ timer: 0 }, r));
+    W.gateT = 0; W.gatesOpen = false;
   };
+
+  // ── raised tiers ─────────────────────────────────────────────────────────
+  // height (px) of the floor under a point: tier top, a stair ramp, or 0
+  W.elevAt = function (x, y) {
+    for (const t of W.tiers) {
+      if (x >= t.x0 && x < t.x1 && y >= t.y0 && y < t.y1 && !inTierCut(t, x, y)) return t.z;
+      for (const s of t.stairs) if (x >= s.x0 && x < s.x1 && y >= s.y0 && y < s.y1) {
+        const k = s.dir === 'x' ? (x - s.x0) / (s.x1 - s.x0) : (y - s.y0) / (s.y1 - s.y0); // 0 at the tier edge, 1 at the floor
+        return t.z * (1 - DD.clamp(k, 0, 1));
+      }
+    }
+    return 0;
+  };
+  function inTierCut(t, x, y) { return t.cut && x >= t.cut.x0 && y >= t.cut.y0; }
+  W.elevRect = (o) => W.elevAt(o.x + o.w / 2, o.y + o.h / 2);
+  W.levelOf = (x, y) => (W.elevAt(x, y) > 0 ? 1 : 0);
+  const onStairs = (x, y) => !!stairAt(x, y, 0.2);
+
+  function stairAt(x, y, m) { for (const t of W.tiers) for (const s of t.stairs) if (x >= s.x0 - m && x < s.x1 + m && y >= s.y0 - m && y < s.y1 + m) return s; return null; }
+  // Chasing AIs call this: when the target is on the other level, walk into the nearest flight of stairs, then out the far end.
+  W.steer = function (e, ang, tx, ty) {
+    if (W.tiers.length) {
+      const tl = W.levelOf(tx, ty), here = stairAt(e.x, e.y, 0.15);
+      let wp = null;
+      if (here) {
+        if (!stairAt(tx, ty, 0.3)) { // climbing (target up) or descending: leave by the end that is on the target's level
+          const up = tl === 1, mx = (here.x0 + here.x1) / 2, my = (here.y0 + here.y1) / 2;
+          wp = here.dir === 'x' ? [up ? here.x0 - 0.8 : here.x1 + 0.8, my] : [mx, up ? here.y0 - 0.8 : here.y1 + 0.8];
+        }
+      } else if (W.levelOf(e.x, e.y) !== tl) {
+        const down = W.levelOf(e.x, e.y) === 0; let bd = 1e9;
+        for (const t of W.tiers) for (const s of t.stairs) {
+          const mx = (s.x0 + s.x1) / 2, my = (s.y0 + s.y1) / 2;
+          // entry point just inside the flight, on our own level's end
+          const p = s.dir === 'x' ? [down ? s.x1 - 0.35 : s.x0 + 0.35, my] : [mx, down ? s.y1 - 0.35 : s.y0 + 0.35];
+          const d = Math.hypot(p[0] - e.x, p[1] - e.y) + Math.hypot(tx - mx, ty - my) * 0.6;
+          if (d < bd) { bd = d; wp = p; }
+        }
+      }
+      if (wp) ang = Math.atan2(wp[1] - e.y, wp[0] - e.x);
+    }
+    if (e.detourT > 0) ang += e.detour; // briefly side-step around whatever we bumped into
+    return ang;
+  };
+  W.noteBlocked = function (e, blocked, dt) {
+    if (e.detourT > 0) e.detourT -= dt;
+    if (!blocked) { e.stuck = 0; return; }
+    e.stuck = (e.stuck || 0) + dt;
+    if (e.stuck > 0.35 && !(e.detourT > 0)) { e.detour = (DD.rand() < 0.5 ? -1 : 1) * DD.rr(0.9, 1.4); e.detourT = DD.rr(0.4, 0.8); e.stuck = 0; }
+  };
+
+  // security gates (turnstiles) swing open and shut on a timer
+  W.update = function (dt) {
+    let any = false; for (const o of W.obstacles) if (o.gate) { any = true; break; }
+    if (!any) return;
+    W.gateT += dt;
+    const cyc = 7, openNow = (W.gateT % cyc) > cyc * 0.55;
+    if (openNow !== W.gatesOpen) { W.gatesOpen = openNow; for (const o of W.obstacles) if (o.gate) o.open = openNow; if (DD.audio) DD.audio.play('ui'); }
+  };
+
+  const solid = (o) => !o.open;
 
   // Push a circle entity (needs x, y, r) out of walls and obstacles. Returns true if anything pushed back.
   W.resolve = function (e) {
@@ -79,6 +175,7 @@
     if (e.x > W.w - r - m) { e.x = W.w - r - m; blocked = true; }
     if (e.y > W.h - r - m) { e.y = W.h - r - m; blocked = true; }
     for (const o of W.obstacles) {
+      if (!solid(o)) continue;
       const px = DD.clamp(e.x, o.x, o.x + o.w), py = DD.clamp(e.y, o.y, o.y + o.h);
       const dx = e.x - px, dy = e.y - py, d2 = dx * dx + dy * dy;
       if (d2 >= r * r) continue;
@@ -92,22 +189,24 @@
     return blocked;
   };
 
-  // ── destructible obstacles (glass pods, desks) ───────────────────────────
+  // ── destructible obstacles ───────────────────────────────────────────────
   W.obstacleAt = function (x, y, r) {
     for (const o of W.obstacles) {
+      if (!solid(o)) continue;
       const px = DD.clamp(x, o.x, o.x + o.w), py = DD.clamp(y, o.y, o.y + o.h);
       if ((x - px) * (x - px) + (y - py) * (y - py) < r * r) return o;
     }
     return null;
   };
+  const isGlass = (o) => o.kind === 'pod' || o.kind === 'glasswall';
   W.breakObstacle = function (o) {
     const i = W.obstacles.indexOf(o); if (i < 0) return;
     W.obstacles.splice(i, 1);
-    const cx = o.x + o.w / 2, cy = o.y + o.h / 2, F = DD.fx, glass = o.kind === 'glasspod';
+    const cx = o.x + o.w / 2, cy = o.y + o.h / 2, F = DD.fx, glass = isGlass(o);
     F.addShake(glass ? 6 : 4); F.addHitstop(0.04);
     F.decal(glass ? 'glass' : 'debris', cx, cy, Math.max(o.w, o.h) * 0.8, glass ? '#b8dcf0' : '#c9c4b4');
     const n = glass ? 26 : 14;
-    for (let k = 0; k < n; k++) F.spark(cx + DD.rr(-o.w / 2, o.w / 2) * 0.8, cy + DD.rr(-o.h / 2, o.h / 2) * 0.8, glass ? (k % 3 ? '#cfeaff' : '#c79bff') : (k % 2 ? '#f2eee2' : '#9a8a70'), 1, glass ? 9 : 6, DD.rr(0.35, 0.8), DD.rr(8, (o.z || 40) * 0.8));
+    for (let k = 0; k < n; k++) F.spark(cx + DD.rr(-o.w / 2, o.w / 2) * 0.8, cy + DD.rr(-o.h / 2, o.h / 2) * 0.8, glass ? (k % 3 ? '#cfeaff' : '#ffffff') : (k % 2 ? '#f2eee2' : '#9a8a70'), 1, glass ? 9 : 6, DD.rr(0.35, 0.8), DD.rr(8, (o.z || 40) * 0.8));
     F.ring(cx, cy, 0.3, glass ? 2.4 : 1.6, glass ? '#cfeaff' : '#d8c9a8', 0.35, 4);
     F.puff(cx, cy, glass ? '#9fc4dc' : '#8a7a6a', 8, 4, 0.5, 8);
     DD.audio.play(glass ? 'crit' : 'slam');
@@ -125,7 +224,7 @@
   W.hurtObstacle = function (o, dmg) {
     if (!o || !o.brk) return false;
     o.hp -= dmg; o.hitT = DD.game ? DD.game.time : 0;
-    DD.fx.spark(o.x + o.w / 2, o.y + o.h / 2, o.kind === 'glasspod' ? '#cfeaff' : '#e8e4d6', 4, 6, 0.3, (o.z || 40) * 0.5);
+    DD.fx.spark(o.x + o.w / 2, o.y + o.h / 2, isGlass(o) ? '#cfeaff' : '#e8e4d6', 4, 6, 0.3, (o.z || 40) * 0.5);
     DD.audio.play('hit');
     if (o.hp <= 0) W.breakObstacle(o);
     return true;
@@ -148,6 +247,7 @@
     const m = W.edge;
     if (x < r + m || y < r + m || x > W.w - r - m || y > W.h - r - m) return true;
     for (const o of W.obstacles) {
+      if (!solid(o)) continue;
       const px = DD.clamp(x, o.x, o.x + o.w), py = DD.clamp(y, o.y, o.y + o.h);
       if ((x - px) * (x - px) + (y - py) * (y - py) < r * r) return true;
     }
@@ -155,9 +255,9 @@
   };
 
   W.randomFreePoint = function (minFrom, margin, from) {
-    for (let i = 0; i < 50; i++) {
+    for (let i = 0; i < 60; i++) {
       const x = DD.rr(margin, W.w - margin), y = DD.rr(margin, W.h - margin);
-      if (W.hitsObstacle(x, y, 0.9)) continue;
+      if (W.hitsObstacle(x, y, 0.9) || onStairs(x, y)) continue;
       if (from && Math.hypot(x - from.x, y - from.y) < minFrom) continue;
       return { x, y };
     }

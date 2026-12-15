@@ -12,8 +12,8 @@
 
     // ───────────────────────── RUN RULES ─────────────────────────
     run: {
-      baseArena: { w: 26, h: 26 }, // tiles
-      shrinkPerFloor: 1.5,         // ← the shrinking-floor hook. 0 = off. Tiles lost per floor (arena never below minArena).
+      baseArena: { w: 28, h: 28 }, // tiles (floors are hand-built for this size)
+      shrinkPerFloor: 0,           // ← the shrinking-floor hook. 0 = off (hand-built layouts need a fixed size). Tiles lost per floor (arena never below minArena).
       minArena: 12,
       threatPerDepth: 0.14,        // +14% threat budget per floor beyond the first
       heatThreat: 0.3,             // +30% threat per Heat level
@@ -97,22 +97,39 @@
     },
 
     // ───────────────────────── FLOORS ─────────────────────────
-    // Obstacles are CENTER-RELATIVE so the layout survives arena resizing. opt:true = removed by "Open Floor Plan".
+    // Layouts are hand-built for a 28 x 28 plate. Obstacle cx/cy are CENTRE-relative; tiers/stairs use absolute tiles
+    // from the back corner. spr: a sheet sprite from tiles.js (footprint comes from the art); kind: a drawn fixture.
+    // opt:true = removed by "Open Floor Plan". gate:true = security turnstile that opens and shuts on a timer.
+    // Each visit the whole layout may be mirrored across the diagonal (world.js), so it reads fresh but stays designed.
     // Waves: budget = threat points spent from `pool` (weights). `fixed` = guaranteed spawns.
     floors: [
       {
-        id: 'styx', name: 'Reception Lobby', tag: 'Floor 1', blurb: 'Reception is closed. Please take a number.',
-        scatter: { crate: [2, 4], cooler: [1, 2], toner: [1, 1], server: [0, 1] },
-        palette: { floorA: '#34426a', floorB: '#3a4974', border: '#26304e', seam: 'rgba(0,0,0,0.22)', rug: '#2c3a60', rugLine: '#c9a24a', wall: '#e8dcc0', wallB: '#d6c8a8', wallLow: '#b8a988', trim: '#c9a24a', lip: '#5a5f68', light: '#fff4d6', obsTop: '#d8d2c4', obsA: '#b9b3a6', obsB: '#8f97a3' },
-        decor: { floor: 'carpet', noRug: true, stencil: 'QUEUE HERE', wall: ['screen', 'poster', 'plain', 'board', 'window', 'screen'], strip: { kiosk: 3, bench: 2, plant: 2, cooler: 1, cabinet: 1, trophy: 1, bin: 1 }, low: { stanchion: 5, mat: 1, wetsign: 1 }, outer: { kiosk: 2, bench: 2, cabinet: 2, boxes: 2, plant: 1, pallet: 1, chairs: 1 } },
+        id: 'styx', name: 'Ground Floor Atrium', tag: 'Floor 1', blurb: 'Reception is closed. Please take a number.', size: { w: 28, h: 28 },
+        scatter: { crate: [1, 3], cooler: [1, 1] },
+        palette: { carpet: '#33406a', runner: '#26305a', trim: '#c9a24a', wall: '#efe5c8', wallB: '#ddd2b4', edge: '#d9cfb3', base: '#2f343c', partition: '#5f8a8c', wood: '#8a5a34', leather: '#8a4a2c', sun: '255,236,180' },
+        decor: {
+          carpet: 'check', contrast: 0.9, wallFirst: 'curtain', wall: ['curtain', 'curtain', 'picture', 'clock'], wallB: ['elevator', 'elevator', 'picture', 'clock', 'elevator', 'sign'], sign: 'RECEPTION',
+          runners: [{ cx0: -1.7, cx1: 1.7, cy0: -13, cy1: 13 }, { cx0: -13, cx1: 13, cy0: -5.3, cy1: -2.9 }],
+          mats: [[-5, -11.6], [4, -11.6]], litter: 10,
+          strip: { palm: 2, plant: 2, cooler_a: 1, cabinet_beige: 1, bin: 1 },
+        },
         obstacles: [
-          { kind: 'desk', brk: true, cx: 0, cy: -9, w: 5, h: 1.4, z: 30, opt: true },
-          { kind: 'turnstile', cx: -7.5, cy: 3.5, w: 1.0, h: 0.7, z: 38 }, { kind: 'turnstile', cx: -6.2, cy: 3.5, w: 1.0, h: 0.7, z: 38 }, { kind: 'turnstile', cx: -4.9, cy: 3.5, w: 1.0, h: 0.7, z: 38 },
-          { kind: 'turnstile', cx: 4.9, cy: 3.5, w: 1.0, h: 0.7, z: 38 }, { kind: 'turnstile', cx: 6.2, cy: 3.5, w: 1.0, h: 0.7, z: 38 }, { kind: 'turnstile', cx: 7.5, cy: 3.5, w: 1.0, h: 0.7, z: 38 },
-          { kind: 'kiosk', cx: -8, cy: -7.5, w: 1.0, h: 0.9, z: 66 }, { kind: 'kiosk', cx: 8, cy: -7.5, w: 1.0, h: 0.9, z: 66 },
-          { kind: 'pillar', cx: -7, cy: 8, w: 1.6, h: 1.6, z: 72 }, { kind: 'pillar', cx: 7, cy: 8, w: 1.6, h: 1.6, z: 72 },
+          // security line: rope, gates, x-ray, gates, rope, with open lanes between
+          { kind: 'stanchions', cx: -11, cy: 0.6, w: 3, h: 0.3 },
+          { kind: 'turnstile', gate: true, cx: -8.9, cy: 0.6, w: 0.9, h: 0.5 }, { kind: 'turnstile', gate: true, cx: -7.7, cy: 0.6, w: 0.9, h: 0.5 }, { kind: 'turnstile', gate: true, cx: -6.5, cy: 0.6, w: 0.9, h: 0.5 },
+          { kind: 'xray', cx: -2.6, cy: 0.6, w: 1.6, h: 0.9 },
+          { kind: 'turnstile', gate: true, cx: 4.6, cy: 0.6, w: 0.9, h: 0.5 }, { kind: 'turnstile', gate: true, cx: 5.8, cy: 0.6, w: 0.9, h: 0.5 }, { kind: 'turnstile', gate: true, cx: 7.0, cy: 0.6, w: 0.9, h: 0.5 },
+          { kind: 'stanchions', cx: 11, cy: 0.6, w: 3, h: 0.3 },
+          // reception
+          { kind: 'counter', cx: 0, cy: -9, w: 6, h: 1.1 }, { kind: 'counter', cx: 9.4, cy: -7.6, w: 1.1, h: 3.6, opt: true },
+          { kind: 'stanchions', cx: -4.8, cy: -6.3, w: 3.6, h: 0.3, opt: true }, { kind: 'stanchions', cx: 4.8, cy: -6.3, w: 3.6, h: 0.3, opt: true },
+          // waiting lounges
+          { kind: 'sofa', cx: -9.6, cy: 6.6, w: 2.6, h: 0.95 }, { kind: 'sofa', cx: -11.6, cy: 9.4, w: 0.95, h: 2.6 }, { kind: 'ctable', cx: -9.4, cy: 9.2, w: 1.6, h: 1.0 },
+          { kind: 'sofa', cx: 9.4, cy: 10.6, w: 2.6, h: 0.95, opt: true }, { kind: 'ctable', cx: 9.4, cy: 8.4, w: 1.6, h: 1.0, opt: true },
+          { spr: 'palm', cx: -12, cy: 5.4 }, { spr: 'palm', cx: 12, cy: 6.6 }, { spr: 'plant', cx: -4.6, cy: -9 }, { spr: 'plant', cx: 4.6, cy: -9 },
+          { spr: 'cooler_a', brk: true, cx: 3.6, cy: 3.4 }, { spr: 'cabinet_grey', cx: 12, cy: -3.6, flip: true },
         ],
-        hazards: [{ type: 'wet', cx: -5, cy: -2, r: 1.2 }, { type: 'wet', cx: 5, cy: 2.5, r: 1.1 }],
+        hazards: [{ type: 'wet', cx: -5, cy: 4, r: 1.2 }, { type: 'wet', cx: 6, cy: -3.5, r: 1.1 }],
         rules: [],
         waves: [
           { budget: 5, pool: { intern: 1 } },
@@ -121,19 +138,29 @@
         ],
       },
       {
-        id: 'bullpen', name: 'Open-Plan Bullpen', tag: 'Floor 2', blurb: 'Hot-desking was a mistake.',
-        scatter: { toner: [2, 3], crate: [2, 4], cooler: [1, 2], server: [0, 1] },
-        palette: { floorA: '#7b8c84', floorB: '#83948b', border: '#5e6e67', seam: 'rgba(0,0,0,0.18)', rug: '#6f8079', rugLine: '#1f5f62', wall: '#e6e0d0', wallB: '#d4cdb9', wallLow: '#b9b29d', trim: '#1f5f62', lip: '#5c6168', light: '#f4f8ff', obsTop: '#c9cfd6', obsA: '#a8b0ba', obsB: '#7d8aa0' },
-        decor: { floor: 'carpet', noRug: true, lanes: true, stencil: 'LANE B', cables: true, wall: ['plain', 'board', 'board', 'board', 'vent', 'poster'], strip: { cabinet: 4, copier: 1, bin: 2, boxes: 1, plant: 1, extinguisher: 1 }, low: { shreds: 3, lowbox: 1, mat: 1 }, outer: { cabinet: 3, chairs: 3, boxes: 2, rack: 1, pallet: 1, bin: 1 } },
-        obstacles: [
-          { kind: 'wall', cx: -5, cy: -5, w: 7, h: 0.8, z: 46 }, { kind: 'wall', cx: -8.4, cy: -2, w: 0.8, h: 6, z: 46 },
-          { kind: 'wall', cx: 5, cy: 5, w: 7, h: 0.8, z: 46 }, { kind: 'wall', cx: 8.4, cy: 2, w: 0.8, h: 6, z: 46 },
-          { kind: 'wall', cx: 4.5, cy: -4.5, w: 0.8, h: 5, z: 46 }, { kind: 'wall', cx: -4.5, cy: 4.5, w: 0.8, h: 5, z: 46 },
-          { kind: 'desk', brk: true, cx: -3, cy: -2, w: 2.6, h: 1.2, z: 28, opt: true }, { kind: 'desk', brk: true, cx: 3, cy: 2, w: 2.6, h: 1.2, z: 28, opt: true },
-          { kind: 'pillar', cx: 0, cy: 0, w: 1.7, h: 1.7, z: 84 },
-          { kind: 'pillar', cx: -9.5, cy: 9, w: 1.6, h: 1.6, z: 78, opt: true }, { kind: 'pillar', cx: 9.5, cy: -9, w: 1.6, h: 1.6, z: 78, opt: true },
-        ],
-        hazards: [{ type: 'cord', cx: -2, cy: 6.5, r: 1.0 }, { type: 'cord', cx: 6.5, cy: -2, r: 1.0 }, { type: 'cord', cx: -6.5, cy: 1.5, r: 0.9 }],
+        id: 'bullpen', name: 'Open-Plan Bullpen', tag: 'Floor 2', blurb: 'Hot-desking was a mistake.', size: { w: 28, h: 28 },
+        scatter: { crate: [2, 4], toner: [0, 1], cooler: [0, 1] },
+        palette: { carpet: '#4a6468', trim: '#2f6f72', wall: '#ece4ce', wallB: '#d9d0b8', edge: '#d6ccb2', base: '#2f343c', partition: '#5f8a8c', wood: '#8a5a34', sun: '255,240,196' },
+        decor: {
+          carpet: 'check', contrast: 0.85, wall: ['window', 'window', 'cork', 'whiteboard', 'clock', 'window'], wallB: ['window', 'cork', 'window', 'vent', 'whiteboard'],
+          runners: [{ worn: true, cx0: -1.5, cx1: 1.5, cy0: -13, cy1: 13 }, { worn: true, cx0: -13, cx1: 13, cy0: -0.9, cy1: 1.9 }], litter: 22,
+          strip: { cabinet_grey: 3, copier: 1, cooler_a: 1, plant: 1, box_pallet: 1, bin_full: 1, printer: 1, fern: 1 },
+        },
+        obstacles: [].concat(
+          ...[[-7.4, -9], [7.4, -9], [-7.4, -3.4], [7.4, -3.4], [-7.4, 5.6], [7.4, 5.6]].map(([x, y], i) => [ // cubicle pod: back spine, two desks, side panels
+            { kind: 'partition', cx: x, cy: y - 0.75, w: 4.8, h: 0.22, deco: true },
+            { spr: i % 2 ? 'desk_chair' : 'cubicle_desk', brk: true, cx: x - 1.2, cy: y },
+            { spr: i % 2 ? 'cubicle_desk' : 'desk_chair', brk: true, cx: x + 1.2, cy: y, opt: true },
+            { kind: 'partition', cx: x - 2.5, cy: y + 0.05, w: 0.22, h: 1.8 }, { kind: 'partition', cx: x + 2.5, cy: y + 0.05, w: 0.22, h: 1.8 },
+          ]),
+          [
+            // Xerox hubs and the water cooler
+            { spr: 'copier', brk: true, cx: 3.4, cy: -7.4 }, { spr: 'shredder', brk: true, cx: 3.4, cy: -5.4 }, { spr: 'printer', brk: true, cx: -3.4, cy: -7.2 },
+            { spr: 'copier', brk: true, cx: -3.4, cy: 8.6, opt: true }, { spr: 'cooler_b', brk: true, cx: 3.4, cy: 8.8 },
+            { spr: 'cabinet_grey', cx: -3.6, cy: -11.2 }, { spr: 'plant', cx: 3.6, cy: -11.4 },
+            { spr: 'box', brk: true, cx: -11.6, cy: 1.2 }, { spr: 'box_open', brk: true, cx: 11.6, cy: -0.4 },
+          ]),
+        hazards: [{ type: 'cord', cx: -1.6, cy: -6.2, r: 1.0 }, { type: 'cord', cx: 6.5, cy: 0.6, r: 1.0 }, { type: 'cord', cx: -6.5, cy: 0.9, r: 0.9 }],
         rules: [{ type: 'shredder', every: 5.5 }, { type: 'alarm', every: 9, theme: 'steam' }],
         waves: [
           { budget: 9, pool: { intern: 3, harpy: 2 } },
@@ -142,15 +169,33 @@
         ],
       },
       {
-        id: 'callcenter', name: 'Call Center', tag: 'Floor 3', blurb: 'Your call is important to us. Please hold. Do not hold.',
-        scatter: { server: [1, 2], cooler: [1, 2], crate: [1, 3], toner: [0, 1] },
-        palette: { floorA: '#7a3a44', floorB: '#83414b', border: '#5a2a32', seam: 'rgba(0,0,0,0.2)', rug: '#6e3440', rugLine: '#1f5f62', wall: '#ddd4c6', wallB: '#cbc1b1', wallLow: '#aea493', trim: '#7a2a36', lip: '#555a62', light: '#ffe6cc', obsTop: '#cfc8d6', obsA: '#aaa2b4', obsB: '#7d758e' },
-        decor: { floor: 'carpet', noRug: true, waves: true, stencil: 'PLEASE HOLD', wall: ['foam', 'foam', 'wave', 'door', 'foam', 'window'], strip: { cabinet: 2, sofa: 2, cooler: 1, plant: 2, bin: 1, extinguisher: 1 }, low: { mat: 2, wetsign: 1, cone: 1 }, outer: { cabinet: 2, chairs: 3, sofa: 1, plant: 1, boxes: 1 } },
+        id: 'callcenter', name: 'Call Center & HR Wing', tag: 'Floor 3', blurb: 'Your call is important to us. Please hold. Do not hold.', size: { w: 28, h: 28 },
+        scatter: { crate: [1, 2], cooler: [1, 1], toner: [0, 1] },
+        palette: { carpet: '#6e2c3a', tierCarpet: '#7a3442', trim: '#8a5a34', wall: '#e8dcc4', wallB: '#d4c7ad', edge: '#d0c3a8', base: '#2f343c', partition: '#a49c88', wood: '#8a5a34', sun: '255,226,190' },
+        decor: {
+          carpet: 'check', contrast: 0.8, wall: ['foam', 'window', 'foam', 'sign', 'whiteboard', 'foam'], wallB: ['foam', 'window', 'foam', 'clock', 'glassdoor'], sign: 'CALL CENTER',
+          runners: [{ worn: true, cx0: -6, cx1: 13, cy0: -0.6, cy1: 2.2 }], litter: 16,
+          strip: { cabinet_grey: 2, cooler_b: 1, plant: 2, fern: 1, bin: 1, printer: 1 },
+        },
+        // mezzanine along both back walls: 6 tiles deep, 30 px up, one flight of stairs down from each wing
+        tiers: [
+          { x0: 0, y0: 0, x1: 28, y1: 6, z: 30, stairs: [{ x0: 13, x1: 16, y0: 6, y1: 8.6, dir: 'y' }] },
+          { x0: 0, y0: 0, x1: 6, y1: 28, z: 30, stairs: [{ x0: 6, x1: 8.6, y0: 17, y1: 20, dir: 'x' }] },
+        ],
         obstacles: [
-          { kind: 'pillar', cx: 0, cy: 0, w: 1.4, h: 1.4, z: 78 }, { kind: 'pillar', cx: -7.5, cy: -6.5, w: 1.2, h: 1.2, z: 72, opt: true }, { kind: 'pillar', cx: 7.5, cy: 6.5, w: 1.2, h: 1.2, z: 72, opt: true },
-          { kind: 'glasspod', brk: true, cx: -5, cy: 4.5, w: 2.4, h: 2.4, z: 60 }, { kind: 'glasspod', brk: true, cx: 5, cy: -4.5, w: 2.4, h: 2.4, z: 60 },
-          { kind: 'glasspod', brk: true, cx: -5.5, cy: -2.5, w: 2.2, h: 2.2, z: 60, opt: true }, { kind: 'glasspod', brk: true, cx: 5.5, cy: 2.5, w: 2.2, h: 2.2, z: 60, opt: true },
-          { kind: 'desk', brk: true, cx: 0, cy: 8.5, w: 4.2, h: 1.2, z: 28, opt: true },
+          // glass balustrade along the mezzanine edge, open at the stairs
+          { kind: 'railing', cx: -4.5, cy: -8.12, w: 7, h: 0.2 }, { kind: 'railing', cx: 7.5, cy: -8.12, w: 11, h: 0.2 },
+          { kind: 'railing', cx: -8.12, cy: -2.6, w: 0.2, h: 10.8 }, { kind: 'railing', cx: -8.12, cy: 9.5, w: 0.2, h: 7 },
+          // up on the mezzanine: HR desks and filing
+          { spr: 'cubicle_desk', brk: true, cx: -1.5, cy: -11.2 }, { spr: 'desk_chair', brk: true, cx: 4.6, cy: -11.2 }, { spr: 'cubicle_desk', brk: true, cx: 9.6, cy: -11.2, opt: true },
+          { spr: 'desk_chair', brk: true, cx: -11.2, cy: -1, flip: true }, { spr: 'cubicle_desk', brk: true, cx: -11.2, cy: 8, flip: true, opt: true },
+          { spr: 'cabinet_beige', cx: -10.4, cy: 3.4, flip: true },
+          // call floor: round glass booths and tight rows of desks
+          { kind: 'pod', brk: true, cx: -2.2, cy: -3.4, w: 2.2, h: 2.2, z: 62 }, { kind: 'pod', brk: true, cx: 3.8, cy: -2.2, w: 2.2, h: 2.2, z: 62 },
+          { kind: 'pod', brk: true, cx: -3.8, cy: 3.4, w: 2.2, h: 2.2, z: 62, opt: true },
+          ...[2.6, 4.9, 7.2, 9.5, 11.8].map((x, i) => ({ spr: i % 2 ? 'desk_chair' : 'cubicle_desk', brk: true, cx: x, cy: 7.2, opt: i === 4 })),
+          ...[2.6, 4.9, 7.2, 9.5, 11.8].map((x, i) => ({ spr: i % 2 ? 'cubicle_desk' : 'desk_chair', brk: true, cx: x, cy: 10.4 })),
+          { kind: 'partition', cx: 7.2, cy: 6.45, w: 11.4, h: 0.22 }, { kind: 'partition', cx: 7.2, cy: 9.65, w: 11.4, h: 0.22, deco: true },
         ],
         hazards: [],
         rules: [{ type: 'alarm', every: 6, theme: 'sonic' }, { type: 'ceiling', every: 4 }],
@@ -161,15 +206,28 @@
         ],
       },
       {
-        id: 'tartarus', name: 'Executive Suite', tag: 'Floor 4', blurb: 'The view is incredible. The meeting is mandatory.',
-        scatter: { cooler: [1, 2], server: [1, 2], crate: [1, 2] },
-        palette: { floorA: '#8a2a2e', floorB: '#932f33', border: '#5e1c20', seam: 'rgba(0,0,0,0.2)', rug: '#7a2428', rugLine: '#d6b45a', wall: '#7a4a30', wallB: '#6a3e28', wallLow: '#55311f', trim: '#d6b45a', lip: '#3e2a20', light: '#ffe2b8', obsTop: '#a8744a', obsA: '#8a5a3a', obsB: '#6b4a36' },
-        decor: { floor: 'carpet', stencil: 'EXECUTIVE ONLY', noRug: true, wall: ['city', 'city', 'redscreen', 'plain', 'city'], strip: { server: 2, trophy: 2, plant: 1, plant: 1, cabinet: 1 }, low: { mat: 1, wetsign: 1, shreds: 1 }, outer: { server: 2, cabinet: 2, boxes: 1, chairs: 2 } },
+        id: 'tartarus', name: 'Executive Boardrooms', tag: 'Floor 4', blurb: 'The view is incredible. The meeting is mandatory.', size: { w: 28, h: 28 },
+        scatter: { server: [1, 2], cooler: [0, 1], crate: [0, 1] },
+        palette: { carpet: '#7a2228', runner: '#5e1a1e', trim: '#d6b45a', wall: '#efe3c6', wallB: '#ddcfb0', wainscot: '#6b3a24', edge: '#cdbf9f', base: '#2a1a14', wood: '#6b3a24', leather: '#5a2a1a', sun: '255,214,160' },
+        decor: {
+          carpet: 'plain', contrast: 0.8, wallFirst: 'city', wall: ['city', 'city', 'picture', 'city'], wallB: ['city', 'picture', 'sign', 'city', 'clock'], sign: 'BOARD ROOM', outside: 'city',
+          runners: [{ cx0: -13, cx1: 13, cy0: -1.4, cy1: 1.4, tex: 'pattern' }, { cx0: -1.4, cx1: 1.4, cy0: 1.4, cy1: 13, tex: 'pattern' }], litter: 6,
+          strip: { palm: 2, cabinet_beige: 1, plant: 2, cooler_b: 1 },
+        },
         obstacles: [
-          { kind: 'table', cx: 0, cy: -1, w: 7, h: 2.2, z: 28 },
-          { kind: 'desk', brk: true, cx: -6.5, cy: 6, w: 3.2, h: 1.3, z: 28 }, { kind: 'desk', brk: true, cx: 6.5, cy: 6, w: 3.2, h: 1.3, z: 28, opt: true },
-          { kind: 'kiosk', cx: -7.5, cy: -5.5, w: 1.0, h: 1.0, z: 40 }, { kind: 'kiosk', cx: 7.5, cy: -5.5, w: 1.0, h: 1.0, z: 40 },
-          { kind: 'pillar', cx: -7.5, cy: -8.5, w: 1.5, h: 1.5, z: 72, opt: true }, { kind: 'pillar', cx: 7.5, cy: -8.5, w: 1.5, h: 1.5, z: 72, opt: true },
+          // two glass-walled boardrooms off the sky corridor, each with a door on the corridor and one on the side
+          { kind: 'glasswall', brk: true, cx: -10.8, cy: -2.8, w: 3.6, h: 0.2 }, { kind: 'glasswall', brk: true, cx: -5.6, cy: -2.8, w: 3.4, h: 0.2 },
+          { kind: 'glasswall', brk: true, cx: -3.8, cy: -10.4, w: 0.2, h: 4.4 }, { kind: 'glasswall', brk: true, cx: -3.8, cy: -4.6, w: 0.2, h: 3.4, opt: true },
+          { kind: 'table', cx: -8.4, cy: -7.6, w: 4.4, h: 1.3 },
+          { kind: 'glasswall', brk: true, cx: 5.6, cy: -2.8, w: 3.4, h: 0.2 }, { kind: 'glasswall', brk: true, cx: 10.8, cy: -2.8, w: 3.6, h: 0.2 },
+          { kind: 'glasswall', brk: true, cx: 3.8, cy: -10.4, w: 0.2, h: 4.4, opt: true }, { kind: 'glasswall', brk: true, cx: 3.8, cy: -4.6, w: 0.2, h: 3.4 },
+          { kind: 'table', cx: 8.4, cy: -7.6, w: 1.3, h: 4.4 },
+          // executive desks and a lounge out front
+          { spr: 'desk_chair', brk: true, cx: -8.6, cy: 6.2 }, { spr: 'desk_chair', brk: true, cx: 8.8, cy: 5.4, flip: true },
+          { kind: 'sofa', cx: -9.6, cy: 10.8, w: 2.6, h: 0.95, opt: true }, { kind: 'ctable', cx: -9.6, cy: 8.9, w: 1.5, h: 0.9, opt: true },
+          { kind: 'sofa', cx: 10.8, cy: 10, w: 0.95, h: 2.6 },
+          { spr: 'palm', cx: -2.6, cy: 3.4 }, { spr: 'palm', cx: 2.6, cy: 3.4 }, { spr: 'palm', cx: -12, cy: 1.6 }, { spr: 'palm', cx: 12, cy: 1.6 },
+          { kind: 'pillar', cx: -5, cy: 11, w: 1.1, h: 1.1, z: 92, opt: true }, { kind: 'pillar', cx: 5, cy: 11, w: 1.1, h: 1.1, z: 92, opt: true },
         ],
         hazards: [],
         rules: [{ type: 'cable', every: 4.5 }, { type: 'ceiling', every: 6 }, { type: 'alarm', every: 8, theme: 'fire' }],

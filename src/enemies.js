@@ -20,6 +20,8 @@
     return s;
   }
   const walk = (e, ang, speed, dt) => DD.world.move(e, Math.cos(ang) * speed * dt, Math.sin(ang) * speed * dt);
+  // chasing: route via the stairs when the player is on the other level, side-step whatever we keep bumping into
+  const chase = (e, ang, speed, dt) => { const P = DD.player, a = DD.world.steer(e, ang, P.x, P.y), b = walk(e, a, speed, dt); DD.world.noteBlocked(e, b, dt); return b; };
   const hitCircle = (cx, cy, R) => { const P = DD.player; return Math.hypot(P.x - cx, P.y - cy) < R + P.r; };
   const inCone = (e, range, arc, ang) => {
     const P = DD.player, d = Math.hypot(P.x - e.x, P.y - e.y);
@@ -100,7 +102,7 @@
       switch (e.state) {
         case 'chase':
           e.face = ang; e.cd -= dt;
-          walk(e, ang + Math.sin(e.clock * 3 + e.seed) * 0.35, speedOf(e), dt);
+          chase(e, ang + Math.sin(e.clock * 3 + e.seed) * 0.35, speedOf(e), dt);
           if (dist < d.range && e.cd <= 0) { e.state = 'windup'; e.t = 0; e.dur = d.windup * tempo(); e.lock = ang; }
           break;
         case 'windup':
@@ -176,7 +178,7 @@
       switch (e.state) {
         case 'chase':
           e.face = ang; e.cd -= dt;
-          walk(e, ang, speedOf(e), dt);
+          chase(e, ang, speedOf(e), dt);
           if (dist < d.range && e.cd <= 0) {
             e.state = 'windup'; e.t = 0; e.dur = d.windup * tempo();
             e.cx = e.x + Math.cos(ang) * d.reach; e.cy = e.y + Math.sin(ang) * d.reach; e.face = ang;
@@ -266,7 +268,7 @@
       switch (e.state) {
         case 'idle':
           e.face = ang; e.cd -= dt;
-          walk(e, ang, speedOf(e) * (e.enraged ? 1.25 : 1), dt);
+          chase(e, ang, speedOf(e) * (e.enraged ? 1.25 : 1), dt);
           if (e.cd <= 0) {
             if (dist < 3.6 && DD.rand() < 0.65) { e.state = 'swing'; e.swings = 0; e.t = 0; e.dur = d.swingWindup * rate * tempo(); e.lock = ang; }
             else { e.state = 'cwind'; e.t = 0; e.dur = d.chargeWindup * rate * tempo(); e.lock = ang; }

@@ -35,11 +35,14 @@ Open `index.html` in a desktop browser. No build step, no server, no dependencie
 
 | Floor | Look | Hazards | New enemies |
 |---|---|---|---|
-| 1 Reception Lobby | Morning sun, navy carpet, reception island, turnstiles | Wet floors (you slide) | Interns |
-| 2 Open-Plan Bullpen | Overcast daylight, teal carpet, cubicle maze | Cord tangles (halve dash), shredder spray, copier steam | Paper Clerks, Security |
-| 3 Call Center | Afternoon light, burgundy carpet, glass booths | Acoustic fields, falling ceiling tiles | HR Reps |
-| 4 Executive Suite | Storm skyline, crimson carpet, boardroom | Server-cable fire lines, ceiling tiles, fire alarms | VP of Operations (boss) |
+| 1 Ground Floor Atrium | Navy carpet with brass runners, reception desks, stanchion queues, lounges | Security turnstiles that open and close on a cycle, wet floors | Interns |
+| 2 Open-Plan Bullpen | Teal carpet with worn lanes, cubicle pods, copier and water-cooler hubs | Cord tangles (halve dash), shredder spray, copier steam | Paper Clerks, Security |
+| 3 Call Center & HR Wing | Burgundy carpet, raised mezzanine with stairs and glass railings, glass isolation pods | Acoustic fields, falling ceiling tiles | HR Reps |
+| 4 Executive Boardrooms | Crimson carpet, mahogany, glass-walled boardrooms, city skyline | Server-cable fire lines, ceiling tiles, fire alarms | VP of Operations (boss) |
 
+Every floor is the same size. Each layout is randomly mirrored, so a floor does not always face the same way.
+Copiers, coolers, boxes, cabinets, plants and glass walls can be broken (copiers spill toner, coolers spill water,
+shredders spark). On floor 3 enemies take the stairs to reach you on the mezzanine.
 Attack telegraphs are longest on floor 1 and shortest on floor 4, then shrink a little more on each loop.
 
 ## Enemies
@@ -54,14 +57,21 @@ Attack telegraphs are longest on floor 1 and shortest on floor 4, then shrink a 
 
 ## HUD
 
-Punch-card health (each lost HP punches a hole), coffee-cup dash meter, a TIME WORKED clock that flips to OVERTIME
-after two minutes on a floor, Budget and Tickets solved, and a light CRT scanline overlay.
+16-bit pixel font throughout. Top left: `FLOOR N • LOCATION` and `WAVE X / Y`. Top right: green TIME WORKED clock
+that flips to OVERTIME after two minutes on a floor. Bottom left: segmented green HEALTH bar, coffee-cup dash
+charges and the Q/E skill diamonds. Bottom right: Budget (gold coin) and Tickets solved (clipboard). Light CRT
+scanline overlay.
 
 ## Code map
 
 Classic scripts on a global `DD` namespace (works from `file://`): `util`, `data` (all tuning), `iso`, `input`,
 `audio`, `fx`, `world`, `hazards`, `combat`, `player`, `enemies`, `interact`, `art`, `decor`, `sprites` (generated
-pixel atlases), `render`, `ui`, `main`, `dev`. Internal ids (`styx`, `harpy`, `talos`, `siren`) are legacy keys only
+pixel atlases), `render`, `ui`, `main`, `dev`.
+
+Office props, carpet tiles and HUD icons come from the level-builder sheet `assets/office-sheet.webp`.
+`python3 tools/build_tiles.py` (needs Pillow, numpy, scipy) cuts it into `src/tiles.js` (generated, embedded
+images with footprints). `decor.js` builds walls, windows, carpet and stairs from those tiles; `world.js` holds
+obstacles, mezzanine tiers, gates and enemy stair routing. Internal ids (`styx`, `harpy`, `talos`, `siren`) are legacy keys only
 and never shown to players.
 
 ## Design

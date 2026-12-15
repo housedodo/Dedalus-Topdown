@@ -4,6 +4,8 @@
   const DD = (window.DD = window.DD || {});
   const UI = (DD.ui = {});
   const $ = (id) => document.getElementById(id);
+  // HUD icons cut from the level-builder sheet (tiles.js)
+  for (const k in (DD.iconData || {})) document.documentElement.style.setProperty('--ic-' + k, 'url(' + DD.iconData[k] + ')');
   const SCREENS = ['title', 'reward', 'shop', 'blueprint', 'dead', 'pause'];
   let rewardPick = null, cache = {}, bannerTimer = 0;
 
@@ -111,7 +113,7 @@
     if (cache.mc !== maxCh) { cache.mc = maxCh; let h = ''; for (let i = 0; i < maxCh; i++) h += '<i class="dpip"><b></b></i>'; $('dash').innerHTML = h; cache.dp = null; }
     const fills = []; for (let i = 0; i < maxCh; i++) fills.push(Math.round(DD.clamp(P.charges - i, 0, 1) * 100));
     const fk = fills.join(',');
-    if (cache.dp !== fk) { cache.dp = fk; const bs = $('dash').querySelectorAll('b'); fills.forEach((f, i) => { bs[i].style.height = f + '%'; bs[i].parentNode.classList.toggle('ready', f >= 100); }); }
+    if (cache.dp !== fk) { cache.dp = fk; const bs = $('dash').querySelectorAll('b'); fills.forEach((f, i) => { bs[i].style.height = (100 - f) + '%'; bs[i].parentNode.classList.toggle('ready', f >= 100); }); }
     const qf = Math.round((1 - P.qcd / D.player.stapler.cd) * 100), ef = Math.round((1 - P.ecd / (D.player.escalate.cd * Math.max(0.2, 1 + P.stats.escCd))) * 100);
     if (cache.q !== qf) { cache.q = qf; $('sk-q').style.setProperty('--p', qf + '%'); $('sk-q').classList.toggle('ready', qf >= 100); }
     if (cache.e !== ef) { cache.e = ef; $('sk-e').style.setProperty('--p', ef + '%'); $('sk-e').classList.toggle('ready', ef >= 100); }

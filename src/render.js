@@ -531,24 +531,10 @@
     }
     for (const m of DD.director.markers) gl(m.x, m.y, 0, 70, 36, '#ff5a46', 0.2 * (1 - m.t / m.T));
     for (const o of DD.world.obstacles) {
-      const cxo = o.x + o.w / 2, cyo = o.y + o.h / 2, tt = DD.game.time, fl = 0.85 + 0.15 * Math.sin(tt * 2 + cxo), K = o.kind, gold = DD.world.def.id === 'tartarus';
-      if (K === 'pillar') { gl(cxo, cyo, 0, 130, 62, gold ? '#ffa94d' : '#22e0a8', 0.3 * fl); gl(cxo, cyo, (o.z || 60) * 0.55, 34, 70, gold ? '#ffcf8a' : '#3dffc0', 0.26 * fl); }
-      else if (K === 'desk') gl(cxo, cyo, 34, 70, 34, '#4fd0ff', 0.26 * fl);
-      else if (K === 'kiosk') { gl(cxo, cyo, 0, 90, 44, '#5fd6ea', 0.3 * fl); gl(cxo, cyo, o.z * 0.5, 40, 40, '#5fd6ea', 0.3 * fl); }
-      else if (K === 'bullpillar') { gl(cxo, cyo, o.z - 36, 46, 30, '#33c8b0', 0.4 * fl); gl(cxo, cyo, 0, 100, 48, '#33c8b0', 0.12 * fl); }
-      else if (K === 'lyre') { gl(cxo, cyo, 0, 150, 72, '#b07aff', 0.32 * fl); gl(cxo, cyo, o.z * 0.55, 60, 60, '#c79bff', 0.32 * fl); }
-      else if (K === 'glasspod') gl(cxo, cyo, 30, 80, 46, '#b898ff', 0.22 * fl);
-      else if (K === 'brazier') { const q = 0.85 + 0.15 * Math.sin(tt * 13 + cxo); gl(cxo, cyo, 0, 170, 82, '#ff8a3d', 0.4 * q); gl(cxo, cyo, 36, 56, 56, '#ffb35a', 0.45 * q); }
-      else if (K === 'table') gl(cxo, cyo, 30, 150, 62, '#ffb35a', 0.12);
-      else if (o.fx) gl(cxo, cyo, o.z + 16, 34, 34, { toner: '#c9ccd2', shock: '#7fe8ff', puddle: '#8fc4d8', fire: '#ff8a3d' }[o.fx], 0.35 * fl);
-    }
-    if (DD.world.def.decor && DD.world.def.decor.floor === 'marble') { // polished stone mirrors light sources
-      for (const o of DD.world.obstacles) {
-        const cxo = o.x + o.w / 2, cyo = o.y + o.h / 2, K = o.kind, tt = DD.game.time, q = 0.85 + 0.15 * Math.sin(tt * 11 + cxo);
-        if (K === 'brazier') gl(cxo, cyo, -26, 26, 70, '#ff9a4a', 0.3 * q);
-        else if (K === 'kiosk') gl(cxo, cyo, -20, 24, 60, '#5fd6ea', 0.22);
-        else if (K === 'pillar') {}
-      }
+      const cxo = o.x + o.w / 2, cyo = o.y + o.h / 2, tt = DD.game.time, fl = 0.85 + 0.15 * Math.sin(tt * 2 + cxo), K = o.kind, zb = o.zb || 0;
+      if (K === 'pod') gl(cxo, cyo, 30 + zb, 60, 34, '#7fe8a8', 0.16 * fl);
+      else if (K === 'turnstile') gl(cxo, cyo, 28 + zb, 22, 16, o.open ? '#4ad68a' : '#ff4a3d', 0.3);
+      else if (o.fx) gl(cxo, cyo, (o.z || 40) + 16 + zb, 30, 30, { toner: '#c9ccd2', shock: '#7fe8ff', puddle: '#8fc4d8', fire: '#ff8a3d' }[o.fx], 0.3 * fl);
     }
     for (const l of ground.lamps || []) { const v = lampLevel(l, DD.game.time); if (v > 0.03) A.glow(ctx, l.x, l.y, l.rx, l.ry, l.col, l.a * v); }
     for (const f of F.flashes) gl(f.x, f.y, f.z, f.size * 2.4, f.size * 2.4, f.color, 0.55 * (f.life / f.max));
@@ -558,25 +544,10 @@
 
   // ── shrinking-floor containment edge: hazard trim, energy line, colour shifts amber -> crimson with depth ──
   function drawBoundary() {
-    const W = DD.world, e = W.edge, n = DD.game.floorN || 1, t = DD.game.time, k = Math.min(1, (n - 1) / 6), bw = 0.55;
-    const col = 'rgb(255,' + Math.round(176 - 110 * k) + ',' + Math.round(50 - 10 * k) + ')';
-    const pulse = 0.55 + 0.3 * Math.sin(t * (2 + 4 * k));
-    const x0 = e, y0 = e, x1 = W.w - e, y1 = W.h - e;
-    const bands = [[x0, y0, x1, y0 + bw], [x0, y1 - bw, x1, y1], [x0, y0, x0 + bw, y1], [x1 - bw, y0, x1, y1]];
-    ctx.save(); ctx.lineJoin = 'round';
-    ctx.fillStyle = 'rgba(30,34,40,0.22)';
-    for (const b of bands) { poly(ctx, [P3(b[0], b[1]), P3(b[2], b[1]), P3(b[2], b[3]), P3(b[0], b[3])]); ctx.fill(); }
-    // hazard chevrons along the band
-    ctx.strokeStyle = col; ctx.globalAlpha = 0.5 + 0.2 * k; ctx.lineWidth = 3.2;
-    const seg = 0.9;
-    for (let a = x0; a < x1 - 0.2; a += seg) for (const yy of [y0, y1 - bw]) { ctx.beginPath(); ctx.moveTo(...P3(a, yy)); ctx.lineTo(...P3(Math.min(x1, a + seg * 0.45), yy + bw)); ctx.stroke(); }
-    for (let a = y0; a < y1 - 0.2; a += seg) for (const xx of [x0, x1 - bw]) { ctx.beginPath(); ctx.moveTo(...P3(xx, a)); ctx.lineTo(...P3(xx + bw, Math.min(y1, a + seg * 0.45))); ctx.stroke(); }
-    // containment line
-    const ring = [P3(x0 + bw, y0 + bw), P3(x1 - bw, y0 + bw), P3(x1 - bw, y1 - bw), P3(x0 + bw, y1 - bw)];
-    ctx.globalAlpha = 1; ctx.strokeStyle = INK; ctx.lineWidth = 5; poly(ctx, ring); ctx.stroke();
-    ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = col;
-    ctx.globalAlpha = 0.28 * pulse; ctx.lineWidth = 14 + 6 * k; poly(ctx, ring); ctx.stroke();
-    ctx.globalAlpha = 0.5 + 0.4 * pulse; ctx.lineWidth = 2.6; poly(ctx, ring); ctx.stroke();
+    const W = DD.world, e = W.edge;
+    ctx.save(); ctx.fillStyle = 'rgba(20,24,32,0.10)';
+    poly(ctx, [P3(W.w - e, 0), P3(W.w, 0), P3(W.w, W.h), P3(W.w - e, W.h)]); ctx.fill();
+    poly(ctx, [P3(0, W.h - e), P3(W.w - e, W.h - e), P3(W.w - e, W.h), P3(0, W.h)]); ctx.fill();
     ctx.restore();
   }
 
@@ -636,14 +607,16 @@
   // soft contact shadow + cast shadow for every obstacle, painted on the floor under the depth-sorted pass
   function drawObstacleShadows() {
     for (const o of DD.world.obstacles) {
-      const cx = o.x + o.w / 2, cy = o.y + o.h / 2, z = o.z || 30, glass = o.kind === 'glasspod';
-      ctx.save();
-      A.glow(ctx, sx(cx, cy) + 2, sy(cx, cy) + 4, (o.w + o.h) * 22 + 26, (o.w + o.h) * 11 + 12, '#000000', glass ? 0.35 : 0.6);
+      if (o.kind === 'stanchions') continue;
+      const cx = o.x + o.w / 2, cy = o.y + o.h / 2, z = o.kind === 'sprite' ? Math.min(60, (DD.decor.sprite(o.spr) || { d: { h: 40 } }).d.h * 0.6) : o.kind === 'railing' ? 24 : o.z || 30;
+      const glass = o.kind === 'pod' || o.kind === 'glasswall' || o.kind === 'railing';
+      ctx.save(); if (o.zb) ctx.translate(0, -o.zb);
+      A.glow(ctx, sx(cx, cy) + 2, sy(cx, cy) + 4, (o.w + o.h) * 20 + 16, (o.w + o.h) * 10 + 8, '#000000', glass ? 0.18 : 0.42);
       const L = z / 44, ox = L * 0.95, oy = L * 0.3, x0 = o.x, y0 = o.y, x1 = o.x + o.w, y1 = o.y + o.h;
       const c = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
       ctx.beginPath();
       for (let i = 0; i < 4; i++) { const a = c[i], b = c[(i + 1) % 4]; ctx.moveTo(...P3(a[0], a[1])); ctx.lineTo(...P3(b[0], b[1])); ctx.lineTo(...P3(b[0] + ox, b[1] + oy)); ctx.lineTo(...P3(a[0] + ox, a[1] + oy)); ctx.closePath(); }
-      ctx.fillStyle = 'rgba(0,0,0,' + (glass ? 0.14 : 0.3) + ')'; ctx.fill();
+      ctx.fillStyle = 'rgba(10,14,30,' + (glass ? 0.08 : 0.2) + ')'; ctx.fill();
       ctx.restore();
     }
   }
@@ -672,7 +645,7 @@
     for (const p of DD.combat.projs) L(p.x, p.y, 18, 120, 0.9);
     if (DD.game.exit) { const X = DD.game.exit, x = (sx(X.x, X.y) - iso.camSX) * z + w / 2, y = (sy(X.x, X.y) - iso.camSY) * z + h / 2, r = 200 * z; lg.globalAlpha = 0.9; lg.drawImage(lspr, x - r, y - r * 0.8, r * 2, r * 1.6); }
     for (const l of ground.lamps || []) { const v = lampLevel(l, DD.game.time); if (v > 0.03) { const x = (l.x - iso.camSX) * z + w / 2, y = (l.y - iso.camSY) * z + h / 2, r = l.rx * 1.9 * z; lg.globalAlpha = 0.6 * v; lg.drawImage(lspr, x - r, y - r * 0.8, r * 2, r * 1.6); } }
-    for (const o of DD.world.obstacles) { const R_ = { pillar: 210, brazier: 260, lyre: 200, kiosk: 150, table: 190, bullpillar: 180, glasspod: 150 }[o.kind] || 120; L(o.x + o.w / 2, o.y + o.h / 2, 30, R_, o.kind === 'brazier' ? 0.95 : o.kind === 'turnstile' ? 0.35 : 0.6); }
+    for (const o of DD.world.obstacles) if (o.kind === 'pod' || o.kind === 'table' || o.kind === 'counter') L(o.x + o.w / 2, o.y + o.h / 2, 30 + (o.zb || 0), 150, 0.5);
     for (const h of DD.hazards.list) { if (h.type === 'lane') L(h.axis === 'x' ? h.bx : h.pos, h.axis === 'x' ? h.pos : h.bx, 16, 200, 0.9); else if (h.type === 'cable' || h.type === 'shred') L(h.x, h.y, 0, 160, 0.6); else if (h.r && (h.type === 'alarm' || h.type === 'scald' || h.type === 'cloud')) L(h.x, h.y, 0, h.r * EX * 1.6, 0.8); }
     for (const m of DD.director.markers) L(m.x, m.y, 0, 130, 0.5);
     for (const f of DD.fx.flashes) L(f.x, f.y, f.z, f.size * 5, 0.8 * (f.life / f.max));
@@ -686,7 +659,7 @@
   R.draw = function () {
     const now = performance.now() / 1000; R.dt = DD.clamp(now - (lastT || now - 1 / 60), 0.001, 0.05); lastT = now;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = '#8d96a0'; ctx.fillRect(0, 0, vw, vh);
+    ctx.fillStyle = '#1b212b'; ctx.fillRect(0, 0, vw, vh);
     if (!ground || !DD.world.palette) return;
     const W = DD.world, P = DD.player;
     for (const d of DD.fx.decals) stamp(d); DD.fx.decals.length = 0;
@@ -697,19 +670,24 @@
     drawBoundary();
     drawObstacleShadows(); drawLitter();
     drawHazards(); drawMarkers();
-    for (const e of DD.enemies.list) if (e.tele && !e.dead) drawTele(e.tele);
+    for (const e of DD.enemies.list) if (e.tele && !e.dead) { const z = W.tiers.length ? W.elevAt(e.tele.x, e.tele.y) : 0; if (z) { ctx.save(); ctx.translate(0, -z); drawTele(e.tele); ctx.restore(); } else drawTele(e.tele); }
     drawReticle();
 
     const items = [];
-    for (const o of W.obstacles) items.push({ d: o.x + o.w / 2 + o.y + o.h / 2, f: () => DD.decor.drawObstacle(ctx, o, W.palette) });
+    for (const o of W.obstacles) {
+      const n = DD.decor.segments(o), along = o.w >= o.h;
+      if (n === 1) { items.push({ d: o.x + o.w / 2 + o.y + o.h / 2, f: () => DD.decor.drawObstacle(ctx, o, W.palette) }); continue; }
+      for (let i = 0; i < n; i++) { const u = (i + 0.5) / n; items.push({ d: (along ? o.x + o.w * u : o.x + o.w / 2) + (along ? o.y + o.h / 2 : o.y + o.h * u), f: () => DD.decor.drawObstacle(ctx, o, W.palette, i / n, (i + 1) / n) }); }
+    }
+    const lift = (x, y, f) => () => { const z = W.tiers.length ? W.elevAt(x, y) : 0; if (!z) return f(); ctx.save(); ctx.translate(0, -z); f(); ctx.restore(); };
     if (DD.game.exit) { const X = DD.game.exit; items.push({ d: X.x + X.y - 0.5, f: () => drawExit(X) }); }
-    for (const e of DD.enemies.list) if (!e.dead) items.push({ d: e.x + e.y, f: () => drawEnemy(e) });
-    for (const p of DD.combat.projs) items.push({ d: p.x + p.y, f: () => drawProj(p) });
-    items.push({ d: P.x + P.y, f: drawPlayer });
+    for (const e of DD.enemies.list) if (!e.dead) items.push({ d: e.x + e.y, f: lift(e.x, e.y, () => drawEnemy(e)) });
+    for (const p of DD.combat.projs) items.push({ d: p.x + p.y, f: lift(p.x, p.y, () => drawProj(p)) });
+    items.push({ d: P.x + P.y, f: lift(P.x, P.y, drawPlayer) });
     for (const h of DD.hazards.list) if (h.type === 'lane' && h.state === 'sweep') items.push({ d: h.axis === 'x' ? h.bx + h.pos : h.pos + h.bx, f: drawLaneBlades });
     items.sort((a, b) => a.d - b.d);
     for (const it of items) it.f();
-    if (P.swing) drawSlash(P.swing, P);
+    if (P.swing) lift(P.x, P.y, () => drawSlash(P.swing, P))();
     drawTethers(); drawFx(); drawGlows(); drawAtmos(); drawFloats();
     if (DD.dev.hitboxes) drawHitboxes();
     ctx.restore();
