@@ -98,3 +98,4 @@ Sprite atlases: empty-row gaps in VP charge and Talos slam frames were filled.
 - Removed the Styx slow pools (and the Overtime trigger with them), boat, Greek-key rug/labyrinth inlay, lava cracks, lyres and braziers. Floors renamed Reception Lobby / Open-Plan Bullpen / Call Center / Executive Suite; title is "Downsized, Inc."
 - **Stevie's Burger Joint** (lunch break) opens after every second floor: spend Budget on burgers (+4 HP), a Super-Size Combo (+2 max HP), daily-special system updates, and swappable weapons (Fire Extinguisher: slow/heavy, Ring Binder: fast/light).
 - Stevie's Burger Joint replaces the IT shop; sprites rebuilt from the 16-bit sheet (real run/prep/attack/hit frames, painted floor shadows and fringe removed so they sit in the world's lighting and shadows).
+- Sprites rebuilt again from the 12-frame sheet: 2 idle, 4 run, 2 prep, 2 attack, dodge and hit frames; enemies and the Paper Clerk now play a proper hit reaction when staggered.

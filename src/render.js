@@ -126,33 +126,33 @@
       if (st === 'windup') return ['attack', pr < 0.65 ? 0 : 1, 0];
       if (st === 'lunge') return ['attack', e.t < 0.08 ? 2 : 3, 0];
       if (st === 'recover') return ['attack', 4, 0];
-      return mv ? ['run', lp(11, 5), 0] : ['idle', lp(5, 4), 0];
+      return mv ? ['run', lp(11, 4), 0] : ['idle', lp(5, 4), 0];
     }
     if (k === 'harpy') {
       const lift = 0;
-      if (hit) return ['idle', 2, lift];
+      if (hit) return ['hit', Math.min(3, Math.floor((1 - c01(e.stagger / 0.4)) * 4)), lift];
       if (st === 'windup') return ['slash', pr < 0.6 ? 0 : 1, lift];
       if (st === 'recover') return ['slash', e.t < 0.2 ? 2 : 3, lift];
       return mv ? ['glide', lp(9, 4), lift] : ['idle', lp(7, 4), lift];
     }
     if (k === 'talos') {
-      if (hit) return ['idle', 1, 0];
+      if (hit) return ['hit', Math.min(3, Math.floor((1 - c01(e.stagger / 0.4)) * 4)), 0];
       if (st === 'windup') return ['slam', pr < 0.55 ? 0 : 1, 0];
       if (st === 'recover') return ['slam', e.t < 0.15 ? 2 : e.t < 0.5 ? 3 : 4, 0];
-      return mv ? ['march', lp(8, 5), 0] : ['idle', lp(5, 4), 0];
+      return mv ? ['march', lp(8, 4), 0] : ['idle', lp(5, 4), 0];
     }
     if (k === 'siren') {
       if (hit) return ['dodge', 0, 0];
       if (st === 'cast') return ['attack', Math.min(4, Math.floor(pr * 5)), 0];
-      return mv ? ['walk', lp(8, 5), 0] : ['idle', lp(5, 4), 0];
+      return mv ? ['walk', lp(8, 4), 0] : ['idle', lp(5, 4), 0];
     }
     // vp
     if (st === 'stun') return ['hit', e.t < 0.35 ? 0 : 2 + (Math.floor(T * 3) % 2), 0];
     if (st === 'swing') return ['slam', pr < 0.85 ? 0 : 1, 0];
     if (st === 'cwind') return ['charge', 0, 0];
-    if (st === 'charge') return ['charge', lp(14, 5), 0];
+    if (st === 'charge') return ['charge', lp(14, 4), 0];
     if (st === 'recover') return ['slam', e.t < 0.2 ? 2 : e.t < 0.4 ? 3 : 4, 0];
-    return mv ? ['charge', lp(8, 5), 0] : ['idle', lp(5, 4), 0];
+    return mv ? ['charge', lp(8, 4), 0] : ['idle', lp(5, 4), 0];
   }
 
   // ── actors ───────────────────────────────────────────────────────────────
@@ -209,7 +209,7 @@
       else if (P.state === 'attack' && a) {
         const e1 = a.startup, e2 = a.startup + a.active;
         pp = P.t < e1 ? ['slash', P.t / e1 < 0.5 ? 0 : 1] : P.t < e2 ? ['slash', 2] : ['slash', P.t < e2 + a.recover * 0.5 ? 3 : 4];
-      } else pp = P.moving ? ['run', Math.floor(P.walkT * 1.1)] : ['idle', Math.floor(T * 5) % 4];
+      } else pp = P.moving ? ['run', Math.floor(P.walkT * 0.8)] : ['idle', Math.floor(T * 5) % 4];
     }
     if (pp) spr('player', pp[0], pp[1], P.flash > 0); else A.shapes.player(ctx, P, H);
     ctx.restore();
