@@ -35,8 +35,8 @@
     UI.show('reward'); DD.audio.play('ui');
   };
 
-  // ── Steve's Support Corner ───────────────────────────────────────────────
-  const STEVE = ['Have you tried turning it off and on again?', 'Ticket closed. Money, however, is open.', 'I can fix that. It will cost you.', 'No refunds. It is in the SLA.', 'Budget approved. Mostly by me.'];
+  // ── Stevie's Burger Joint ───────────────────────────────────────────────
+  const STEVE = ['Lunch break is 30 minutes. Order fast.', 'Extra pickles are free. Everything else is not.', 'Welcome to Stevie\'s! Want fries with that?', 'Eat up. Afternoon stand-up starts at one.', 'Cash only. Budget counts as cash.'];
   UI.showShop = function (ctx) {
     const P = DD.player, sold = new Set();
     const render = () => {

@@ -111,15 +111,15 @@
     DD.ui.showReward(choices, (b) => { DD.player.addBoon(b); if (G.floorN % 2 === 0) G.toShop(); else G.toBlueprint(); });
   };
 
-  // Steve's Support Corner: appears after every second floor
+  // Stevie's Burger Joint: the lunch break, after every second floor
   G.toShop = function () {
     G.state = 'shop'; const D = D_(), P = DD.player, price = { common: 30, rare: 55, epic: 85 };
     const owned = new Set(P.boons.map((b) => b.id)), pool = D.boons.filter((b) => !owned.has(b.id)), stock = [];
-    stock.push({ id: 'coffee', name: 'Coffee refill', slot: 'Consumable', desc: 'Restores 4 HP.', cost: 15, repeat: true, buy: () => { P.hp = Math.min(P.maxHp, P.hp + 4); } });
-    stock.push({ id: 'chair', name: 'Ergonomic Chair', slot: 'Upgrade', desc: '+2 max HP (also heals 2).', cost: 50, buy: () => { P.bonusHp = (P.bonusHp || 0) + 2; P.recompute(); } });
-    for (let i = 0; i < 2 && pool.length; i++) { const b = DD.pick(pool); pool.splice(pool.indexOf(b), 1); stock.push({ id: 'b_' + b.id, name: b.name, slot: b.slot, tag: b.tag, rarity: b.rarity, desc: b.desc, cost: price[b.rarity] || 40, buy: () => P.addBoon(b) }); }
-    for (const w of ['fireExtinguisher', 'ringBinder']) if (D.weapon !== w && DD.rand() < 0.9) stock.push({ id: 'w_' + w, name: D.weapons[w].name, slot: 'Weapon', desc: w === 'fireExtinguisher' ? 'Slow, heavy hits and big knockback.' : 'Very fast combos, lighter hits.', cost: 60, buy: () => { D.weapon = w; DD.fx.float(P.x, P.y, 'Equipped: ' + D.weapons[w].name, '#ffd35a', 16); } });
-    if (D.weapon !== 'letterOpener') stock.push({ id: 'w_lo', name: D.weapons.letterOpener.name, slot: 'Weapon', desc: 'The balanced classic.', cost: 20, buy: () => { D.weapon = 'letterOpener'; } });
+    stock.push({ id: 'coffee', name: 'Classic Burger', slot: 'Meal', desc: 'Restores 4 HP.', cost: 15, repeat: true, buy: () => { P.hp = Math.min(P.maxHp, P.hp + 4); } });
+    stock.push({ id: 'chair', name: 'Super-Size Combo', slot: 'Meal', desc: '+2 max HP (also heals 2). Comes with fries.', cost: 50, buy: () => { P.bonusHp = (P.bonusHp || 0) + 2; P.recompute(); } });
+    for (let i = 0; i < 2 && pool.length; i++) { const b = DD.pick(pool); pool.splice(pool.indexOf(b), 1); stock.push({ id: 'b_' + b.id, name: b.name, slot: 'Daily special', tag: b.tag, rarity: b.rarity, desc: b.desc, cost: price[b.rarity] || 40, buy: () => P.addBoon(b) }); }
+    for (const w of ['fireExtinguisher', 'ringBinder']) if (D.weapon !== w && DD.rand() < 0.9) stock.push({ id: 'w_' + w, name: D.weapons[w].name, slot: 'Behind the counter', desc: w === 'fireExtinguisher' ? 'Slow, heavy hits and big knockback.' : 'Very fast combos, lighter hits.', cost: 60, buy: () => { D.weapon = w; DD.fx.float(P.x, P.y, 'Equipped: ' + D.weapons[w].name, '#ffd35a', 16); } });
+    if (D.weapon !== 'letterOpener') stock.push({ id: 'w_lo', name: D.weapons.letterOpener.name, slot: 'Behind the counter', desc: 'The balanced classic.', cost: 20, buy: () => { D.weapon = 'letterOpener'; } });
     DD.ui.showShop({ stock, onLeave: () => G.toBlueprint() });
   };
   const D_ = () => DD.DATA;
