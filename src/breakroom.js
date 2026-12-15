@@ -24,12 +24,12 @@
 
   B.counter = () => DD.world.obstacles.find((o) => o.use === 'counter');
   // where Stevie stands: behind the counter, in its middle (world tiles)
-  B.cookSpot = function () { const o = B.counter(); return o ? { x: o.x + o.w * 0.42, y: o.y + o.h * 0.5, o } : null; };
+  B.cookSpot = function () { const o = B.counter(); return o ? { x: o.x + o.w - 0.85, y: o.y + o.h * 0.5, o } : null; };
 
   B.update = function (dt) {
     const c = B.cook, G = DD.game; if (!c || G.phase !== 'breakroom') return;
     c.t += dt; c.lineT = Math.max(0, c.lineT - dt);
-    const spot = B.cookSpot(), P = DD.player, near = spot && Math.hypot(P.x - (spot.o.x + spot.o.w), P.y - spot.y) < 4.2;
+    const spot = B.cookSpot(), P = DD.player, near = spot && Math.hypot(P.x - (spot.o.x + spot.o.w), P.y - spot.y) < 3.2;
     if (near && !c.greeted) { c.greeted = true; B.act('idle', 1.5); B.say('hello', 3.6); }
     if (c.hold > 0) { c.hold -= dt; if (c.hold <= 0) B.act(c.state === 'serve' ? 'thumb' : 'idle', c.state === 'serve' ? 1.2 : 0); return; }
     // ambient loop: wipe the counter, flip a patty, stare into the middle distance
@@ -77,12 +77,12 @@
     G.phase = 'breakroom'; G.exit = null; G.objective = null; G.floorKills = 0; G.ticketGoal = 0;
     W.load(def, G.floorN, D().blueprints[0]);
     DD.enemies.clear(); DD.combat.clear(); DD.hazards.reset(); DD.fx.reset(); DD.input.reset(); DD.loot.reset();
-    P.x = W.w / 2 + 1; P.y = W.h / 2 + 4; P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.charges = P.maxCharges(); P.invuln = 1; P.iframe = 0; P.overtime = 0;
+    P.x = W.w / 2 + 0.6; P.y = W.h / 2 + 4.2; P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.charges = P.maxCharges(); P.invuln = 1; P.iframe = 0; P.overtime = 0;
     W.resolve(P);
     DD.render.buildGround(); DD.live.reset(W);
     dir.state = 'clear'; dir.def = def; dir.queue = []; dir.markers = []; dir.wave = -1;
     const e = def.elevator; G.exit = { x: W.w / 2 + e.cx, y: W.h / 2 + e.cy, r: 1.2, t: 0, in: 0, label: 'ELEVATOR' };
-    G.floorLabel = 'Lunch break • Stevie\'s Burger Joint'; G.waveLabel = 'Lunch break — elevator when ready';
+    G.floorLabel = 'Lunch break • Stevie\'s Burger Joint'; G.waveLabel = 'Elevator when ready';
     G.state = 'run'; G.clearT = 0; G.deadT = 0; G.timeScale = 1;
     B.cook = newCook(); B.stock = rollStock(); B.visits++;
     if (DD.menus) DD.menus.autosave();

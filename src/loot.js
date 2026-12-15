@@ -62,7 +62,7 @@
     if (n.type === 'pickup') { const i = L.info(n.p.kind, n.p.id); return { x: n.p.x, y: n.p.y, z: 46, text: '[F] ' + (n.p.kind === 'weapon' ? 'SWAP WEAPON' : 'SWAP UTILITY') + ': ' + i.name.toUpperCase(), col: '#ffd35a' }; }
     const c = D().lunch;
     if (n.type === 'vending') return { x: n.o.x + n.o.w / 2, y: n.o.y + n.o.h / 2, z: 104, text: '[F] BUY COFFEE $' + c.coffee.cost + ' (+' + c.coffee.heal + ' HP)', col: P.sev >= c.coffee.cost ? '#cfeaff' : '#ff8a7a' };
-    if (n.type === 'counter') return { x: n.o.x + n.o.w / 2, y: n.o.y + n.o.h / 2, z: 132, text: '[F] ORDER AT THE COUNTER', col: '#ffd35a' };
+    if (n.type === 'counter') return { x: n.o.x + n.o.w / 2, y: n.o.y + n.o.h / 2, z: 18, text: '[F] ORDER AT THE COUNTER', col: '#ffd35a' };
     return null;
   };
 

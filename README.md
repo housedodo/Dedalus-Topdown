@@ -84,7 +84,7 @@ Heavy attacks that list a cup cost spend dash charges; with too little you still
 
 ## Breakroom: Stevie's Burger Joint
 
-After every floor's Performance Review you walk into a small diner (18 x 18 tiles, checkerboard floor):
+After every floor's Performance Review you walk into a small diner (13 x 13 tiles, checkerboard floor):
 
 - **Coffee vending machines** (F): $10, +3 HP right away, with steam and a heal sparkle. Refuses if you are full.
 - **Stevie's counter** (F) opens the lunch menu:

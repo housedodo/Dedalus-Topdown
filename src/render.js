@@ -768,14 +768,16 @@
     }
   }
   const COOK_CROP = 0.7; // cook frames include a strip of counter at the bottom: keep the top 70%
+  // Stevie is placed on the floor tile he stands on (behind the counter), not on the counter sprite: his head sits at
+  // a full person's height above that point, like the player's, and the crop line (his waist) lands on the counter top.
   function drawCook() {
     const B = DD.breakroom, c = B.cook, spot = B.cookSpot(); if (!c || !spot) return;
     const key = c.state === 'idle' ? 'cook_idle' : 'cook_' + c.state, im = uim(key); if (!im) return;
-    const o = spot.o, ax = sx(o.x + o.w, o.y + o.h), ay = sy(o.x + o.w, o.y + o.h), T = DD.game.time;
+    const T = DD.game.time, fx = sx(spot.x, spot.y), fy = sy(spot.x, spot.y);
     const sc = R.cookScale, w = im.width * sc, h = im.height * COOK_CROP * sc;
-    const bx = ax + R.cookOff[0] + (c.state === 'wipe' ? Math.sin(T * 6) * 3 : 0), by = ay + R.cookOff[1] + (c.state === 'idle' ? Math.sin(T * 2) * 0.8 : 0);
-    ctx.drawImage(im, 0, 0, im.width, im.height * COOK_CROP, Math.round(bx - w / 2), Math.round(by - h), w, h);
-    c.head = [bx, by - h]; // speech bubble anchor
+    const bx = fx + (c.state === 'wipe' ? Math.sin(T * 6) * 2 : 0), headY = fy - R.personH + (c.state === 'idle' ? Math.sin(T * 2) * 0.6 : 0);
+    ctx.drawImage(im, 0, 0, im.width, im.height * COOK_CROP, Math.round(bx - w / 2), Math.round(headY), w, h);
+    c.head = [bx, headY]; // speech bubble anchor
   }
   function bubble(text, x, y) {
     ctx.save(); ctx.font = '8px "Press Start 2P", monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
@@ -790,13 +792,13 @@
   }
   function drawPrompts() {
     const G = DD.game, P = DD.player;
-    if (G.phase === 'breakroom' && DD.breakroom.cook) { const c = DD.breakroom.cook; if (c.lineT > 0 && c.line && c.head && G.state === 'run') bubble(c.line, c.head[0] + 30, c.head[1] - 58); }
+    if (G.phase === 'breakroom' && DD.breakroom.cook) { const c = DD.breakroom.cook; if (c.lineT > 0 && c.line && c.head && G.state === 'run') bubble(c.line, c.head[0] + 20, c.head[1] - 30); }
     if (G.state !== 'run' || P.dead) return;
     const pr = DD.loot.prompt(P); if (!pr) return;
     const x = sx(pr.x, pr.y), y = sy(pr.x, pr.y) - pr.z - Math.sin(G.time * 4) * 2;
     ctx.font = '9px "Press Start 2P", monospace'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#0b0e14'; ctx.strokeText(pr.text, x, y); ctx.fillStyle = pr.col; ctx.fillText(pr.text, x, y);
   }
-  R.cookScale = 0.8; R.cookOff = [40, -70]; // tuned against the burgerjoint sprite: waist on the counter top, mid-counter
+  R.cookScale = 0.46; R.personH = 74; // player sprite is ~74 px tall at zoom 1; 0.46 puts Stevie's waist on the ~42 px counter top
 
   // ── frame ────────────────────────────────────────────────────────────────
   R.draw = function () {

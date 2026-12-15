@@ -112,7 +112,7 @@ CUTS = {
 # world props: (sheet, box, tol, scale); scale puts the sheet art at character size next to the player
 PROPS = {
     'vending':    ('b', (48, 508, 184, 718), 22, 0.46),
-    'burgerjoint':('b', (227, 502, 476, 724), 22, 1.0),
+    'burgerjoint':('b', (227, 502, 476, 724), 22, 0.7),
     'dinerset':   ('b', (556, 603, 682, 717), 22, 0.62),
     'chairstack': ('b', (500, 618, 555, 705), 22, 0.6),
     'diner_bin':  ('b', (673, 633, 732, 717), 22, 0.5),

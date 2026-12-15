@@ -362,20 +362,19 @@
       },
     },
     breakroom: {
-      id: 'breakroom', name: 'Breakroom', tag: 'Lunch', blurb: 'Stevie\'s Burger Joint. Thirty minutes. Clock is running.', size: { w: 18, h: 18 }, mirror: false, noCoffee: true,
+      id: 'breakroom', name: 'Breakroom', tag: 'Lunch', blurb: 'Stevie\'s Burger Joint. Thirty minutes. Clock is running.', size: { w: 13, h: 13 }, mirror: false, noCoffee: true,
       palette: { carpet: '#c9c2b0', runner: '#a02828', trim: '#d89028', wall: '#f0e6cc', wallB: '#ddd0b0', edge: '#d9cfb3', base: '#3a3f48', partition: '#507878', wood: '#8a5a34', leather: '#8a4a2c', sun: '255,232,176', checker: '#3a4458' },
-      decor: { carpet: 'plain', contrast: 0.6, checker: true, wall: ['window', 'picture', 'clock', 'window', 'cork'], wallB: ['plain', 'sign', 'picture', 'plain'], sign: 'LUNCH', litter: 3, strip: { plant: 2, bin: 1, cooler_a: 1 } },
-      // the counter stands against the left back wall facing into the room; the cook works behind it
+      decor: { carpet: 'plain', contrast: 0.6, checker: true, wall: ['window', 'picture', 'clock', 'cork'], wallB: ['plain', 'sign', 'picture'], sign: 'LUNCH', litter: 2, strip: { plant: 2, bin: 1, cooler_a: 1 } },
+      // a small diner: the counter against the left back wall facing into the room, Stevie behind it
       obstacles: [
-        { spr: 'burgerjoint', use: 'counter', cx: -7.05, cy: -1.4 },
-        { spr: 'vending', use: 'vending', cx: -4.4, cy: -7.6 },
-        { spr: 'vending', use: 'vending', cx: -3.1, cy: -7.6 },
-        { spr: 'dinerset', cx: 1.4, cy: -1.6 }, { spr: 'dinerset', cx: 4.6, cy: -4.4 }, { spr: 'dinerset', cx: 1.6, cy: 3.6 }, { spr: 'dinerset', cx: 5.0, cy: 1.4 }, { spr: 'dinerset', cx: -2.2, cy: 1.8 }, { spr: 'dinerset', cx: -3.4, cy: 6.4 },
-        { spr: 'chairstack', cx: 7.2, cy: -7.6 }, { spr: 'chairstack', cx: 7.9, cy: -7.6 },
-        { spr: 'diner_bin', cx: -5.2, cy: 3.4 }, { spr: 'diner_bin', cx: 7.6, cy: 5.8 },
-        { spr: 'plant', cx: -7.6, cy: 6.4 }, { spr: 'palm', cx: 7.4, cy: -3.6 },
+        { spr: 'burgerjoint', use: 'counter', cx: -4.9, cy: -1.2 },
+        { spr: 'vending', use: 'vending', cx: 0.2, cy: -5.1 },
+        { spr: 'vending', use: 'vending', cx: 1.5, cy: -5.1 },
+        { spr: 'dinerset', cx: 0.4, cy: -1.6 }, { spr: 'dinerset', cx: 3.6, cy: -3.0 }, { spr: 'dinerset', cx: 3.4, cy: 0.8 }, { spr: 'dinerset', cx: -1.6, cy: 2.2 },
+        { spr: 'chairstack', cx: 4.6, cy: -5.4 }, { spr: 'chairstack', cx: 5.2, cy: -5.4 },
+        { spr: 'diner_bin', cx: -3.4, cy: 4.4 }, { spr: 'palm', cx: 5.3, cy: 3.0 },
       ],
-      elevator: { cx: 6.2, cy: 6.6 },                 // the lift down to the next floor
+      elevator: { cx: 3.4, cy: 4.4 },                 // the lift down to the next floor
       hazards: [], rules: [], waves: [],
     },
 
