@@ -160,6 +160,19 @@
     const speed = D.speed * (1 + S.moveSpeed) * DD.hazards.slowAt(P.x, P.y) * (P.overtime > 0 ? 0.88 : 1);
     const walk = (mul) => { if (P.moving) { W.move(P, mx * speed * mul * dt, my * speed * mul * dt); P.walkT += dt * speed * mul; } };
 
+    if (I.buffered('f', 0.25) && !P.dead) {
+      for (const o of W.obstacles) {
+        if (o.kind !== 'coffee') continue;
+        if (Math.hypot(P.x - (o.x + o.w / 2), P.y - (o.y + o.h / 2)) > 2.1) continue;
+        I.consume('f');
+        if (o.charges > 0 && P.hp < P.maxHp) {
+          o.charges--; const h = Math.min(3, P.maxHp - P.hp); P.hp += h; o.brewT = G.time;
+          DD.fx.float(P.x, P.y - 0.4, '+' + h + ' HP', '#9be08a', 20); DD.fx.float(o.x + o.w / 2, o.y + o.h / 2, 'Fresh coffee', '#e8c48a', 14);
+          if (DD.audio.play) DD.audio.play('ui');
+        } else DD.fx.float(o.x + o.w / 2, o.y + o.h / 2, o.charges > 0 ? 'Already caffeinated' : 'Out of beans', '#aab', 14);
+        break;
+      }
+    }
     if (G.time - P.lastEnd > D.comboReset && P.state === 'free') P.combo = 0;
     const canSkill = P.state === 'free' || P.state === 'charge' || (P.state === 'attack' && P.t >= P.atk.startup + P.atk.active);
     if (canSkill) {

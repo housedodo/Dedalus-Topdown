@@ -129,7 +129,7 @@
       return mv ? ['run', lp(11, 5), 0] : ['idle', lp(5, 4), 0];
     }
     if (k === 'harpy') {
-      const lift = 14 + Math.sin(T * 5) * 3;
+      const lift = 0;
       if (hit) return ['idle', 2, lift];
       if (st === 'windup') return ['slash', pr < 0.6 ? 0 : 1, lift];
       if (st === 'recover') return ['slash', e.t < 0.2 ? 2 : 3, lift];
@@ -161,7 +161,7 @@
     const H = baseH(v, e.flash > 0, e.clock);
     H.prog = e.tele ? DD.clamp(e.tele.t / e.tele.T, 0, 1) : 0;
     ctx.save(); ctx.translate(x, y);
-    shadow(e.r * (e.def.shape === 'harpy' ? 0.8 : 1.1), e.def.shape === 'harpy' ? 0.35 : 0.6);
+    shadow(e.r * 1.1, 0.6);
     if (e.spawnT > 0) { const k = 1 - e.spawnT / 0.55; ctx.globalAlpha = k; ctx.translate(0, (1 - k) * 24); }
     ctx.save(); ctx.scale(v.flip, 1);
     const pose = SP[e.def.shape] && SP[e.def.shape].ready ? enemyPose(e, v) : null;
@@ -364,6 +364,26 @@
     }
   }
 
+  function drawExit(X) {
+    const T = DD.game.time, x = sx(X.x, X.y), y = sy(X.x, X.y), p = 0.5 + 0.5 * Math.sin(T * 4), k = Math.min(1, X.t * 2);
+    ctx.save(); ctx.translate(x, y);
+    A.glow(ctx, 0, 0, 120, 60, '#ffd35a', 0.45 * k);
+    ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(0, 0, 0, -150); g.addColorStop(0, 'rgba(255,216,110,' + (0.55 * k) + ')'); g.addColorStop(1, 'rgba(255,216,110,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 54, 27, 0, 0, TAU); ctx.lineTo(40, -150); ctx.lineTo(-40, -150); ctx.closePath(); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = '#ffd35a'; ctx.lineWidth = 3 + p * 2; ctx.beginPath(); ctx.ellipse(0, 0, 50 + p * 4, 25 + p * 2, 0, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(0, 0, 36, 18, 0, 0, TAU * Math.min(1, X.in / 0.35 + 0.001)); ctx.stroke();
+    ctx.font = '700 22px Oswald, "Arial Narrow", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.strokeText('EXIT', 0, -62 - p * 4); ctx.fillStyle = '#ffe9a0'; ctx.fillText('EXIT', 0, -62 - p * 4);
+    ctx.restore();
+  }
+  function drawExitArrow() {
+    const X = DD.game.exit; if (!X) return;
+    const z = iso.zoom, px = (sx(X.x, X.y) - iso.camSX) * z + vw / 2, py = (sy(X.x, X.y) - iso.camSY) * z + vh / 2, m = 60;
+    if (px > m && px < vw - m && py > m && py < vh - m) return;
+    const ax = DD.clamp(px, m, vw - m), ay = DD.clamp(py, m, vh - 140), a = Math.atan2(py - vh / 2, px - vw / 2);
+    ctx.save(); ctx.translate(ax, ay); ctx.rotate(a); ctx.globalAlpha = 0.65 + 0.35 * Math.sin(DD.game.time * 6);
+    ctx.fillStyle = '#ffd35a'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-10, -12); ctx.lineTo(-4, 0); ctx.lineTo(-10, 12); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+  }
   function drawMarkers() {
     for (const m of DD.director.markers) {
       const k = 1 - m.t / m.T;
@@ -616,6 +636,7 @@
     if (!P.dead) L(P.x, P.y, 20, 330, 0.95);
     for (const e of DD.enemies.list) if (!e.dead) L(e.x, e.y, 30, e.def.role === 'Elite' ? 190 : 110, 0.8);
     for (const p of DD.combat.projs) L(p.x, p.y, 18, 120, 0.9);
+    if (DD.game.exit) { const X = DD.game.exit, x = (sx(X.x, X.y) - iso.camSX) * z + w / 2, y = (sy(X.x, X.y) - iso.camSY) * z + h / 2, r = 200 * z; lg.globalAlpha = 0.9; lg.drawImage(lspr, x - r, y - r * 0.8, r * 2, r * 1.6); }
     for (const l of ground.lamps || []) { const v = lampLevel(l, DD.game.time); if (v > 0.03) { const x = (l.x - iso.camSX) * z + w / 2, y = (l.y - iso.camSY) * z + h / 2, r = l.rx * 1.9 * z; lg.globalAlpha = 0.6 * v; lg.drawImage(lspr, x - r, y - r * 0.8, r * 2, r * 1.6); } }
     for (const o of DD.world.obstacles) { const R_ = { pillar: 210, brazier: 260, lyre: 200, kiosk: 150, table: 190, bullpillar: 180, glasspod: 150 }[o.kind] || 120; L(o.x + o.w / 2, o.y + o.h / 2, 30, R_, o.kind === 'brazier' ? 0.95 : o.kind === 'turnstile' ? 0.35 : 0.6); }
     for (const h of DD.hazards.list) { if (h.type === 'lane') L(h.axis === 'x' ? h.bx : h.pos, h.axis === 'x' ? h.pos : h.bx, 16, 200, 0.9); else L(h.x, h.y, 0, h.r * EX * 1.6, h.type === 'coffee' ? 0.2 : 0.8); }
@@ -647,6 +668,7 @@
 
     const items = [];
     for (const o of W.obstacles) items.push({ d: o.x + o.w / 2 + o.y + o.h / 2, f: () => DD.decor.drawObstacle(ctx, o, W.palette) });
+    if (DD.game.exit) { const X = DD.game.exit; items.push({ d: X.x + X.y - 0.5, f: () => drawExit(X) }); }
     for (const e of DD.enemies.list) if (!e.dead) items.push({ d: e.x + e.y, f: () => drawEnemy(e) });
     for (const p of DD.combat.projs) items.push({ d: p.x + p.y, f: () => drawProj(p) });
     items.push({ d: P.x + P.y, f: drawPlayer });
@@ -658,7 +680,7 @@
     if (DD.dev.hitboxes) drawHitboxes();
     ctx.restore();
 
-    drawLightmap();
+    drawLightmap(); drawExitArrow();
     if (!vig) { vig = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.3, vw / 2, vh / 2, Math.max(vw, vh) * 0.7); vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(1,3,8,0.88)'); vigR = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.34, vw / 2, vh / 2, Math.max(vw, vh) * 0.68); vigR.addColorStop(0, 'rgba(160,10,10,0)'); vigR.addColorStop(1, 'rgba(190,14,14,1)'); }
     ctx.fillStyle = vig; ctx.fillRect(0, 0, vw, vh);
     ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = curMood.ga * 0.28; ctx.fillStyle = curMood.grade; ctx.fillRect(0, 0, vw, vh);

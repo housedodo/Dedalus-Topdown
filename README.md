@@ -1,7 +1,7 @@
 # Daedalus, Inc.: playtest build
 
 A fast isometric action-roguelike set in a corporate Labyrinth. This is the first playable slice: tight combat,
-five enemy roles, Patents (boons), Daedalus's Blueprint choice and Heat. **Arena size is fixed for now.**
+five enemy roles, Updates (boons), Daedalus's Blueprint choice and Heat. **Arena size is fixed for now.**
 
 ## Run it
 
@@ -19,7 +19,7 @@ Open `index.html` in a desktop browser. No build step, no server, no dependencie
 | Space | Dash: 2 charges, i-frames, **cancels any attack**. Swing right after for a Dash Strike |
 | Q / E | Stapler volley / Escalate (shove, stagger, deletes enemy bullets) |
 | P / Esc, M | Pause, mute |
-| `` ` `` | Dev panel: god mode, hitboxes, time scale, spawn any enemy, skip floor, give Patents, Heat |
+| `` ` `` | Dev panel: god mode, hitboxes, time scale, spawn any enemy, skip floor, give Updates, Heat |
 
 ## What to look at while playtesting
 
@@ -37,8 +37,8 @@ only a render projection (`iso.js` + `render.js`).
 
 | File | Job |
 |---|---|
-| `src/data.js` | **All content and tuning**: player, weapon frame data, enemies, floors, waves, Patents, Blueprints |
-| `src/player.js` | Player state machine (free / attack / charge / dash), stat sheet built from Patents |
+| `src/data.js` | **All content and tuning**: player, weapon frame data, enemies, floors, waves, Updates, Blueprints |
+| `src/player.js` | Player state machine (free / attack / charge / dash), stat sheet built from Updates |
 | `src/enemies.js` | Enemy instances + one AI state machine per behaviour (`rusher`, `shooter`, `bruiser`, `buffer`, `elite`) |
 | `src/combat.js` | Damage rules: hits, poise, shields, burn/slow, kills, projectiles |
 | `src/hazards.js` | Coffee slow, fire alarm, shredder lane, scald |
@@ -56,8 +56,8 @@ only a render projection (`iso.js` + `render.js`).
 4. **New behaviour:** add a state machine to `AI` in `enemies.js`.
 5. **Floors:** `floors[]` holds layouts (center-relative obstacles), hazards, rules and waves.
 6. **Shrinking floors:** set `run.shrinkPerFloor` (e.g. `2`) in `data.js`. Layouts are center-relative and are clipped as the arena shrinks.
-7. **Patents:** `boons[]` are `mods` added to the player stat sheet. New effect = new stat key + one read in the game code.
-8. **Risk system:** Heat is `run.heatThreat` plus the rarity and Severance bonuses. Replace it with any difficulty dial.
+7. **Updates:** `boons[]` are `mods` added to the player stat sheet. New effect = new stat key + one read in the game code.
+8. **Risk system:** Heat is `run.heatThreat` plus the rarity and Budget bonuses. Replace it with any difficulty dial.
 9. **Seeded runs:** all randomness goes through `DD.rand`; `DD.seed(n)` makes a run reproducible.
 10. **Projection:** change `iso.js` and `render.js` to move to straight top-down. The sim doesn't care.
 
@@ -84,3 +84,11 @@ Sprite atlases: empty-row gaps in VP charge and Talos slam frames were filled.
 - **Chaos:** every floor visit is rearranged: obstacles nudged/resized/rotated, pools and hazards jittered, random scatter props, noise-driven tile tone, random grime, cracks, litter clusters, irregular wall features, broken lane paint, dead/flickering lights. Nothing sits on a grid.
 - **Moods:** each floor has three colour grades picked at random per visit (e.g. Styx: Drowned / Sickly Neon / Pale Morgue; Tartarus: Ember / Ashfall / Blood Moon) driving lightmap tint, grade, fog, motes. `DD.render.moodName` exposes the pick. Plus film grain.
 - **Interactive world** (`src/interact.js`): litter is physical (kicked by actors, blown by gusts and blasts); flickering tubes and screens; drips, wall sparks, lava pops, river ripples; ferryman boat on the middle Styx channel. Scatter props (all breakable, marked by a floating diamond): toner copier (ink cloud), server rack (shock burst, chains), water cooler (flood slows enemies, shorts servers), fuel drum (explosion + fire, chains), crates (cover).
+
+## v8 — gentler, more office, exits & coffee
+- **More life / easier:** 10 HP (was 6), longer hit-invulnerability, slower threat growth, slower enemy attack cadence, Security Guard slam does 1 dmg.
+- **Normal people:** enemies are now office staff — Intern, **Karo Kevin** (plaid-shirt ranged guy, replaces the harpy), HR Rep, Security Guard, VP of Operations. Intern/Kevin/VP sprites are procedurally generated pixel people (simpler than the earlier hand-art ones).
+- **Blue player:** blue shirt, navy trousers.
+- **System updates & services** replace patents (slots: System Update / Service; tags Network / Thermal / Policy / Perk); HUD shows Budget and **Tickets solved**.
+- **Exits:** clearing the last wave opens a glowing EXIT door (edge arrow if off-screen). Walk in to pick your system update, then the next floor.
+- **Coffee machine** (one per floor, 2 charges): press **F** next to it for +3 HP.

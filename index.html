@@ -30,6 +30,7 @@
   #status { display: flex; gap: 6px; margin-top: 4px; }
   #status .chip { font: 600 11px/1 'Cinzel', Georgia, serif; letter-spacing: .12em; text-transform: uppercase; color: #7fe0d0; border: 1px solid rgba(127,224,208,.55); background: rgba(8,24,24,.72); padding: 5px 9px 5px 8px; border-radius: 2px; box-shadow: 0 0 12px rgba(127,224,208,.18); }
   #status .chip small { color: #a9c8c4; letter-spacing: .04em; text-transform: none; font-weight: 400; margin-left: 6px; }
+  .coin.tix { background: #7fd0ff; box-shadow: 0 0 8px #7fd0ff88; border-radius: 3px; }
   .hud-bl { position: absolute; bottom: 18px; left: max(16px, env(safe-area-inset-left, 0px)); display: flex; align-items: flex-end; gap: 14px; }
   .hud-br { position: absolute; bottom: 18px; right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 8px; justify-items: end; max-width: 46vw; }
   .vitals { display: grid; gap: 7px; }
@@ -158,9 +159,10 @@
     <div class="hud-br">
       <div id="synergy"></div>
       <div id="patents"></div>
-      <div class="sev-line"><i class="coin"></i><span id="sev">0</span><small>Severance</small></div>
+      <div class="sev-line"><i class="coin"></i><span id="sev">0</span><small>Budget</small></div>
+      <div class="sev-line"><i class="coin tix"></i><span id="tix">0</span><small>Tickets solved</small></div>
     </div>
-    <div id="hint"><b>WASD</b> move · <b>LMB</b> light chain · <b>RMB</b> hold: heavy · <b>SPACE</b> dash (cancels anything) · <b>Q</b> stapler · <b>E</b> escalate · <b>P</b> pause · <b>`</b> dev panel</div>
+    <div id="hint"><b>WASD</b> move · <b>LMB</b> light chain · <b>RMB</b> hold: heavy · <b>SPACE</b> dash (cancels anything) · <b>Q</b> stapler · <b>E</b> escalate · <b>F</b> coffee · <b>P</b> pause · <b>`</b> dev panel</div>
   </div>
   <div id="banner"><div id="banner-title"></div><div id="banner-sub"></div></div>
 
@@ -192,8 +194,8 @@
 
   <section class="screen" id="screen-reward">
     <div class="sheet">
-      <div class="eyebrow">Floor cleared · Daedalus's contraband</div>
-      <h2>File a patent</h2>
+      <div class="eyebrow">Exit reached · Release notes</div>
+      <h2>Install a system update</h2>
       <div class="cards" id="reward-cards"></div>
     </div>
   </section>
@@ -208,7 +210,7 @@
         <button class="btn ghost" id="btn-heat"></button>
         <button class="btn ghost" id="btn-heal"></button>
       </div>
-      <div class="bp-status"><span>Severance <b id="bp-sev">0</b></span><span>HP <b id="bp-hp"></b></span><span id="bp-heat"></span></div>
+      <div class="bp-status"><span>Budget <b id="bp-sev">0</b></span><span>HP <b id="bp-hp"></b></span><span id="bp-heat"></span></div>
     </div>
   </section>
 

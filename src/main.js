@@ -33,7 +33,7 @@
   };
   function nextWave() {
     dir.wave++;
-    if (dir.wave >= dir.def.waves.length) { dir.state = 'clear'; G.clearT = 1.2; DD.fx.float(DD.player.x, DD.player.y, 'FLOOR CLEARED', '#ffd35a', 26); heal(); return; }
+    if (dir.wave >= dir.def.waves.length) { dir.state = 'clear'; G.clearT = 0; DD.fx.float(DD.player.x, DD.player.y, 'FLOOR CLEARED', '#ffd35a', 26); heal(); G.placeExit(); return; }
     dir.queue = buildWave(dir.def.waves[dir.wave]); dir.state = 'fight'; dir.idle = 0;
     G.waveLabel = 'Wave ' + (dir.wave + 1) + ' / ' + dir.def.waves.length;
   }
@@ -67,7 +67,20 @@
     G.loadFloor(); DD.audio.unlock(); DD.audio.play('ui');
   };
 
+  G.placeExit = function () {
+    const W = DD.world, P = DD.player; let best = null;
+    for (let i = 0; i < 40; i++) {
+      const p = W.randomFreePoint(0, 3, null), d = Math.hypot(p.x - P.x, p.y - P.y);
+      if (W.hitsObstacle(p.x, p.y, 1.3) || DD.hazards.styxAt && DD.hazards.styxAt(p.x, p.y)) continue;
+      if (!best || d > best.d) best = { x: p.x, y: p.y, d };
+    }
+    if (!best) best = { x: W.w / 2, y: W.h / 2, d: 0 };
+    G.exit = { x: best.x, y: best.y, r: 1.2, t: 0, in: 0 };
+    G.waveLabel = 'Floor clear — reach the exit';
+    DD.ui.banner('EXIT OPEN', 'Find the glowing door to continue', 2200);
+  };
   G.loadFloor = function () {
+    G.exit = null;
     const defs = D().floors, def = defs[(G.floorN - 1) % defs.length], W = DD.world, P = DD.player;
     W.load(def, G.floorN, G.bp);
     DD.enemies.clear(); DD.combat.clear(); DD.hazards.reset(); DD.fx.reset(); DD.input.reset();
@@ -124,7 +137,7 @@
     DD.hazards.update(dt); DD.live.update(dt);
     dir.update(dt);
     DD.fx.update(dt);
-    if (dir.state === 'clear' && G.state === 'run') { G.clearT -= dt; if (G.clearT <= 0) G.toReward(); }
+    if (dir.state === 'clear' && G.state === 'run' && G.exit) { const X = G.exit, Pl = DD.player; X.t += dt; if (!Pl.dead && Math.hypot(Pl.x - X.x, Pl.y - X.y) < X.r) { X.in += dt; if (X.in > 0.35) { G.exit = null; G.toReward(); } } else X.in = Math.max(0, X.in - dt); }
     if (DD.player.dead && G.state === 'run') {
       G.deadT -= dt;
       if (G.deadT <= 0) { G.state = 'dead'; DD.ui.showDead({ floor: G.floorN, kills: G.runStats.kills, sev: G.runStats.sev, patents: DD.player.boons.length }); }

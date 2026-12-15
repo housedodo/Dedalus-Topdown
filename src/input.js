@@ -5,7 +5,7 @@
 
   const I = (DD.input = {
     keys: {}, mx: 0, my: 0, l: false, r: false,
-    at: { light: -9, heavy: -9, dash: -9, q: -9, e: -9 },
+    at: { light: -9, heavy: -9, dash: -9, q: -9, e: -9, f: -9 },
     onPause: null,
   });
 
@@ -28,6 +28,7 @@
     if (e.code === 'Space') I.at.dash = DD.now();
     else if (e.code === 'KeyQ') I.at.q = DD.now();
     else if (e.code === 'KeyE') I.at.e = DD.now();
+    else if (e.code === 'KeyF') I.at.f = DD.now();
     if (DD.audio) DD.audio.unlock();
   });
   window.addEventListener('keyup', (e) => { I.keys[e.code] = false; });

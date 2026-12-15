@@ -15,16 +15,16 @@
       baseArena: { w: 26, h: 26 }, // tiles
       shrinkPerFloor: 1.5,         // ← the shrinking-floor hook. 0 = off. Tiles lost per floor (arena never below minArena).
       minArena: 12,
-      threatPerDepth: 0.22,        // +22% threat budget per floor beyond the first
+      threatPerDepth: 0.14,        // +14% threat budget per floor beyond the first
       heatThreat: 0.3,             // +30% threat per Heat level
       maxAlive: 14,                // concurrent enemy cap (readability + performance)
-      healCost: 15,                // Severance for +1 HP at Daedalus's desk
+      healCost: 15,                // Budget for +1 HP at Daedalus's desk
       maxHeat: 3,
     },
 
     // ───────────────────────── PLAYER ─────────────────────────
     player: {
-      hp: 6, speed: 6.4, radius: 0.32, invuln: 0.9, buffer: 0.14, comboReset: 0.55,
+      hp: 10, speed: 6.4, radius: 0.32, invuln: 1.3, buffer: 0.14, comboReset: 0.55,
       dash: { charges: 2, time: 0.18, dist: 4.4, iframes: 0.15, recharge: 1.1, strikeWindow: 0.4 },
       charge: { moveMul: 0.45, full: 0.45 },
       stapler: { cd: 3.0, count: 3, spread: 0.26, speed: 16, dmg: 1, life: 0.75 },
@@ -50,28 +50,28 @@
     // ai: key into DD.enemies AI table. shape: key into DD.render.shapes. cost: threat points.
     enemies: {
       intern: {
-        name: 'Spartoi Intern', role: 'Rushdown', ai: 'rusher', shape: 'intern', color: '#c4364a',
+        name: 'Intern', role: 'Rushdown', ai: 'rusher', shape: 'intern', color: '#8a8f99',
         hp: 2, r: 0.34, speed: 3.7, cost: 1, sev: 2, poise: 0, kbResist: 0, hgt: 70, gore: '#8a1f2a',
-        rusher: { range: 3.4, windup: 0.5, lungeSpeed: 12, lungeTime: 0.22, recover: 0.75, cd: 1.1 },
+        rusher: { range: 3.4, windup: 0.68, lungeSpeed: 11, lungeTime: 0.22, recover: 0.85, cd: 1.6 },
       },
       harpy: {
-        name: 'Paper Harpy', role: 'Ranged', ai: 'shooter', shape: 'harpy', color: '#d9d2bd',
-        hp: 3, r: 0.34, speed: 3.2, cost: 2, sev: 4, poise: 0, kbResist: 0.2, hgt: 64, gore: '#f2eee2', paper: true,
-        shooter: { minD: 5, maxD: 8, cd: 2.3, windup: 0.65, count: 3, spread: 0.36, speed: 8, dmg: 1, recover: 0.5 },
+        name: 'Karo Kevin', role: 'Ranged', ai: 'shooter', shape: 'harpy', color: '#b8343a',
+        hp: 3, r: 0.34, speed: 3.2, cost: 2, sev: 4, poise: 0, kbResist: 0.2, hgt: 66, gore: '#8a1f2a',
+        shooter: { minD: 5, maxD: 8, cd: 3.1, windup: 0.8, count: 2, spread: 0.36, speed: 8, dmg: 1, recover: 0.5 },
       },
       talos: {
-        name: 'Talos Security', role: 'Bruiser', ai: 'bruiser', shape: 'talos', color: '#b0762e',
+        name: 'Security Guard', role: 'Bruiser', ai: 'bruiser', shape: 'talos', color: '#b0762e',
         hp: 16, r: 0.8, speed: 2.1, cost: 4, sev: 9, poise: 4, kbResist: 0.85, hgt: 72, gore: '#ffb347', metal: true,
-        bruiser: { range: 3.2, windup: 0.95, radius: 2.4, reach: 1.5, dmg: 2, recover: 1.0, cd: 1.4, scaldLife: 3.5 },
+        bruiser: { range: 3.2, windup: 1.1, radius: 2.4, reach: 1.5, dmg: 1, recover: 1.0, cd: 1.4, scaldLife: 3.5 },
       },
       siren: {
-        name: 'HR Siren', role: 'Buffer', ai: 'buffer', shape: 'siren', color: '#8d5fd3',
+        name: 'HR Rep', role: 'Buffer', ai: 'buffer', shape: 'siren', color: '#8d5fd3',
         hp: 5, r: 0.36, speed: 2.8, cost: 3, sev: 7, poise: 0, kbResist: 0, hgt: 66, gore: '#a98be0',
         buffer: { keepD: 7.5, cd: 5.0, windup: 0.8, targets: 2, shieldHits: 1, haste: 1.45, hasteTime: 4, range: 12 },
       },
       vp: {
-        name: 'VP of Hunting', role: 'Elite', ai: 'elite', shape: 'vp', color: '#8a3a2e',
-        hp: 46, r: 0.95, speed: 3.1, cost: 8, sev: 30, poise: 12, kbResist: 0.9, hgt: 84, gore: '#7a1c24', title: 'Vice President of Hunting',
+        name: 'VP of Operations', role: 'Elite', ai: 'elite', shape: 'vp', color: '#8a3a2e',
+        hp: 46, r: 0.95, speed: 3.1, cost: 8, sev: 30, poise: 12, kbResist: 0.9, hgt: 84, gore: '#7a1c24', title: 'Vice President of Operations',
         elite: { cd: 1.0, chargeWindup: 1.0, chargeSpeed: 16, stunTime: 1.5, swingWindup: 0.45, swingRange: 3.0, swingArc: deg(130), dmg: 1, chargeDmg: 2 },
       },
     },
@@ -161,43 +161,43 @@
       },
     ],
 
-    // ───────────────────────── PATENTS (boons) ─────────────────────────
+    // ───────────────────────── SYSTEM UPDATES (boons) ─────────────────────────
     // mods are ADDED into the player's stat sheet (see P.blankStats). instant.heal heals on pick.
     // Slots: Attack / Dash / Skill / Passive. Tags drive synergy bonuses below.
     boons: [
-      { id: 'letterhead', name: 'Embossed Letterhead', slot: 'Attack',  tag: 'Perk',   rarity: 'common', desc: 'Light attacks deal +25% damage.', mods: { lightDmg: 0.25 } },
-      { id: 'rush',       name: 'Rush Delivery',       slot: 'Dash',    tag: 'Wings',  rarity: 'common', desc: 'Dashing through enemies deals 1 damage.', mods: { dashDamage: 1 } },
-      { id: 'thirdwing',  name: 'Third Wing',          slot: 'Dash',    tag: 'Wings',  rarity: 'rare',   desc: '+1 dash charge.', mods: { dashCharges: 1 } },
-      { id: 'tailwind',   name: 'Tailwind Memo',       slot: 'Dash',    tag: 'Wings',  rarity: 'common', desc: 'Dash charges recover 30% faster.', mods: { dashRecharge: -0.3 } },
-      { id: 'hardlanding',name: 'Hard Landing',        slot: 'Dash',    tag: 'Wings',  rarity: 'common', desc: 'Dash Strikes deal +60% damage.', mods: { dashStrike: 0.6 } },
-      { id: 'meltedwax',  name: 'Melted Wax',          slot: 'Attack',  tag: 'Wax',    rarity: 'common', desc: 'Hits set enemies burning (1.5 dmg/sec for 2.5s).', mods: { burnDps: 1.5 } },
-      { id: 'waxseal',    name: 'Wax Seal',            slot: 'Attack',  tag: 'Wax',    rarity: 'rare',   desc: 'Heavy attacks +50% damage and burn harder.', mods: { heavyDmg: 0.5, burnDps: 1 } },
-      { id: 'redtape',    name: 'Red Tape',            slot: 'Attack',  tag: 'Thread', rarity: 'common', desc: 'Hits slow enemies by 35% for 1.5s.', mods: { slowOnHit: 0.35 } },
-      { id: 'fineprint',  name: 'Fine Print',          slot: 'Passive', tag: 'Thread', rarity: 'rare',   desc: '+20% chance to crit for double damage.', mods: { crit: 0.2 } },
-      { id: 'exitint',    name: 'Exit Interview',      slot: 'Passive', tag: 'Wax',    rarity: 'rare',   desc: 'Slain enemies explode for 2 damage nearby.', mods: { killExplode: 2 } },
-      { id: 'dental',     name: 'Dental Plan',         slot: 'Passive', tag: 'Perk',   rarity: 'common', desc: '+1 max HP and heal 1 HP. Heal 1 HP after each floor.', mods: { maxHp: 1, healOnClear: 1 } },
-      { id: 'options',    name: 'Stock Options',       slot: 'Passive', tag: 'Perk',   rarity: 'common', desc: '+50% Severance from kills.', mods: { sev: 0.5 } },
-      { id: 'opendoor',   name: 'Open Door Policy',    slot: 'Skill',   tag: 'Thread', rarity: 'common', desc: 'Escalate: 35% shorter cooldown, 30% wider.', mods: { escCd: -0.35, escRadius: 0.3 } },
-      { id: 'bulk',       name: 'Bulk Order',          slot: 'Skill',   tag: 'Perk',   rarity: 'rare',   desc: 'Stapler fires +2 staples that pierce 1 enemy.', mods: { staples: 2, pierce: 1 } },
-      { id: 'standing',   name: 'Standing Desk',       slot: 'Passive', tag: 'Wings',  rarity: 'common', desc: '+12% move speed.', mods: { moveSpeed: 0.12 } },
-      { id: 'espresso',   name: 'Espresso IV',         slot: 'Passive', tag: 'Perk',   rarity: 'epic',   desc: '+18% attack speed.', mods: { attackSpeed: 0.18 } },
+      { id: 'letterhead', name: 'Priority Patch', slot: 'System Update',  tag: 'Perk',   rarity: 'common', desc: 'Light attacks deal +25% damage.', mods: { lightDmg: 0.25 } },
+      { id: 'rush',       name: 'Hot Deploy',       slot: 'System Update',    tag: 'Network',  rarity: 'common', desc: 'Dashing through enemies deals 1 damage.', mods: { dashDamage: 1 } },
+      { id: 'thirdwing',  name: 'Extra Thread Pool',          slot: 'System Update',    tag: 'Network',  rarity: 'rare',   desc: '+1 dash charge.', mods: { dashCharges: 1 } },
+      { id: 'tailwind',   name: 'Cache Warmup',       slot: 'System Update',    tag: 'Network',  rarity: 'common', desc: 'Dash charges recover 30% faster.', mods: { dashRecharge: -0.3 } },
+      { id: 'hardlanding',name: 'Rollback Strike',        slot: 'System Update',    tag: 'Network',  rarity: 'common', desc: 'Dash Strikes deal +60% damage.', mods: { dashStrike: 0.6 } },
+      { id: 'meltedwax',  name: 'Thermal Throttle',          slot: 'System Update',  tag: 'Thermal',    rarity: 'common', desc: 'Hits set enemies burning (1.5 dmg/sec for 2.5s).', mods: { burnDps: 1.5 } },
+      { id: 'waxseal',    name: 'Overclock',            slot: 'System Update',  tag: 'Thermal',    rarity: 'rare',   desc: 'Heavy attacks +50% damage and burn harder.', mods: { heavyDmg: 0.5, burnDps: 1 } },
+      { id: 'redtape',    name: 'Rate Limiter',            slot: 'System Update',  tag: 'Policy', rarity: 'common', desc: 'Hits slow enemies by 35% for 1.5s.', mods: { slowOnHit: 0.35 } },
+      { id: 'fineprint',  name: 'Debug Mode',          slot: 'System Update', tag: 'Policy', rarity: 'rare',   desc: '+20% chance to crit for double damage.', mods: { crit: 0.2 } },
+      { id: 'exitint',    name: 'Exit Handler',      slot: 'System Update', tag: 'Thermal',    rarity: 'rare',   desc: 'Slain enemies explode for 2 damage nearby.', mods: { killExplode: 2 } },
+      { id: 'dental',     name: 'Health Check',         slot: 'System Update', tag: 'Perk',   rarity: 'common', desc: '+1 max HP and heal 1 HP. Heal 1 HP after each floor.', mods: { maxHp: 1, healOnClear: 1 } },
+      { id: 'options',    name: 'Ticket Bonus',       slot: 'System Update', tag: 'Perk',   rarity: 'common', desc: '+50% Budget from solved tickets.', mods: { sev: 0.5 } },
+      { id: 'opendoor',   name: 'Escalation Service',    slot: 'Service',   tag: 'Policy', rarity: 'common', desc: 'Escalate: 35% shorter cooldown, 30% wider.', mods: { escCd: -0.35, escRadius: 0.3 } },
+      { id: 'bulk',       name: 'Batch Service',          slot: 'Service',   tag: 'Perk',   rarity: 'rare',   desc: 'Stapler fires +2 staples that pierce 1 enemy.', mods: { staples: 2, pierce: 1 } },
+      { id: 'standing',   name: 'Turbo Boost',       slot: 'System Update', tag: 'Network',  rarity: 'common', desc: '+12% move speed.', mods: { moveSpeed: 0.12 } },
+      { id: 'espresso',   name: 'Overnight Build',         slot: 'System Update', tag: 'Perk',   rarity: 'epic',   desc: '+18% attack speed.', mods: { attackSpeed: 0.18 } },
     ],
     rarityWeights: { common: 60, rare: 30, epic: 10 },
 
-    tagColors: { Wings: '#7fd0ff', Wax: '#ffb347', Thread: '#c9a2ff', Perk: '#9be08a' },
+    tagColors: { Network: '#7fd0ff', Thermal: '#ffb347', Policy: '#c9a2ff', Perk: '#9be08a' },
     tagBonuses: {
-      Wings:  { 2: { desc: 'Dash recharge 15% faster', mods: { dashRecharge: -0.15 } }, 3: { desc: 'Dash deals +1 damage', mods: { dashDamage: 1 } } },
-      Wax:    { 2: { desc: 'Burn lasts 1.5s longer', mods: { burnTime: 1.5 } },         3: { desc: 'Burn +1 dmg/sec', mods: { burnDps: 1 } } },
-      Thread: { 2: { desc: '+10% crit chance', mods: { crit: 0.1 } },                  3: { desc: 'Slow +15%', mods: { slowOnHit: 0.15 } } },
-      Perk:   { 2: { desc: '+25% Severance', mods: { sev: 0.25 } },                    3: { desc: '+1 max HP', mods: { maxHp: 1 } } },
+      Network:  { 2: { desc: 'Dash recharge 15% faster', mods: { dashRecharge: -0.15 } }, 3: { desc: 'Dash deals +1 damage', mods: { dashDamage: 1 } } },
+      Thermal:    { 2: { desc: 'Burn lasts 1.5s longer', mods: { burnTime: 1.5 } },         3: { desc: 'Burn +1 dmg/sec', mods: { burnDps: 1 } } },
+      Policy: { 2: { desc: '+10% crit chance', mods: { crit: 0.1 } },                  3: { desc: 'Slow +15%', mods: { slowOnHit: 0.15 } } },
+      Perk:   { 2: { desc: '+25% Budget', mods: { sev: 0.25 } },                    3: { desc: '+1 max HP', mods: { maxHp: 1 } } },
     },
 
     // ───────────────────────── DAEDALUS'S BLUEPRINTS (next-floor modifiers) ─────────────────────────
     blueprints: [
       { id: 'standard',  name: 'Standard Layout',  desc: 'No changes. Daedalus calls this "the control group".', threat: 0, sev: 0, walls: 'normal', rarityBoost: 0 },
-      { id: 'open',      name: 'Open Floor Plan',  desc: 'Fewer walls. +25% enemies. +50% Severance.', threat: 0.25, sev: 0.5, walls: 'less', rarityBoost: 0 },
+      { id: 'open',      name: 'Open Floor Plan',  desc: 'Fewer walls. +25% enemies. +50% Budget.', threat: 0.25, sev: 0.5, walls: 'less', rarityBoost: 0 },
       { id: 'partition', name: 'Partitioned Wing', desc: 'More cover. 10% fewer enemies.', threat: -0.1, sev: 0, walls: 'more', rarityBoost: 0 },
-      { id: 'reorg',     name: 'Surprise Reorg',   desc: '+40% enemies. Patents are rarer and better.', threat: 0.4, sev: 0.2, walls: 'normal', rarityBoost: 1 },
+      { id: 'reorg',     name: 'Surprise Reorg',   desc: '+40% enemies. Updates are rarer and better.', threat: 0.4, sev: 0.2, walls: 'normal', rarityBoost: 1 },
     ],
     daedalusLines: [
       'The floor plan is a suggestion. The ceiling is a liability.',

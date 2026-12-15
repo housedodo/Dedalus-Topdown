@@ -521,6 +521,24 @@
       box(g, x, y, w, h, 24, '#6a5230', { lw: 2.2 }); const c = P(x + w / 2, y + h / 2, 24); g.save(); g.translate(c[0], c[1]);
       A.cel(g, (gg) => { gg.moveTo(-15, -4); gg.lineTo(-10, 11); gg.lineTo(10, 11); gg.lineTo(15, -4); gg.ellipse(0, -4, 15, 6, 0, 0, Math.PI, true); }, '#a8793a', { lw: 2.4 });
       const f = 1 + 0.12 * Math.sin(t * 13), f2 = 1 + 0.18 * Math.sin(t * 9 + 1); A.flat(g, A.poly([[-9, -6], [-4, -26 * f], [0, -14], [4, -32 * f2], [10, -6]]), '#ff7a22', 1.8); A.flat(g, A.poly([[-4, -6], [0, -20 * f2], [5, -6]]), '#ffd878', 0); g.restore();
+    } else if (o.kind === 'coffee') {
+      const t = ((DD.game && DD.game.time) || 0), brew = Math.max(0, 1 - (t - (o.brewT || -9)) / 1.4), front = 'y';
+      box(g, x, y, w, h, z, '#8d98a3', { lw: 2.4 });
+      fillPoly(g, quadY(y + h, x + w * 0.1, x + w * 0.9, z - 18, z - 4), '#252c33', 1.4);            // top panel
+      fillPoly(g, quadY(y + h, x + w * 0.2, x + w * 0.8, 14, z - 22), '#1b2127', 1.4);               // brew bay
+      fillPoly(g, quadY(y + h, x + w * 0.42, x + w * 0.58, 14, 26), '#f2eee2', 1.2);                 // cup
+      const on = o.charges > 0; fillPoly(g, quadY(y + h, x + w * 0.14, x + w * 0.26, z - 14, z - 8), on ? '#4ad68a' : '#ff4a3d', 0.8);
+      fillPoly(g, quadY(y + h, x + w * 0.3, x + w * 0.4, z - 14, z - 8), '#e8c48a', 0.8);
+      if (brew > 0) { fillPoly(g, quadY(y + h, x + w * 0.48, x + w * 0.52, 26, z - 22), 'rgba(110,70,30,' + brew.toFixed(2) + ')', 0); }
+      const c = P(x + w / 2, y + h / 2, z + 6); g.save(); g.translate(c[0], c[1]); g.globalAlpha = 0.55;
+      for (let i = 0; i < 3; i++) { const ph = (t * 0.8 + i / 3) % 1; g.fillStyle = '#e8ecf0'; g.beginPath(); g.arc(Math.sin(t * 2 + i * 2) * 4, -ph * 26, 3 + ph * 4, 0, 6.3); g.fill(); }
+      g.globalAlpha = 1;
+      for (let i = 0; i < 2; i++) { g.fillStyle = i < o.charges ? '#ffd35a' : '#3a3f46'; g.fillRect(-9 + i * 10, 8, 7, 4); }
+      const pl = DD.player; if (pl && Math.hypot(pl.x - (x + w / 2), pl.y - (y + h / 2)) < 2.1 && !pl.dead) {
+        g.font = '700 14px Oswald, "Arial Narrow", Impact, sans-serif'; g.textAlign = 'center'; g.strokeStyle = '#0b0e14'; g.lineWidth = 4;
+        const msg = o.charges <= 0 ? 'Out of beans' : pl.hp >= pl.maxHp ? 'Fully caffeinated' : '[F] Brew  +3 HP'; g.strokeText(msg, 0, -52); g.fillStyle = '#ffe9b0'; g.fillText(msg, 0, -52);
+      }
+      g.restore();
     } else if (o.kind === 'toner' || o.kind === 'server' || o.kind === 'cooler' || o.kind === 'barrel' || o.kind === 'crate') {
       const rc = rng32(Math.floor(x * 131 + y * 71));
       if (o.kind === 'crate') {

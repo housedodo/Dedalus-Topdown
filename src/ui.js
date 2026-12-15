@@ -1,4 +1,4 @@
-/* ui.js — DOM overlays: HUD, banners, and the between-floor screens (Patent pick, Daedalus's desk, death, pause). */
+/* ui.js — DOM overlays: HUD, banners, and the between-floor screens (Update pick, Daedalus's desk, death, pause). */
 (function () {
   'use strict';
   const DD = (window.DD = window.DD || {});
@@ -20,7 +20,7 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
   function tagChip(tag) { return '<span class="chip" style="--c:' + DD.DATA.tagColors[tag] + '">' + esc(tag) + '</span>'; }
 
-  // ── Patent reward ────────────────────────────────────────────────────────
+  // ── Update reward ────────────────────────────────────────────────────────
   UI.showReward = function (choices, onPick) {
     rewardPick = (i) => { if (choices[i]) { DD.audio.play('pick'); UI.hide(); onPick(choices[i]); } };
     const owned = DD.player.tagCounts;
@@ -47,7 +47,7 @@
       heatBtn.disabled = G.heat >= D.run.maxHeat;
       healBtn.textContent = 'Facilities repair: +1 HP (' + D.run.healCost + ')';
       healBtn.disabled = DD.player.sev < D.run.healCost || DD.player.hp >= DD.player.maxHp;
-      $('bp-heat').textContent = G.heat ? 'Heat ' + G.heat + ': +' + Math.round(G.heat * D.run.heatThreat * 100) + '% enemies, +' + G.heat * 25 + '% Severance, rarer Patents.' : 'No Heat. Daedalus looks disappointed.';
+      $('bp-heat').textContent = G.heat ? 'Heat ' + G.heat + ': +' + Math.round(G.heat * D.run.heatThreat * 100) + '% enemies, +' + G.heat * 25 + '% Budget, rarer updates.' : 'No Heat. Daedalus looks disappointed.';
     };
     $('bp-cards').innerHTML = ctx.options.map((b, i) =>
       '<button class="card bp" data-i="' + i + '"><div class="card-top"><span class="slot">Blueprint</span><span class="key">' + (i + 1) + '</span></div><h3>' + esc(b.name) + '</h3><p>' + esc(b.desc) + '</p><div class="card-foot"><span class="rar">Descend →</span></div></button>').join('');
@@ -59,7 +59,7 @@
   };
 
   UI.showDead = function (s) {
-    $('dead-stats').innerHTML = '<div><b>' + s.floor + '</b><span>Floor reached</span></div><div><b>' + s.kills + '</b><span>Colleagues terminated</span></div><div><b>' + s.sev + '</b><span>Severance earned</span></div><div><b>' + s.patents + '</b><span>Patents filed</span></div>';
+    $('dead-stats').innerHTML = '<div><b>' + s.floor + '</b><span>Floor reached</span></div><div><b>' + s.kills + '</b><span>Tickets solved</span></div><div><b>' + s.sev + '</b><span>Budget earned</span></div><div><b>' + s.patents + '</b><span>Updates installed</span></div>';
     UI.show('dead');
   };
 
@@ -90,7 +90,7 @@
     const qf = Math.round((1 - P.qcd / D.player.stapler.cd) * 100), ef = Math.round((1 - P.ecd / (D.player.escalate.cd * Math.max(0.2, 1 + P.stats.escCd))) * 100);
     if (cache.q !== qf) { cache.q = qf; $('sk-q').style.setProperty('--p', qf + '%'); $('sk-q').classList.toggle('ready', qf >= 100); }
     if (cache.e !== ef) { cache.e = ef; $('sk-e').style.setProperty('--p', ef + '%'); $('sk-e').classList.toggle('ready', ef >= 100); }
-    setIfChanged('sev', $('sev'), P.sev);
+    setIfChanged('sev', $('sev'), P.sev); setIfChanged('tix', $('tix'), G.runStats ? G.runStats.kills : 0);
     { const ot = P.overtime > 0 ? Math.ceil(P.overtime * 2) / 2 : 0; setIfChanged('ot', $('status'), ot ? '<span class="chip">Overtime ' + ot.toFixed(1) + 's<small>swings −20% · dashes slower</small></span>' : '', true); }
     setIfChanged('heat', $('heat'), G.heat ? 'HEAT ' + G.heat : '');
     setIfChanged('floor', $('floorName'), G.floorLabel || '');

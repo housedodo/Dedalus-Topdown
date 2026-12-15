@@ -56,6 +56,16 @@
         W.obstacles.push({ kind, x, y, w, h, z: DD.rr(d.z[0], d.z[1]), brk: true, hp: d.hp, maxHp: d.hp, hitT: -9, fx: d.fx || null, v: DD.rand() }); i++;
       }
     }
+    // one coffee machine per floor, a short walk from the spawn
+    for (let tries = 0; tries < 200; tries++) {
+      const w = 1.0, h = 0.8, x = DD.rr(3, W.w - 3 - w), y = DD.rr(3, W.h - 3 - h), d = Math.hypot(x + w / 2 - spawn.x, y + h / 2 - spawn.y);
+      if (d < 3.5 || d > 9) continue;
+      let ok = true;
+      for (const o of W.obstacles) if (x < o.x + o.w + 1.3 && x + w > o.x - 1.3 && y < o.y + o.h + 1.3 && y + h > o.y - 1.3) ok = false;
+      for (const s2 of (def.hazards || [])) if (Math.hypot(x + w / 2 - (cx + s2.cx), y + h / 2 - (cy + s2.cy)) < s2.r + 1.2) ok = false;
+      if (!ok) continue;
+      W.obstacles.push({ kind: 'coffee', x, y, w, h, z: 58, brk: false, hp: 0, maxHp: 0, hitT: -9, charges: 2, v: DD.rand() }); break;
+    }
     W.staticHazards = def.hazards || [];
     W.rules = (def.rules || []).map((r) => Object.assign({ timer: 0 }, r));
   };
