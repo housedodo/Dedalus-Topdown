@@ -29,12 +29,22 @@
   }
   dir.start = function (def) {
     dir.def = def; dir.wave = -1; dir.queue = []; dir.markers = []; dir.state = 'intro'; dir.t = 1.4; dir.idle = 0; dir.relT = 0;
-    G.waveLabel = '';
+    dir.plan = def.waves.map(buildWave); // planned up front so the HUD can show TICKETS x / total
+    G.waveLabel = ''; G.floorKills = 0; G.ticketGoal = dir.plan.reduce((n, l) => n + l.length, 0);
+    const ob = def.objective; G.objective = ob ? { type: ob.type, label: ob.label, need: ob.need, have: 0 } : null;
+  };
+  G.objectiveDone = () => !G.objective || G.objective.have >= G.objective.need;
+  G.objectiveHit = function (x, y) {
+    const ob = G.objective; if (!ob || ob.have >= ob.need) return;
+    ob.have++; DD.audio.play('pick');
+    DD.fx.float(x, y, ob.label.toUpperCase() + ' ' + ob.have + '/' + ob.need, '#ffd35a', 16);
+    if (ob.have >= ob.need) DD.ui.banner('OBJECTIVE COMPLETE', ob.label, 1800);
   };
   function nextWave() {
     dir.wave++;
-    if (dir.wave >= dir.def.waves.length) { dir.state = 'clear'; G.clearT = 0; DD.fx.float(DD.player.x, DD.player.y, 'FLOOR CLEARED', '#ffd35a', 26); heal(); G.placeExit(); return; }
-    dir.queue = buildWave(dir.def.waves[dir.wave]); dir.state = 'fight'; dir.idle = 0;
+    if (dir.wave >= dir.def.waves.length) { dir.state = 'clear'; G.clearT = 0; DD.fx.float(DD.player.x, DD.player.y, 'WAVES CLEARED', '#ffd35a', 26); heal(); if (G.objectiveDone()) G.placeExit(); else G.waveLabel = 'Objective: ' + G.objective.label; return; }
+    dir.queue = dir.plan[dir.wave].slice(); dir.state = 'fight'; dir.idle = 0;
+    DD.player.shield = DD.player.stats.waveShield;
     G.waveLabel = 'Wave ' + (dir.wave + 1) + ' / ' + dir.def.waves.length;
   }
   function heal() { const h = DD.player.stats.healOnClear; if (h > 0) { DD.player.hp = Math.min(DD.player.maxHp, DD.player.hp + h); DD.fx.float(DD.player.x, DD.player.y - 0.5, '+' + h + ' HP', '#9be08a', 18); } }
@@ -90,25 +100,33 @@
     dir.start(def);
     G.floorLabel = 'Floor ' + G.floorN + ' • ' + def.name;
     G.state = 'run'; G.clearT = 0; G.deadT = 0; G.timeScale = 1; G.floorStart = G.time;
+    if (DD.menus) DD.menus.autosave(); // time card punched at the start of every floor
     DD.ui.hide(); DD.ui.banner('FLOOR ' + G.floorN + ' — ' + def.name.toUpperCase(), def.blurb, 2600);
   };
 
-  function rollPatents() {
-    const owned = new Set(DD.player.boons.map((b) => b.id)), pool = D().boons.filter((b) => !owned.has(b.id));
+  // Performance Review: one benefits package per line (mobility / offense / defense), weighted by rarity
+  function rollReview(exclude) {
+    const owned = new Set(DD.player.boons.map((b) => b.id)), skip = new Set((exclude || []).map((b) => b.id));
     const boost = G.bp.rarityBoost + G.heat * 0.6, rw = D().rarityWeights, out = [];
-    while (out.length < 3 && pool.length) {
-      const w = pool.map((b) => [b, rw[b.rarity] * (b.rarity === 'common' ? Math.max(0.3, 1 - 0.25 * boost) : 1 + 0.5 * boost)]);
-      const pick = DD.weighted(w);
-      out.push(pick); pool.splice(pool.indexOf(pick), 1);
+    const weight = (b) => rw[b.rarity] * (b.rarity === 'common' ? Math.max(0.3, 1 - 0.25 * boost) : 1 + 0.5 * boost);
+    for (const line of ['mobility', 'offense', 'defense']) {
+      let pool = D().boons.filter((b) => b.benefit === line && !owned.has(b.id) && !skip.has(b.id));
+      if (!pool.length) pool = D().boons.filter((b) => b.benefit === line && !owned.has(b.id));
+      if (!pool.length) pool = D().boons.filter((b) => !owned.has(b.id) && out.indexOf(b) < 0);
+      if (pool.length) out.push(DD.weighted(pool.map((b) => [b, weight(b)])));
     }
     return out;
   }
 
   G.toReward = function () {
     G.state = 'reward';
-    const choices = rollPatents();
+    const choices = rollReview();
     if (!choices.length) { G.toBlueprint(); return; }
-    DD.ui.showReward(choices, (b) => { DD.player.addBoon(b); if (G.floorN % 2 === 0) G.toShop(); else G.toBlueprint(); });
+    DD.ui.showReview({
+      choices, from: G.floorN,
+      reroll: (cur) => { const P = DD.player, c = D().rerollCost; if (P.sev < c) return null; P.sev -= c; return rollReview(cur); },
+      onPick: (b) => { DD.player.addBoon(b); if (DD.menus) DD.menus.notePicked(b.id); if (G.floorN % 2 === 0) G.toShop(); else G.toBlueprint(); },
+    });
   };
 
   // Stevie's Burger Joint: the lunch break, after every second floor
@@ -133,10 +151,16 @@
     });
   };
 
+  G.toTitle = function () { // back to the lobby at 5 PM (title backdrop)
+    G.state = 'title'; G.exit = null; G.objective = null; dir.state = 'idle'; dir.def = null;
+    DD.player.reset(); DD.enemies.clear(); DD.combat.clear(); DD.fx.reset(); G.bp = D().blueprints[0]; G.floorN = 1;
+    DD.world.load(D().floors[0], 1, G.bp); DD.hazards.reset(); DD.render.buildGround(); DD.live.reset(DD.world);
+    DD.player.x = DD.world.w / 2; DD.player.y = DD.world.h / 2 + 5;
+  };
   G.onPlayerDeath = function () { G.deadT = 1.3; G.timeScale = 0.3; DD.fx.addShake(14); };
-  G.skipFloor = function () { for (const e of DD.enemies.list) e.dead = true; dir.queue = []; dir.markers = []; dir.wave = dir.def.waves.length - 1; dir.state = 'between'; dir.t = 0; };
+  G.skipFloor = function () { if (G.objective) G.objective.have = G.objective.need; for (const e of DD.enemies.list) e.dead = true; dir.queue = []; dir.markers = []; dir.wave = dir.def.waves.length - 1; dir.state = 'between'; dir.t = 0; };
   G.pause = function (on) {
-    if (on && G.state === 'run') { G.state = 'paused'; DD.ui.show('pause'); }
+    if (on && G.state === 'run') { G.state = 'paused'; DD.menus.showPause(); }
     else if (!on && G.state === 'paused') { G.state = 'run'; DD.ui.hide(); DD.input.reset(); }
   };
 
@@ -150,10 +174,11 @@
     DD.hazards.update(dt); DD.live.update(dt); DD.world.update(dt);
     dir.update(dt);
     DD.fx.update(dt);
+    if (dir.state === 'clear' && G.state === 'run' && !G.exit && G.objectiveDone()) G.placeExit();
     if (dir.state === 'clear' && G.state === 'run' && G.exit) { const X = G.exit, Pl = DD.player; X.t += dt; if (!Pl.dead && Math.hypot(Pl.x - X.x, Pl.y - X.y) < X.r) { X.in += dt; if (X.in > 0.35) { G.exit = null; G.toReward(); } } else X.in = Math.max(0, X.in - dt); }
     if (DD.player.dead && G.state === 'run') {
       G.deadT -= dt;
-      if (G.deadT <= 0) { G.state = 'dead'; DD.ui.showDead({ floor: G.floorN, kills: G.runStats.kills, sev: G.runStats.sev, patents: DD.player.boons.length }); }
+      if (G.deadT <= 0) { G.state = 'dead'; DD.menus.onDeath(); }
     }
   }
 
@@ -170,7 +195,7 @@
   }
 
   // ── Main loop ────────────────────────────────────────────────────────────
-  let last = 0, acc = 0, fpsT = 0, fpsN = 0, fps = 0;
+  let titleT = 0, last = 0, acc = 0, fpsT = 0, fpsN = 0, fps = 0;
   function frame(ts) {
     const now = ts / 1000, real = Math.min(0.1, now - (last || now));
     last = now;
@@ -183,6 +208,7 @@
     }
     DD.fx.updateReal(real);
     if (G.state !== 'title') updateCamera(real, false);
+    else { titleT += real; const W = DD.world; G.camX = W.w / 2 + Math.sin(titleT * 0.05) * 6; G.camY = W.h / 2 + Math.cos(titleT * 0.037) * 4; DD.iso.camSX = DD.iso.sx(G.camX, G.camY); DD.iso.camSY = DD.iso.sy(G.camX, G.camY); } // slow lobby pan behind the title
     DD.render.draw();
     DD.ui.update();
     if (DD.dev.update) DD.dev.update(fps);
@@ -202,11 +228,7 @@
     G.bp = D().blueprints[0]; G.floorN = 1;
     DD.world.load(D().floors[0], 1, G.bp); DD.hazards.reset(); DD.render.buildGround();
     DD.player.x = DD.world.w / 2; DD.player.y = DD.world.h / 2 + 5; updateCamera(0, true);
-    document.getElementById('btn-start').addEventListener('click', () => G.newRun());
-    document.getElementById('btn-retry').addEventListener('click', () => G.newRun());
-    document.getElementById('btn-resume').addEventListener('click', () => G.pause(false));
-    document.getElementById('btn-quit').addEventListener('click', () => { G.state = 'title'; DD.ui.show('title'); });
-    DD.ui.show('title');
+    DD.menus.boot();
     requestAnimationFrame(frame);
   };
 })();

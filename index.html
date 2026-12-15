@@ -6,7 +6,7 @@
 <title>DYS-CORP: Overtime</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Oswald:wght@500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Oswald:wght@500;600;700&family=Press+Start+2P&family=Jersey+10&family=Silkscreen&display=swap" rel="stylesheet">
 <style>
   /* Layout: one full-viewport stage. Canvas underneath, DOM HUD + screens on top. Single committed dark look (it is a game). */
   :root {
@@ -187,65 +187,311 @@
   .coin.tix { background-image: var(--ic-tickets); }
   #hint { font: 8px/1.6 var(--pix); color: #e8e4d6; background: #121a24; border: 2px solid #6a7686; outline: 2px solid #0b0f18; letter-spacing: 0; }
   #hint b { color: #ffd35a; }
+
+  /* ══ 16-bit SNES UI kit (menu + review sheets): beige / teal-grey / navy / manila, crimson ink, amber, CRT green ══ */
+  :root {
+    --beige: #d8d0c0; --tealg: #507878; --navy: #283850; --manila: #e8d8b8; --paper: #f4ecd6; --crimson: #a02828; --amber: #d89028; --phos: #38a850;
+    --chi: 'Jersey 10', 'Press Start 2P', ui-monospace, monospace; --micro: 'Silkscreen', 'Press Start 2P', ui-monospace, monospace;
+  }
+  #stage:not(.crt)::after { display: none; }
+  #stage.crt::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 51; background: repeating-linear-gradient(90deg, rgba(255,60,60,.035) 0 1px, rgba(60,255,60,.03) 1px 2px, rgba(60,60,255,.035) 2px 3px); }
+  img { image-rendering: pixelated; }
+  .screen.clear { background: none; }
+  .screen { background: rgba(16, 22, 34, .78); }
+  .micro { font: 10px/1.7 var(--micro); letter-spacing: .06em; color: #4a4a52; margin: 0 0 10px; }
+  .micro.big { font-size: 12px; color: var(--navy); }
+  .row-btns { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 14px; }
+
+  /* window chrome (90s desktop) */
+  .win { position: relative; background: var(--paper); border: 2px solid #1c2230; box-shadow: inset 0 0 0 2px #fffaf0, inset -3px -3px 0 2px #b8ad96, 6px 6px 0 rgba(10,14,24,.55); min-width: min(420px, 92vw); max-width: 96vw; }
+  .win.wide { width: min(860px, 94vw); }
+  .win-bar { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 6px; background: repeating-linear-gradient(#d2d6dc 0 2px, #9aa2ac 2px 3px); border-bottom: 2px solid #1c2230; }
+  .win-bar b { flex: 1; text-align: center; font: 400 18px/1 var(--chi); letter-spacing: .06em; color: var(--navy); }
+  .win-bar b span, .win-bar .tabtitle { background: var(--manila); padding: 4px 10px; border: 2px solid #1c2230; }
+  .win-bar > i { width: 14px; height: 14px; background: #eef0f2; border: 2px solid #1c2230; display: block; flex: 0 0 auto; cursor: default; }
+  .win-bar > i.x { background: #eef0f2 linear-gradient(45deg, transparent 44%, #1c2230 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #1c2230 44% 56%, transparent 56%); cursor: pointer; }
+  .win-bar .dots { display: flex; gap: 4px; } .win-bar .dots i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #1c2230; display: block; }
+  .win-bar .dots i:nth-child(1) { background: #e05a4a; } .win-bar .dots i:nth-child(2) { background: #e8b84a; } .win-bar .dots i:nth-child(3) { background: #5ab86a; }
+  .win-body { padding: 14px 16px 16px; }
+  .win-tabs { position: absolute; top: -14px; left: 30px; display: flex; gap: 4px; }
+  .win-tabs span { width: 70px; height: 14px; background: #e6d6a8; border: 2px solid #1c2230; border-bottom: 0; border-radius: 6px 6px 0 0; }
+  .pbtn { font: 400 18px/1 var(--chi); letter-spacing: .06em; color: var(--navy); background: #e4e7ea; border: 2px solid #1c2230; box-shadow: inset -2px -2px 0 #9aa2ac, inset 2px 2px 0 #ffffff; padding: 9px 16px; cursor: pointer; text-transform: uppercase; }
+  .pbtn:hover, .pbtn:focus-visible { background: #f6e3a8; outline: none; }
+  .pbtn.hot { background: #f0cf6a; }
+  .pbtn:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* title */
+  .title-wrap { width: min(1240px, 100%); display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 32px; align-items: center; margin: auto; }
+  #logo-img { width: 100%; max-width: 620px; display: block; filter: drop-shadow(4px 5px 0 rgba(16,22,40,.75)); }
+  .title-memo { margin-top: 18px; max-width: 46ch; font: 10px/1.8 var(--micro); color: #fff4dc; background: rgba(40,56,80,.86); border: 2px solid #0e1420; padding: 10px 12px; letter-spacing: .05em; }
+  .menu-list { display: grid; gap: 4px; }
+  .mi { position: relative; text-align: left; font: 400 24px/1 var(--chi); letter-spacing: .05em; color: var(--navy); background: transparent; border: 2px solid transparent; padding: 9px 56px 9px 14px; cursor: pointer; text-transform: uppercase; }
+  .mi.sel, .mi:focus-visible { background: #f0d890; border-color: #1c2230; box-shadow: inset -2px -2px 0 #c9a84a; outline: none; }
+  .mi.sel::before { content: ''; position: absolute; left: -16px; top: 50%; margin-top: -6px; border: 6px solid transparent; border-left: 9px solid var(--crimson); }
+  .mi:disabled { color: #9a968a; cursor: not-allowed; }
+  .slot-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+  .slot { position: relative; display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: center; text-align: left; background: var(--manila); border: 2px solid #1c2230; padding: 8px 12px 8px 8px; box-shadow: 3px 3px 0 rgba(10,14,24,.55); font: 400 17px/1.25 var(--chi); color: var(--navy); cursor: pointer; clip-path: polygon(0 0, 100% 0, 100% 35%, calc(100% - 6px) 50%, 100% 65%, 100% 100%, 0 100%, 0 65%, 6px 50%, 0 35%); }
+  .slot::after { content: ''; position: absolute; top: 4px; right: 8px; width: 26px; height: 3px; background: repeating-linear-gradient(90deg, #7a6a4a 0 3px, transparent 3px 6px); }
+  .slot .face { width: 34px; height: 34px; background: #9aa2ac; border: 2px solid #1c2230; display: block; overflow: hidden; }
+  .slot .face img { width: 100%; height: 100%; object-fit: cover; }
+  .slot small { display: block; font: 10px/1.4 var(--micro); color: #5a5040; }
+  .slot.sel, .slot:hover, .slot:focus-visible { background: #f6e3a8; outline: none; }
+  .slot-row.big .slot { padding: 14px 14px 14px 10px; font-size: 15px; grid-template-columns: 48px 1fr; } .slot-row.big .face { width: 48px; height: 48px; }
+  .slot .del { position: absolute; right: 8px; bottom: 6px; font: 9px var(--micro); color: var(--crimson); }
+  .title-foot { position: absolute; left: 0; right: 0; bottom: 16px; text-align: center; font: 9px/1 var(--micro); color: #f4ecd6; letter-spacing: .12em; text-shadow: 1px 1px 0 #000; }
+  #stamp-fx { position: absolute; z-index: 60; pointer-events: none; display: none; }
+  #stamp-fx img { width: 46px; display: block; }
+  #stamp-fx.idle { display: block; animation: bob 1.1s steps(2) infinite; }
+  #stamp-fx.thump { display: block; animation: thump .32s steps(4) 1; }
+  #stamp-fx .ink { position: absolute; left: -96px; top: 14px; font: 400 18px/1 var(--chi); color: var(--crimson); border: 3px solid var(--crimson); padding: 3px 6px; transform: rotate(-8deg); opacity: 0; letter-spacing: .1em; }
+  #stamp-fx.thump .ink { opacity: 1; }
+  .inkdot { position: absolute; width: 4px; height: 4px; background: var(--crimson); z-index: 61; pointer-events: none; animation: ink .4s steps(4) forwards; }
+  @keyframes bob { 50% { transform: translateY(-3px) rotate(-6deg); } }
+  @keyframes thump { 0% { transform: translateY(-18px) rotate(-14deg); } 50% { transform: translateY(4px) scale(1.08, .9); } 100% { transform: none; } }
+  @keyframes ink { to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+
+  /* handbook / files */
+  .hb h4 { font: 400 18px/1 var(--chi); color: var(--crimson); margin: 14px 0 8px; letter-spacing: .06em; border-bottom: 2px dotted #b8ad96; padding-bottom: 5px; }
+  .hb h4 small { font: 9px var(--micro); color: #6a6458; margin-left: 8px; }
+  .hb label { display: grid; grid-template-columns: 120px 1fr 44px; align-items: center; gap: 10px; font: 11px var(--micro); color: var(--navy); margin: 6px 0; }
+  .hb label.chk { display: flex; gap: 10px; }
+  .hb input[type=range] { accent-color: var(--crimson); }
+  .hb em { font-style: normal; font: 10px var(--pix); color: var(--navy); text-align: right; }
+  .binds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; }
+  .binds div { display: flex; justify-content: space-between; align-items: center; font: 11px var(--micro); color: var(--navy); }
+  .binds button { min-width: 96px; font: 9px var(--pix); padding: 6px 8px; }
+  .binds button.wait { background: #f0cf6a; animation: blink .5s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .4; } }
+  .seg { display: flex; gap: 0; margin: 4px 0 10px; } .seg button { margin-left: -2px; font: 10px var(--pix); padding: 8px 12px; } .seg button.on { background: var(--navy); color: #f4ecd6; }
+  .tabs { display: flex; gap: 0; flex-wrap: wrap; border-bottom: 2px solid #1c2230; margin-bottom: 10px; }
+  .tabs button { font: 400 17px/1 var(--chi); color: var(--navy); background: #d8d0c0; border: 2px solid #1c2230; border-bottom: 0; margin: 0 -2px 0 0; padding: 8px 12px; cursor: pointer; }
+  .tabs button.on { background: var(--manila); position: relative; top: 2px; }
+  #files-body { max-height: 52vh; overflow-y: auto; }
+  .filegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .fcard { background: #fffaf0; border: 2px solid #1c2230; padding: 10px; display: grid; gap: 6px; font: 10px/1.6 var(--micro); color: #4a4a52; align-content: start; }
+  .fcard h5 { margin: 0; font: 400 18px/1.1 var(--chi); color: var(--navy); }
+  .fcard .lk { color: #9a968a; }
+  .fcard.locked { background: repeating-linear-gradient(45deg, #ece4d0 0 6px, #e2d8c0 6px 12px); }
+  .fcard .pbtn { justify-self: start; font-size: 11px; padding: 6px 10px; }
+  .fcard img { width: 40px; height: 40px; object-fit: contain; }
+  .tag-lvl { color: var(--crimson); }
+
+  /* time card (clock out) */
+  .timecard { background: var(--manila); border: 2px solid #1c2230; box-shadow: 6px 6px 0 rgba(10,14,24,.55); width: min(380px, 92vw); padding: 16px 18px; position: relative; }
+  .tc-head { font: 400 20px/1 var(--chi); color: var(--navy); text-align: center; border-bottom: 2px solid #1c2230; padding-bottom: 8px; }
+  .tc-rows { font: 11px/2 var(--pix); color: var(--navy); margin: 10px 0; } .tc-rows div { display: flex; justify-content: space-between; border-bottom: 1px dashed #b8ad96; }
+  .tc-stamp { position: absolute; right: 18px; top: 70px; font: 400 31px/1 var(--chi); color: var(--crimson); border: 4px solid var(--crimson); padding: 6px 10px; transform: rotate(-12deg) scale(2); opacity: 0; letter-spacing: .08em; }
+  .timecard.punched .tc-stamp { animation: punch .35s steps(4) .3s forwards; }
+  @keyframes punch { to { transform: rotate(-12deg) scale(1); opacity: .92; } }
+
+  /* Performance Review */
+  .win.review { width: min(980px, 96vw); background: #2c3646; }
+  .win.review .win-body { background: #3a4658; border: 2px solid #1c2230; margin: 6px; }
+  .win.review .micro { color: #e8d8b8; text-align: center; }
+  .bcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 18px 0 14px; }
+  .bcard { --trim: #a02828; --face: #f3d6d0; --ink: #7a1c1c; position: relative; text-align: center; background: var(--face); border: 4px solid var(--trim); outline: 2px solid #1c2230; box-shadow: inset 0 0 0 2px #fffaf0, 5px 5px 0 rgba(10,14,24,.6); padding: 30px 12px 14px; cursor: pointer; display: grid; gap: 8px; align-content: start; transition: transform .1s steps(2); }
+  .bcard:hover, .bcard:focus-visible, .bcard.sel { transform: translateY(-5px); outline: 3px solid #f0cf6a; box-shadow: inset 0 0 0 2px #fffaf0, 0 0 0 6px rgba(240,207,106,.35), 5px 9px 0 rgba(10,14,24,.6); }
+  .bcard .emb { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); width: 50px; }
+  .bcard h3 { margin: 0; background: var(--trim); color: #fffaf0; font: 400 25px/1.1 var(--chi); letter-spacing: .03em; padding: 8px 6px 4px; text-shadow: 2px 2px 0 rgba(0,0,0,.35); text-transform: uppercase; }
+  .bcard .sub { margin-top: -8px; background: var(--trim); color: #fffaf0; font: 10px/1 var(--micro); padding: 0 0 8px; text-transform: uppercase; }
+  .bcard .stat { font: 400 18px/1.3 var(--chi); color: #1c2230; border-top: 2px solid var(--trim); border-bottom: 2px solid var(--trim); padding: 6px 2px; }
+  .bcard .flav { font: 10px/1.7 var(--micro); color: #3a3a42; min-height: 52px; }
+  .bcard .ben { font: 400 17px/1 var(--chi); color: var(--ink); letter-spacing: .06em; }
+  .bcard .sbtn { justify-self: center; font: 400 18px/1 var(--chi); color: #1c2230; background: #fffaf0; border: 2px solid #1c2230; padding: 7px 12px; }
+  .bcard.sel .sbtn, .bcard:hover .sbtn { background: #f0cf6a; }
+  .bcard .rar { position: absolute; right: 8px; top: 8px; font: 9px var(--micro); color: var(--ink); text-transform: uppercase; }
+  .rv-foot { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .rv-foot .rr { margin-left: auto; cursor: pointer; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; background: var(--manila); border: 2px solid #1c2230; padding: 6px 10px; font: 400 17px/1 var(--chi); color: var(--navy); }
+  .pill b { color: var(--crimson); }
+  .pill .coin, .cbox .coin { width: 18px; height: 18px; }
+  .pill img { width: 22px; }
+  .pill.rr:disabled { opacity: .5; cursor: not-allowed; }
+  .pill.rr:hover:not(:disabled) { background: #f6e3a8; }
+
+  /* pause folder + game over notice */
+  .folder { position: relative; background: var(--manila); border: 2px solid #1c2230; box-shadow: inset 0 0 0 2px #f6ead0, 7px 7px 0 rgba(10,14,24,.55); width: min(360px, 92vw); padding: 22px 18px 20px; margin-top: 20px; }
+  .folder-tab { position: absolute; left: -2px; top: -20px; width: 130px; height: 20px; background: var(--manila); border: 2px solid #1c2230; border-bottom: 0; border-radius: 8px 8px 0 0; }
+  .paperclip { position: absolute; right: 22px; top: -16px; width: 14px; height: 40px; border: 3px solid #8a9098; border-radius: 8px; }
+  .folder-h { font: 400 24px/1 var(--chi); color: var(--navy); text-align: center; margin-bottom: 14px; letter-spacing: .04em; }
+  .menu-list.stack .mi { background: #e4e7ea; border-color: #1c2230; box-shadow: inset -2px -2px 0 #9aa2ac, inset 2px 2px 0 #ffffff; text-align: center; padding: 8px 14px; font-size: 21px; }
+  .menu-list.stack .mi.sel { background: #f0d890; box-shadow: inset -2px -2px 0 #c9a84a; }
+  .notice { background: #f6efdc; border: 2px solid #1c2230; box-shadow: 7px 7px 0 rgba(10,14,24,.55); padding: 20px 22px; width: min(440px, 92vw); text-align: center; }
+  #term-img { width: 230px; transform: rotate(-6deg); margin: 4px auto 10px; display: block; }
+  .notice-h { font: 400 22px/1 var(--chi); color: var(--navy); margin-bottom: 8px; }
+  .notice #dead-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin: 10px 0; }
+  .notice #dead-stats div { background: transparent; border: 0; border-bottom: 1px dashed #b8ad96; padding: 4px 0; display: flex; justify-content: space-between; }
+  .notice #dead-stats b { font: 12px var(--pix); color: var(--crimson); }
+  .notice #dead-stats span { font: 10px var(--micro); color: var(--navy); }
+  .supplies { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; max-height: 56vh; overflow-y: auto; }
+  .supply { background: var(--manila); border: 2px solid #1c2230; box-shadow: inset 0 0 0 2px #f6ead0; padding: 8px; text-align: center; display: grid; gap: 4px; justify-items: center; }
+  .supply img { width: 46px; height: 46px; object-fit: contain; }
+  .supply b { font: 400 17px/1.1 var(--chi); color: var(--navy); text-transform: uppercase; }
+  .supply small { font: 9px/1.4 var(--micro); color: #5a5040; }
+  .ledger { display: grid; gap: 4px; min-width: 320px; } .ledger div { display: flex; justify-content: space-between; font: 11px/2 var(--pix); color: var(--navy); border-bottom: 1px dashed #b8ad96; }
+
+  /* HUD (sheet 2): manila health tag, ID badge, beige stat boxes, wave bar, hazard-striped boss bar */
+  #hp { background: var(--manila); border: 2px solid #1c2230; outline: 0; box-shadow: inset 0 0 0 2px #f6ead0, 4px 4px 0 rgba(10,14,24,.5); padding: 8px 12px 9px 26px; min-width: 250px; clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 70%, 0 30%); }
+  #hp::before { content: ''; position: absolute; left: 9px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: #2a2f3a; box-shadow: 0 0 0 2px #b8ad96; }
+  #hp .lbl { font: 400 18px/1 var(--chi); color: var(--navy); text-shadow: none; }
+  #hp .num { font: 400 20px/1 var(--chi); color: var(--navy); text-shadow: none; top: 8px; right: 12px; }
+  #hp .slots { background: #2a2f3a; border: 2px solid #1c2230; padding: 2px; gap: 2px; }
+  #hp .slots i { height: 16px; min-width: 12px; box-shadow: none; background: #4a4f5a; }
+  #hp .slots i.on { background: var(--segc, #38a850); box-shadow: inset 0 3px 0 rgba(255,255,255,.35), inset 0 -3px 0 rgba(0,0,0,.25); }
+  #hp .slots i.on.low { background: #d83a2a; animation: blink .4s steps(2) infinite; }
+  #hp .slots i.punched { background: #4a4f5a; }
+  .idcard { position: relative; width: 66px; padding: 14px 6px 6px; background: #f6efdc; border: 2px solid #1c2230; box-shadow: 4px 4px 0 rgba(10,14,24,.5); align-self: stretch; display: grid; place-items: center; }
+  .idcard .clip { position: absolute; top: -8px; left: 50%; margin-left: -9px; width: 18px; height: 14px; background: #9aa2ac; border: 2px solid #1c2230; }
+  .idcard img { width: 52px; display: block; border: 2px solid #1c2230; }
+  .skill .ic { width: 30px; height: 30px; object-fit: contain; transform: rotate(-45deg); position: absolute; }
+  .skill b { position: absolute; left: 4px; top: 2px; font-size: 9px !important; transform: rotate(-45deg); }
+  .skill { background: #2a3446; }
+  .cbox { display: grid; grid-template-columns: 22px auto 78px; align-items: center; gap: 8px; background: var(--beige); border: 2px solid #1c2230; box-shadow: inset 0 0 0 2px #ece6d8, 4px 4px 0 rgba(10,14,24,.5); padding: 6px 10px; }
+  .cbox span { font: 400 18px/1 var(--chi); color: var(--navy); }
+  .cbox b { font: 13px/1 var(--pix); color: var(--navy); text-align: right; }
+  .wavebox { background: var(--beige); border: 2px solid #1c2230; box-shadow: inset 0 0 0 2px #ece6d8, 3px 3px 0 rgba(10,14,24,.5); padding: 6px 10px 7px; width: 240px; display: grid; gap: 5px; }
+  .wavebox #waveInfo { color: var(--navy) !important; text-shadow: none !important; font: 8px/1.2 var(--pix) !important; white-space: nowrap; }
+  .wbar { height: 8px; background: #2a2f3a; border: 2px solid #1c2230; } .wbar i { display: block; height: 100%; width: 0; background: var(--amber); box-shadow: inset 0 2px 0 rgba(255,255,255,.35); }
+  #objective { font: 8px/1.6 var(--pix); color: #ffd35a; text-shadow: 2px 2px 0 #0b0f18; max-width: 460px; background: rgba(16,22,34,.72); border: 2px solid #1c2230; padding: 4px 8px; }
+  #objective:empty { display: none; }
+  #clock { background: #2a3446; border: 2px solid #1c2230; outline: 0; box-shadow: inset 0 0 0 2px #4a5668, 4px 4px 0 rgba(10,14,24,.5); grid-template-columns: auto auto; align-items: center; gap: 12px; padding: 8px 12px; }
+  #clock small { font: 400 18px/1 var(--chi); color: #e8e4d6; }
+  #clock b { font: 18px/1 var(--pix); color: #5fff8a; text-shadow: none; background: #101a14; padding: 4px 6px; border: 2px solid #1c2230; }
+  #bossbar { width: min(620px, 60vw); bottom: 88px; }
+  #bossname { font: 400 21px/1 var(--chi); color: #1c2230; letter-spacing: .06em; text-shadow: none; background: repeating-linear-gradient(-45deg, #d89028 0 10px, #a02828 10px 20px); border: 2px solid #1c2230; padding: 6px 10px; margin-bottom: -2px; }
+  #bossname span { background: #e8d8b8; padding: 2px 10px; border: 2px solid #1c2230; }
+  .bossrail { height: 14px; background: #2a2f3a; border: 2px solid #1c2230; box-shadow: none; } .bossrail i { background: #d83a2a; box-shadow: inset 0 3px 0 rgba(255,255,255,.3); } .bossrail u { background: #f0cf6a; }
+  @media (max-width: 900px) { .title-wrap { grid-template-columns: minmax(0, 1fr); } .bcards { grid-template-columns: minmax(0, 1fr); } .slot-row { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body>
-<div id="stage">
+<div id="stage" class="crt">
   <canvas id="game"></canvas>
 
   <div id="hud">
-    <div class="hud-tl"><div id="floorName"></div><div id="waveInfo"></div><div id="heat"></div><div id="status"></div></div>
+    <div class="hud-tl">
+      <div id="floorName"></div>
+      <div class="wavebox"><div id="waveInfo"></div><div class="wbar"><i id="wavefill"></i></div></div>
+      <div id="objective"></div>
+      <div id="heat"></div><div id="status"></div>
+    </div>
     <div id="clock"><small>TIME WORKED</small><b>00:00</b></div>
     <div id="bossbar"><div id="bossname"></div><div class="bossrail"><u id="bossghost"></u><i id="bossfill"></i></div></div>
     <div class="hud-bl">
-      <div class="vitals"><div id="hp"><div class="lbl">HEALTH</div><div class="slots"></div><div class="num"></div></div><div id="dash"></div></div>
+      <div class="idcard"><span class="clip"></span><img id="hud-portrait" alt=""></div>
+      <div class="vitals">
+        <div id="hp"><div class="lbl">HEALTH</div><div class="slots"></div><div class="num"></div></div>
+        <div id="dash"></div>
+      </div>
       <div class="skills">
-        <div class="skill ready" id="sk-q"><b>Q</b><span>Stapler</span></div>
-        <div class="skill ready" id="sk-e"><b>E</b><span>Escalate</span></div>
+        <div class="skill ready" id="sk-q"><b>Q</b><img class="ic" id="ic-q" alt=""><span></span></div>
+        <div class="skill ready" id="sk-e"><b>E</b><img class="ic" id="ic-e" alt=""><span></span></div>
       </div>
     </div>
     <div class="hud-br">
       <div id="synergy"></div>
       <div id="patents"></div>
-      <div class="sev-line"><i class="coin"></i><span id="sev">0</span><small>Budget</small></div>
-      <div class="sev-line"><i class="coin tix"></i><span id="tix">0</span><small>Tickets solved</small></div>
+      <div class="cbox"><i class="coin"></i><span>BUDGET:</span><b id="sev">$000</b></div>
+      <div class="cbox"><i class="coin tix"></i><span>TICKETS:</span><b id="tix">00/00</b></div>
     </div>
-    <div id="hint"><b>WASD</b> move · <b>LMB</b> light chain · <b>RMB</b> hold: heavy · <b>SPACE</b> dash (cancels anything) · <b>Q</b> stapler · <b>E</b> escalate · <b>F</b> coffee · <b>P</b> pause · <b>`</b> dev panel</div>
+    <div id="hint"><b>WASD</b> move · <b>LMB</b> light chain · <b>RMB</b> hold: heavy · <b>SPACE</b> dash · <b>Q</b> stapler · <b>E</b> escalate · <b>F</b> coffee / water · <b>P</b> pause</div>
   </div>
   <div id="banner"><div id="banner-title"></div><div id="banner-sub"></div></div>
 
-  <section class="screen" id="screen-title">
-    <div class="sheet">
-      <div class="eyebrow">DYS-CORP Holdings · Human Resources · Form 7-B</div>
-      <h1>DYS-CORP<br><span>Overtime</span></h1>
-      <div class="title-grid">
-        <div>
-          <p class="lede">You have been let go. The freight elevator goes down, and so do you. Fight your way through the building to the executive suite, where the VP of Operations keeps his office. Facilities will sell you what he can before management notices.</p>
-          <p style="margin-top:26px"><button class="btn" id="btn-start">Clock in</button></p>
-          <p class="narrow-note">This build needs a keyboard and mouse. Open it on a desktop browser.</p>
-          <div class="memo">FROM: Facilities<br>RE: Your termination<br>The floors are rearranged nightly. I did not authorise this. I also did not stop it.</div>
+  <!-- ── TITLE SCREEN & MAIN MENU ── -->
+  <section class="screen clear" id="screen-title">
+    <div class="title-wrap">
+      <div class="logo-col">
+        <img id="logo-img" alt="DYS-CORP: Overtime">
+        <div class="title-memo">FROM: Facilities · RE: Your termination<br>You have been let go. Fight your way up to the executive floor. The VP of Hunting is expecting you.</div>
+      </div>
+      <div class="menu-col">
+        <div class="win" id="menu-win">
+          <div class="win-tabs"><span></span><span></span></div>
+          <div class="win-bar"><b>MAIN MENU</b><i></i><i></i><i class="x"></i></div>
+          <div class="win-body menu-list" id="menu-list">
+            <button class="mi" data-act="start">START SHIFT</button>
+            <button class="mi" data-act="resume">RESUME WORK (CONTINUE)</button>
+            <button class="mi" data-act="handbook">EMPLOYEE HANDBOOK (OPTIONS)</button>
+            <button class="mi" data-act="files">PERSONNEL FILES (COLLECTION)</button>
+            <button class="mi" data-act="clockout">CLOCK OUT (EXIT)</button>
+          </div>
         </div>
-        <div class="keys">
-          <kbd>WASD</kbd><span>Move (screen-relative)</span>
-          <kbd>Mouse</kbd><span>Aim</span>
-          <kbd>LMB</kbd><span>Light chain. Hold to keep swinging.</span>
-          <kbd>RMB hold</kbd><span>Heavy. Release after the ring flashes for full power.</span>
-          <kbd>Space</kbd><span>Dash. I-frames. Cancels attacks. Swing right after for a Dash Strike.</span>
-          <kbd>Q</kbd><span>Stapler volley</span>
-          <kbd>E</kbd><span>Escalate: shove, stagger, delete bullets</span>
-          <kbd>F</kbd><span>Use coffee machine / water cooler (+HP)</span>
-          <kbd>P</kbd><span>Pause</span>
-          <kbd>`</kbd><span>Dev / tuning panel</span>
-        </div>
+        <div class="slot-row" id="title-slots"></div>
+      </div>
+    </div>
+    <div class="title-foot">↑ ↓ SELECT · ENTER CONFIRM · © 1994 DYS-CORP HOLDINGS · FORM 7-B</div>
+    <p class="narrow-note">This build needs a keyboard and mouse. Open it on a desktop browser.</p>
+  </section>
+
+  <!-- save slots: start a new shift or resume one -->
+  <section class="screen" id="screen-slots">
+    <div class="win wide">
+      <div class="win-bar"><b id="slots-title">SELECT TIME CARD</b><i></i><i></i><i class="x" data-back></i></div>
+      <div class="win-body">
+        <p class="micro" id="slots-note"></p>
+        <div class="slot-row big" id="slot-cards"></div>
+        <div class="row-btns"><button class="pbtn" data-back>BACK</button></div>
       </div>
     </div>
   </section>
 
+  <!-- options -->
+  <section class="screen" id="screen-handbook">
+    <div class="win wide">
+      <div class="win-bar"><b>EMPLOYEE HANDBOOK — OPTIONS</b><i></i><i></i><i class="x" data-back></i></div>
+      <div class="win-body hb">
+        <h4>§1 AUDIO CHANNELS</h4>
+        <label>MASTER <input type="range" min="0" max="100" data-set="master"><em></em></label>
+        <label>EFFECTS <input type="range" min="0" max="100" data-set="sfx"><em></em></label>
+        <label>INTERFACE <input type="range" min="0" max="100" data-set="ui"><em></em></label>
+        <h4>§2 KEYBINDINGS <small>click, then press a key</small></h4>
+        <div class="binds" id="binds"></div>
+        <h4>§3 DISPLAY</h4>
+        <div class="seg" id="scale-seg"></div>
+        <label class="chk"><input type="checkbox" data-set="crt"> CRT FILTER (scanlines + aperture grille)</label>
+        <div class="row-btns"><button class="pbtn" id="hb-reset">RESTORE DEFAULTS</button><button class="pbtn" data-back>DONE</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- collection / meta progression -->
+  <section class="screen" id="screen-files">
+    <div class="win wide">
+      <div class="win-bar"><b>PERSONNEL FILES — COLLECTION</b><i></i><i></i><i class="x" data-back></i></div>
+      <div class="win-body">
+        <div class="tabs" id="files-tabs"><button data-tab="perks" class="on">CORPORATE PERKS</button><button data-tab="staff">STAFF DOSSIERS</button><button data-tab="benefits">BENEFITS CATALOGUE</button><button data-tab="record">SERVICE RECORD</button></div>
+        <p class="micro" id="files-bank"></p>
+        <div id="files-body"></div>
+        <div class="row-btns"><button class="pbtn" data-back>BACK</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- exit -->
+  <section class="screen" id="screen-clockout">
+    <div class="timecard" id="timecard">
+      <div class="tc-head">DYS-CORP HOLDINGS · TIME CARD</div>
+      <div class="tc-rows" id="tc-rows"></div>
+      <div class="tc-stamp">CLOCKED OUT</div>
+      <p class="micro">Shift ended. You can close this tab now.</p>
+      <div class="row-btns"><button class="pbtn" id="btn-clockin">CLOCK BACK IN</button></div>
+    </div>
+  </section>
+
+  <!-- Performance Review: between floors, in the service elevator -->
   <section class="screen" id="screen-reward">
-    <div class="sheet">
-      <div class="eyebrow">Exit reached · Release notes</div>
-      <h2>Install a system update</h2>
-      <div class="cards" id="reward-cards"></div>
+    <div class="win review">
+      <div class="win-bar"><span class="dots"><i></i><i></i><i></i></span><b class="tabtitle">PERFORMANCE REVIEW — CHOOSE A BENEFITS PACKAGE</b><i></i><i></i><i class="x"></i></div>
+      <div class="win-body">
+        <p class="micro" id="review-sub"></p>
+        <div class="bcards" id="reward-cards"></div>
+        <div class="rv-foot">
+          <span class="pill"><i class="coin"></i>CURRENCY: <b id="rv-sev">$0</b> BUDGET</span>
+          <span class="pill"><i class="coin tix"></i>TICKETS: <b id="rv-tix">0/0</b> SOLVED</span>
+          <button class="pill rr" id="btn-reroll"><img id="ic-dice" alt="">[ RE-ROUTE REVIEW ] (Cost: $25)</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -262,7 +508,7 @@
 
   <section class="screen" id="screen-blueprint">
     <div class="sheet">
-      <div class="eyebrow">Facilities desk · Sub-level elevator</div>
+      <div class="eyebrow">Facilities desk · Service elevator</div>
       <h2>Choose the next floor plan</h2>
       <p class="quote" id="bp-line"></p>
       <div class="cards" id="bp-cards"></div>
@@ -274,27 +520,59 @@
     </div>
   </section>
 
+  <!-- game over -->
   <section class="screen" id="screen-dead">
-    <div class="sheet">
-      <div class="eyebrow">Notice of separation</div>
-      <h1 style="font-size:clamp(44px,8vw,88px)">Termi<span>nated</span></h1>
+    <div class="notice">
+      <img id="term-img" alt="TERMINATED">
+      <div class="notice-h">SHIFT RESULTS</div>
       <div id="dead-stats"></div>
-      <button class="btn" id="btn-retry">Clock back in</button>
+      <div class="row-btns"><button class="pbtn hot" id="btn-retry">CLOCK BACK IN</button><button class="pbtn" id="btn-dead-menu">MAIN MENU</button></div>
     </div>
   </section>
 
+  <!-- pause -->
   <section class="screen" id="screen-pause">
-    <div class="sheet" style="max-width:420px;text-align:center">
-      <h2>On break</h2>
-      <p class="lede" style="margin-inline:auto">Everyone else is on break too. Press P or Esc to resume.</p>
-      <p style="margin-top:22px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="btn-resume">Resume</button><button class="btn ghost" id="btn-quit">Quit to title</button></p>
+    <div class="folder">
+      <div class="folder-tab"></div><span class="paperclip"></span>
+      <div class="folder-h">PAUSE — WORK SUSPENDED</div>
+      <div class="menu-list stack" id="pause-list">
+        <button class="mi" data-act="resume">RETURN TO DESK</button>
+        <button class="mi" data-act="inventory">INVENTORY / SUPPLIES</button>
+        <button class="mi" data-act="review">PERFORMANCE REVIEW</button>
+        <button class="mi" data-act="settings">SETTINGS / VOLUME</button>
+        <button class="mi" data-act="resign">RESIGN TO MAIN MENU</button>
+      </div>
     </div>
   </section>
+
+  <section class="screen" id="screen-inventory">
+    <div class="win wide">
+      <div class="win-bar"><b>INVENTORY / SUPPLIES</b><i></i><i></i><i class="x" data-back></i></div>
+      <div class="win-body"><div class="supplies" id="supplies"></div><div class="row-btns"><button class="pbtn" data-back>BACK</button></div></div>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-runreview">
+    <div class="win">
+      <div class="win-bar"><b>PERFORMANCE REVIEW — THIS SHIFT</b><i></i><i></i><i class="x" data-back></i></div>
+      <div class="win-body"><div class="ledger" id="ledger"></div><div class="row-btns"><button class="pbtn" data-back>BACK</button></div></div>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-confirm">
+    <div class="win">
+      <div class="win-bar"><b id="cf-title">CONFIRM</b><i></i><i></i><i class="x" data-back></i></div>
+      <div class="win-body"><p class="micro big" id="cf-text"></p><div class="row-btns"><button class="pbtn hot" id="cf-yes">YES</button><button class="pbtn" data-back>NO</button></div></div>
+    </div>
+  </section>
+
+  <div id="stamp-fx"><img id="stamp-img" alt=""><span class="ink">APPROVED</span></div>
 </div>
 
 <script src="src/util.js"></script>
 <script src="src/data.js"></script>
 <script src="src/tiles.js"></script>
+<script src="src/uiart.js"></script>
 <script src="src/iso.js"></script>
 <script src="src/input.js"></script>
 <script src="src/audio.js"></script>
@@ -310,6 +588,7 @@
 <script src="src/sprites.js"></script>
 <script src="src/render.js"></script>
 <script src="src/ui.js"></script>
+<script src="src/menus.js"></script>
 <script src="src/main.js"></script>
 <script src="src/dev.js"></script>
 <script>DD.boot();</script>

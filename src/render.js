@@ -23,7 +23,8 @@
     vw = cv.clientWidth || window.innerWidth; vh = cv.clientHeight || window.innerHeight;
     cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
     iso.vw = vw; iso.vh = vh;
-    const raw = Math.min(vw / 1300, vh / 720) * 1.3; iso.zoom = Math.max(0.5, Math.min(2.5, Math.floor(raw * 4) / 4)); // close camera like the reference shots, snapped to quarter steps
+    const raw = Math.min(vw / 1300, vh / 720) * 1.3, pick = DD.settings && DD.settings.scale; // Employee Handbook: pixel scale (auto = close camera like the reference shots)
+    iso.zoom = pick && pick !== 'auto' ? +pick : Math.max(0.5, Math.min(2.5, Math.floor(raw * 4) / 4)); // snapped to quarter steps
     vig = null;
   };
 
@@ -657,6 +658,19 @@
     ctx.imageSmoothingEnabled = true; ctx.drawImage(lc, 0, 0, w, h, 0, 0, vw, vh);
   }
 
+  // ── title backdrop: the lobby at five o'clock, sunset through the glass, rain on the windows ──
+  const rain = [];
+  function drawDusk() {
+    ctx.save();
+    ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#e0a070'; ctx.fillRect(0, 0, vw, vh);           // warm 5 PM cast
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.22; ctx.fillStyle = '#283850'; ctx.fillRect(0, 0, vw, vh * 0.18); ctx.fillRect(0, vh * 0.86, vw, vh * 0.14); // dusk bands, no gradients
+    ctx.globalAlpha = 1;
+    if (!rain.length) for (let i = 0; i < 140; i++) rain.push({ x: Math.random(), y: Math.random(), s: 0.6 + Math.random() * 0.8 });
+    ctx.fillStyle = 'rgba(190,210,232,0.38)';
+    for (const d of rain) { d.y += 0.012 * d.s; d.x += 0.003 * d.s; if (d.y > 1) { d.y -= 1; d.x = Math.random(); } const x = Math.round(d.x * vw), y = Math.round(d.y * vh); for (let k = 0; k < 6; k++) ctx.fillRect(x + k, y + k * 3, 1, 3); }
+    ctx.restore();
+  }
+
   // ── frame ────────────────────────────────────────────────────────────────
   R.draw = function () {
     const now = performance.now() / 1000; R.dt = DD.clamp(now - (lastT || now - 1 / 60), 0.001, 0.05); lastT = now;
@@ -684,7 +698,7 @@
     if (DD.game.exit) { const X = DD.game.exit; items.push({ d: X.x + X.y - 0.5, f: () => drawExit(X) }); }
     for (const e of DD.enemies.list) if (!e.dead) items.push({ d: e.x + e.y, f: lift(e.x, e.y, () => drawEnemy(e)) });
     for (const p of DD.combat.projs) items.push({ d: p.x + p.y, f: lift(p.x, p.y, () => drawProj(p)) });
-    items.push({ d: P.x + P.y, f: lift(P.x, P.y, drawPlayer) });
+    if (DD.game.state !== 'title') items.push({ d: P.x + P.y, f: lift(P.x, P.y, drawPlayer) });
     for (const h of DD.hazards.list) if (h.type === 'lane' && h.state === 'sweep') items.push({ d: h.axis === 'x' ? h.bx + h.pos : h.pos + h.bx, f: drawLaneBlades });
     items.sort((a, b) => a.d - b.d);
     for (const it of items) it.f();
@@ -695,6 +709,7 @@
     ctx.restore();
 
     drawLightmap(); drawExitArrow();
+    if (DD.game.state === 'title') drawDusk();
     if (!vig) { vig = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.3, vw / 2, vh / 2, Math.max(vw, vh) * 0.7); vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(20,24,32,0.32)'); vigR = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.34, vw / 2, vh / 2, Math.max(vw, vh) * 0.68); vigR.addColorStop(0, 'rgba(160,10,10,0)'); vigR.addColorStop(1, 'rgba(190,14,14,1)'); }
     ctx.fillStyle = vig; ctx.fillRect(0, 0, vw, vh);
     ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = curMood.ga * 0.12; ctx.fillStyle = curMood.grade; ctx.fillRect(0, 0, vw, vh);

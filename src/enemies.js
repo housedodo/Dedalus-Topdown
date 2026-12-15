@@ -46,6 +46,7 @@
     };
     AI[def.ai].init(e);
     E.list.push(e);
+    if (DD.menus) DD.menus.noteSeen(id); // Personnel Files: staff dossier unlocks
     return e;
   };
 
@@ -267,8 +268,11 @@
       if (!e.enraged && e.hp < e.maxHp * 0.5) { // phase 2: the Reorg
         e.enraged = true; e.flash = 0.3;
         DD.fx.ring(e.x, e.y, 0.5, 5, '#ff4a3d', 0.5, 6); DD.fx.addShake(10); DD.fx.float(e.x, e.y, 'REORG!', '#ff4a3d', 24);
-        for (let i = 0; i < 2; i++) { const p = DD.world.randomFreePoint(4, 2, P); E.spawn('intern', p.x, p.y); }
+        for (const id of ['talos', 'intern', 'intern']) { const p = DD.world.randomFreePoint(4, 2, P); E.spawn(id, p.x, p.y); } // security reinforcements
+        DD.ui.banner('SECURITY TO THE EXECUTIVE FLOOR', 'The VP called for backup', 1600);
       }
+      e.callT = (e.callT === undefined ? 14 : e.callT) - dt; // radios for a guard now and then while few are around
+      if (e.callT <= 0) { e.callT = e.enraged ? 11 : 15; if (E.aliveCount() < 4) { const p = DD.world.randomFreePoint(4, 2, P); E.spawn(DD.rand() < 0.35 ? 'talos' : 'intern', p.x, p.y); DD.fx.float(e.x, e.y, 'SECURITY!', '#ffd35a', 16); } }
       const rate = e.enraged ? 0.75 : 1;
       switch (e.state) {
         case 'idle':

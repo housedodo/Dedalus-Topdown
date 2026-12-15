@@ -377,6 +377,29 @@
         drawSprite(g, o.spr, o.flip, o.x + o.w, o.y + o.h, 0, hitK * 0.8);
         if (o.brk && o.hp < o.maxHp && o.hp > 0) { const k = 1 - o.hp / o.maxHp, c = P(o.x + o.w / 2, o.y + o.h / 2, 0); g.save(); g.globalAlpha = 0.5 * k; A.glow(g, c[0], c[1] - 12, 18, 12, '#000000', 0.6); g.restore(); }
         if (o.fx) beacon(g, o, tNow);
+        if (o.jammed) { // jammed Xerox: blinking red error light and paper spewing out of the tray
+          const c = P(o.x + o.w * 0.5, o.y + o.h * 0.5, (IMG[o.spr] ? IMG[o.spr].d.h * 0.62 : 40)), on = Math.sin(tNow * 9) > 0;
+          g.fillStyle = INK; g.fillRect(c[0] - 4, c[1] - 4, 8, 8); g.fillStyle = on ? '#ff3a2a' : '#6a1a14'; g.fillRect(c[0] - 3, c[1] - 3, 6, 6);
+          for (let i = 0; i < 3; i++) { const ph = (tNow * 0.9 + i / 3 + o.v) % 1, px = c[0] + 10 + ph * 16, py = c[1] + 2 + ph * ph * 22; g.save(); g.translate(px, py); g.rotate(ph * 4 + i); g.fillStyle = INK; g.fillRect(-4, -3, 8, 6); g.fillStyle = '#f4f1e6'; g.fillRect(-3, -2, 6, 4); g.restore(); }
+          const t2 = P(o.x + o.w / 2, o.y + o.h / 2, (IMG[o.spr] ? IMG[o.spr].d.h : 60) + 16 + Math.sin(tNow * 3) * 2);
+          g.font = '8px "Press Start 2P", monospace'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = INK; g.strokeText('PAPER JAM', t2[0], t2[1]); g.fillStyle = '#ffd35a'; g.fillText('PAPER JAM', t2[0], t2[1]);
+        }
+        if (/^cooler/.test(o.spr) && !o.drunk) { const pl = DD.player; if (pl && !pl.dead && Math.hypot(pl.x - (o.x + o.w / 2), pl.y - (o.y + o.h / 2)) < 1.5) { const t2 = P(o.x + o.w / 2, o.y + o.h / 2, 84); g.font = '9px "Press Start 2P", monospace'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#0b0e14'; g.strokeText('[F] DRINK +1 HP', t2[0], t2[1]); g.fillStyle = '#cfeaff'; g.fillText('[F] DRINK +1 HP', t2[0], t2[1]); } }
+        break;
+      }
+      case 'array': { // broadcasting array: equipment cabinet, mast, two PA horns, a red beacon; rings when it is about to pulse
+        const cx = o.x + o.w / 2, cy = o.y + o.h / 2, zt = z || 96, warn = o.pulseT < 1.3;
+        box(g, o.x + 0.05, o.y + 0.05, o.w - 0.1, o.h - 0.1, 26, '#8d969e', { top: '#5a636b' });
+        fillPoly(g, quadY(o.y + o.h - 0.05, o.x + 0.2, o.x + o.w - 0.2, 9, 21), '#102418', 1); fillPoly(g, quadY(o.y + o.h - 0.05, o.x + 0.26, o.x + 0.5, 12, 18), '#38a850', 0);
+        const b0 = P(cx, cy, 26), b1 = P(cx, cy, zt); g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.moveTo(...b0); g.lineTo(...b1); g.stroke(); g.strokeStyle = '#b8c0c8'; g.lineWidth = 3; g.stroke();
+        for (let k = 0; k < 3; k++) { const q = P(cx, cy, 34 + k * 18); g.strokeStyle = '#6a727a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(q[0] - 6, q[1] + 4); g.lineTo(q[0] + 6, q[1] - 4); g.stroke(); }
+        const horn = (dx, dy, zz) => { const a = P(cx, cy, zz), e = P(cx + dx, cy + dy, zz + 2); g.fillStyle = INK; g.beginPath(); g.moveTo(a[0], a[1] - 3); g.lineTo(e[0], e[1] - 8); g.lineTo(e[0], e[1] + 6); g.lineTo(a[0], a[1] + 3); g.closePath(); g.fill(); g.fillStyle = '#d8dde0'; g.beginPath(); g.moveTo(a[0], a[1] - 2); g.lineTo(e[0] - 1, e[1] - 6); g.lineTo(e[0] - 1, e[1] + 4); g.lineTo(a[0], a[1] + 2); g.closePath(); g.fill(); g.fillStyle = '#3a404a'; g.fillRect(e[0] - 2, e[1] - 6, 3, 10); };
+        horn(0.7, 0, zt - 16); horn(0, 0.7, zt - 16);
+        const on = warn ? Math.sin(tNow * 22) > 0 : Math.sin(tNow * 4) > 0.4, tp = P(cx, cy, zt + 4);
+        g.fillStyle = INK; g.fillRect(tp[0] - 4, tp[1] - 5, 8, 7); g.fillStyle = on ? '#ff3a2a' : '#6a1a14'; g.fillRect(tp[0] - 3, tp[1] - 4, 6, 5);
+        if (warn) { g.strokeStyle = 'rgba(201,162,255,0.8)'; g.lineWidth = 2; for (let k = 0; k < 3; k++) { const rr = 10 + k * 9 + ((tNow * 40) % 9); g.beginPath(); g.ellipse(b1[0], b1[1] + 14, rr, rr * 0.5, 0, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); } }
+        if (o.hp < o.maxHp) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(b0[0] - 10, b0[1] - 22, 20 * (1 - o.hp / o.maxHp), 3); }
+        const t2 = P(cx, cy, zt + 22 + Math.sin(tNow * 3) * 2); g.font = '8px "Press Start 2P", monospace'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = INK; g.strokeText('ON AIR', t2[0], t2[1]); g.fillStyle = '#ff6a5a'; g.fillText('ON AIR', t2[0], t2[1]);
         break;
       }
       case 'partition': { // teal fabric cubicle panel with a cream frame
@@ -453,7 +476,7 @@
       }
       case 'turnstile': {
         // slim steel pedestal + a glass flap across the lane that retracts when the gate opens
-        const open = o.open, lc = open ? '#4ad68a' : '#ff4a3d', pw = 0.26, fl = open ? 0.18 : 1;
+        const open = o.open, lc = o.clocked ? '#5fd0ff' : open ? '#4ad68a' : '#ff4a3d', pw = 0.26, fl = open ? 0.18 : 1;
         if (along) {
           glassPanel(g, quadY(y + h * 0.5, x + w * pw, x + w * pw + (w * (1 - pw)) * fl, 12, 30), 0.55);
           g.strokeStyle = '#e8f4fa'; g.lineWidth = 1; g.beginPath(); g.moveTo(...P(x + w * pw, y + h * 0.5, 30)); g.lineTo(...P(x + w * pw + w * (1 - pw) * fl, y + h * 0.5, 30)); g.stroke();

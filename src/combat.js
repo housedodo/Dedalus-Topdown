@@ -105,7 +105,8 @@
     e.dead = true;
     const G = DD.game, P = DD.player, S = P.stats;
     const amt = Math.max(1, Math.round(e.def.sev * (1 + S.sev + G.bp.sev + 0.25 * G.heat)));
-    P.sev += amt; G.runStats.kills++; G.runStats.sev += amt;
+    if (e.id === 'vp' && DD.menus) DD.menus.onVpDown();
+    P.sev += amt; G.runStats.kills++; G.runStats.sev += amt; G.floorKills = (G.floorKills || 0) + 1;
     DD.fx.float(e.x, e.y - 0.3, '+' + amt, '#ffd35a', 13);
     DD.fx.spark(e.x, e.y, e.def.color, 14, 7, 0.55, 22);
     DD.fx.puff(e.x, e.y, '#2a2d33', 6, 2.5, 0.6, 8);
@@ -124,6 +125,12 @@
   C.hurtPlayer = function (dmg, fx, fy) {
     const P = DD.player;
     if (P.dead || P.invuln > 0 || P.iframe > 0 || DD.dev.god || DD.game.state !== 'run') return false;
+    if (P.shield > 0 || (P.stats.resist > 0 && DD.rand() < P.stats.resist)) { // Lanyard Badge Pass: blocked at the turnstile
+      if (P.shield > 0) P.shield--;
+      P.invuln = DD.DATA.player.invuln * 0.6; P.flash = 0.1;
+      DD.fx.ring(P.x, P.y, 0.3, 1.4, '#7fe0d0', 0.3, 3); DD.fx.float(P.x, P.y, 'ACCESS DENIED', '#7fe0d0', 16); DD.audio.play('block');
+      return false;
+    }
     P.hp -= dmg; P.invuln = DD.DATA.player.invuln; P.flash = 0.2;
     const a = Math.atan2(P.y - fy, P.x - fx);
     DD.world.move(P, Math.cos(a) * 0.5, Math.sin(a) * 0.5);

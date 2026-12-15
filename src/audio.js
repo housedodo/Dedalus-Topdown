@@ -20,7 +20,7 @@
     if (!ac || A.muted) return;
     const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    g.gain.setValueAtTime(Math.max(0.0005, vol * A.cur), t); g.gain.exponentialRampToValueAtTime(0.0004, t + dur);
     o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
   }
   function noise(dur, vol, f0, f1) {
@@ -29,7 +29,7 @@
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
     s.buffer = buf; f.type = 'bandpass'; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    g.gain.setValueAtTime(Math.max(0.0005, vol * A.cur), t); g.gain.exponentialRampToValueAtTime(0.0004, t + dur);
     s.connect(f); f.connect(g); g.connect(master); s.start(t);
   }
 
@@ -53,5 +53,13 @@
     charge: () => tone(300, 1200, 0.5, 'sawtooth', 0.2),
   };
 
-  const A = (DD.audio = { muted: false, unlock, play(n) { const f = SFX[n]; if (f && ac) f(); } });
+  // channels (Employee Handbook): master x (interface | effects)
+  const UI_SFX = new Set(['ui', 'pick', 'stamp']);
+  SFX.stamp = () => { tone(140, 60, 0.12, 'square', 0.35); noise(0.08, 0.4, 900, 200); };
+  const A = (DD.audio = { muted: false, unlock, cur: 1, play(n) {
+    const f = SFX[n]; if (!f || !ac) return;
+    const S = DD.settings || { master: 1, sfx: 1, ui: 1 };
+    A.cur = S.master * (UI_SFX.has(n) ? S.ui : S.sfx); if (A.cur <= 0.001) return;
+    f();
+  } });
 })();

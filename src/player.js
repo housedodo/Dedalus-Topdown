@@ -10,7 +10,7 @@
   const AIM_OFF = 16; // px: aim at chest height, not at the feet
 
   function blankStats() {
-    return { lightDmg: 0, heavyDmg: 0, dashStrike: 0, dashCharges: 0, dashRecharge: 0, dashDamage: 0, burnDps: 0, burnTime: 0, slowOnHit: 0, crit: 0, maxHp: 0, healOnClear: 0, sev: 0, escCd: 0, escRadius: 0, staples: 0, pierce: 0, killExplode: 0, moveSpeed: 0, attackSpeed: 0 };
+    return { lightDmg: 0, heavyDmg: 0, dashStrike: 0, dashCharges: 0, dashRecharge: 0, dashDamage: 0, burnDps: 0, burnTime: 0, slowOnHit: 0, crit: 0, maxHp: 0, healOnClear: 0, sev: 0, escCd: 0, escRadius: 0, staples: 0, pierce: 0, killExplode: 0, moveSpeed: 0, attackSpeed: 0, kb: 0, resist: 0, waveShield: 0, coffeeBonus: 0 };
   }
   P.blankStats = blankStats;
   const addMods = (S, mods) => { for (const k in mods) S[k] = (S[k] || 0) + mods[k]; };
@@ -21,13 +21,14 @@
       x: 0, y: 0, r: D.radius, hp: D.hp, maxHp: D.hp, aim: 0, state: 'free', t: 0, combo: 0, atk: null, atkAng: 0, hitSet: null,
       charges: D.dash.charges, dashDir: 0, iframe: 0, invuln: 0, flash: 0, qcd: 0, ecd: 0, chargeT: 0, strikeUntil: -1, lastEnd: -9,
       boons: [], stats: blankStats(), sev: 0, trail: [], trailT: 0, swing: null, dead: false, mouseW: { x: 0, y: 0 }, moving: false, walkT: 0,
-      overtime: 0, tagCounts: {}, mdir: { x: 0, y: 0 }, strikeAtk: false,
+      overtime: 0, tagCounts: {}, shield: 0, mdir: { x: 0, y: 0 }, strikeAtk: false,
     });
     P.recompute();
   };
 
   P.recompute = function () {
     const S = blankStats(), counts = {};
+    if (P.perkMods) addMods(S, P.perkMods); // permanent Corporate Perks (Personnel Files)
     for (const b of P.boons) { addMods(S, b.mods); counts[b.tag] = (counts[b.tag] || 0) + 1; }
     for (const tag in counts) {
       const tb = DD.DATA.tagBonuses[tag];
@@ -121,7 +122,7 @@
       if (d > a.range + e.r) continue;
       if (d > e.r + 0.45 && Math.abs(DD.angleDiff(P.atkAng, Math.atan2(dy, dx))) > a.arc / 2) continue;
       P.hitSet.add(e);
-      DD.combat.playerHit(e, a.dmg, { kb: a.kb, ang: P.atkAng, poise: a.poise, hitstop: a.hitstop, shake: a.shake });
+      DD.combat.playerHit(e, a.dmg, { kb: a.kb * (1 + P.stats.kb), ang: P.atkAng, poise: a.poise, hitstop: a.hitstop, shake: a.shake });
     }
     for (const o of DD.world.obstacles.slice()) { // glass pods and desks can be smashed
       if (!o.brk || P.hitSet.has(o)) continue;
@@ -166,12 +167,19 @@
     };
 
     if (I.buffered('f', 0.25) && !P.dead) {
+      for (const o of W.obstacles) { // water coolers: one cup each, +1 HP
+        if (o.kind !== 'sprite' || !/^cooler/.test(o.spr) || o.drunk || Math.hypot(P.x - (o.x + o.w / 2), P.y - (o.y + o.h / 2)) > 1.5) continue;
+        I.consume('f');
+        if (P.hp < P.maxHp) { o.drunk = true; const h = Math.min(1 + P.stats.coffeeBonus, P.maxHp - P.hp); P.hp += h; DD.fx.float(P.x, P.y - 0.4, '+' + h + ' HP', '#9be08a', 20); DD.fx.float(o.x + o.w / 2, o.y + o.h / 2, 'Glug glug', '#8fc4d8', 14); DD.audio.play('ui'); }
+        else DD.fx.float(o.x + o.w / 2, o.y + o.h / 2, 'Not thirsty', '#aab', 14);
+        break;
+      }
       for (const o of W.obstacles) {
         if (o.kind !== 'coffee') continue;
         if (Math.hypot(P.x - (o.x + o.w / 2), P.y - (o.y + o.h / 2)) > 2.1) continue;
         I.consume('f');
         if (o.charges > 0 && P.hp < P.maxHp) {
-          o.charges--; const h = Math.min(3, P.maxHp - P.hp); P.hp += h; o.brewT = G.time;
+          o.charges--; const h = Math.min(3 + P.stats.coffeeBonus, P.maxHp - P.hp); P.hp += h; o.brewT = G.time;
           DD.fx.float(P.x, P.y - 0.4, '+' + h + ' HP', '#9be08a', 20); DD.fx.float(o.x + o.w / 2, o.y + o.h / 2, 'Fresh coffee', '#e8c48a', 14);
           if (DD.audio.play) DD.audio.play('ui');
         } else DD.fx.float(o.x + o.w / 2, o.y + o.h / 2, o.charges > 0 ? 'Already caffeinated' : 'Out of beans', '#aab', 14);

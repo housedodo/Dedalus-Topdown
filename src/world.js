@@ -8,7 +8,7 @@
   const DD = (window.DD = window.DD || {});
   const W = (DD.world = { w: 26, h: 26, edge: 1, obstacles: [], staticHazards: [], rules: [], palette: null, def: null, tiers: [], mirrored: false }); // edge = unwalkable baseboard strip
 
-  const BRK_HP = { pod: 4, glasswall: 5, desk: 6, sprite: 5 };
+  const BRK_HP = { pod: 4, glasswall: 5, desk: 6, sprite: 5, array: 6 };
   // sprite props that break, and what they do when they go
   const SPR_FX = { copier: 'toner', printer: 'toner', fax: 'toner', cooler_a: 'puddle', cooler_b: 'puddle', shredder: 'shock' };
 
@@ -52,7 +52,7 @@
       let w = o.w, h = o.h;
       if (o.spr) { const f = footprint(o.spr, o.flip); w = f.w; h = f.h; }
       const kind = o.spr ? 'sprite' : o.kind;
-      const r = { kind, spr: o.spr || null, flip: !!o.flip, x: cx + o.cx - w / 2, y: cy + o.cy - h / 2, w, h, z: o.z || (o.spr ? 40 : 30), brk: !!o.brk, hp: 0, hitT: -9, gate: !!o.gate, open: false, v: DD.rand(), fx: o.fx || (o.spr && o.brk ? SPR_FX[o.spr] || null : null), deco: o.deco || null, glazed: o.glazed || 0 };
+      const r = { kind, spr: o.spr || null, flip: !!o.flip, x: cx + o.cx - w / 2, y: cy + o.cy - h / 2, w, h, z: o.z || (o.spr ? 40 : 30), brk: !!o.brk, hp: 0, hitT: -9, gate: !!o.gate, open: false, v: DD.rand(), fx: o.fx || (o.spr && o.brk ? SPR_FX[o.spr] || null : null), deco: o.deco || null, glazed: o.glazed || 0, obj: !!o.obj, jammed: !!o.jammed, pulseT: 2 + DD.rand() * 3 };
       if (r.brk) r.hp = o.hp || BRK_HP[kind] || 6;
       r.maxHp = r.hp;
       r.zb = W.elevRect(r);
@@ -165,6 +165,16 @@
 
   // security gates (turnstiles) swing open and shut on a timer
   W.update = function (dt) {
+    const P = DD.player, G = DD.game, fighting = DD.director.state === 'fight' || DD.director.state === 'clear';
+    for (const o of W.obstacles) {
+      if (o.gate && o.open && !o.clocked && G.objective && G.objective.type === 'checkpoints' && !P.dead && Math.hypot(P.x - (o.x + o.w / 2), P.y - (o.y + o.h / 2)) < 0.8) {
+        o.clocked = true; G.objectiveHit(o.x + o.w / 2, o.y + o.h / 2); DD.fx.ring(o.x + o.w / 2, o.y + o.h / 2, 0.2, 1.2, '#5fd0ff', 0.3, 3);
+      }
+      if (o.kind === 'array' && fighting) { // broadcasting array: a sonic ring every few seconds while it stands
+        o.pulseT -= dt;
+        if (o.pulseT <= 0) { o.pulseT = DD.rr(5, 7); DD.hazards.add({ type: 'alarm', theme: 'sonic', x: o.x + o.w / 2, y: o.y + o.h / 2, r: 2.8, state: 'tele', tele: 1.2, t: 0, life: 1.8, tick: 0.5, tickT: 0, dmg: 1 }); DD.audio.play('alarm'); }
+      }
+    }
     let any = false; for (const o of W.obstacles) if (o.gate) { any = true; break; }
     if (!any) return;
     W.gateT += dt;
@@ -219,6 +229,7 @@
     F.puff(cx, cy, glass ? '#9fc4dc' : '#8a7a6a', 8, 4, 0.5, 8);
     DD.audio.play(glass ? 'crit' : 'slam');
     if (o.fx && DD.live) DD.live.propBreak(o, cx, cy);
+    if (o.obj && DD.game.objectiveHit) DD.game.objectiveHit(cx, cy);
     if (DD.live) DD.live.blast(cx, cy, 2.6, 5);
     if (glass) { // the shatter bursts outward and cuts anything standing near
       for (const e of DD.enemies.list) {

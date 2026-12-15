@@ -9,6 +9,7 @@
     onPause: null,
   });
 
+  I.defaultKeys = { dash: 'Space', q: 'KeyQ', e: 'KeyE', f: 'KeyF' };
   I.buffered = (name, win) => DD.now() - I.at[name] <= win;
   I.consume = (name) => { I.at[name] = -9; };
   I.reset = () => { I.keys = {}; I.l = false; I.r = false; for (const k in I.at) I.at[k] = -9; };
@@ -25,10 +26,11 @@
     if (BLOCK.has(e.code)) e.preventDefault();
     if (e.repeat) return;
     I.keys[e.code] = true;
-    if (e.code === 'Space') I.at.dash = DD.now();
-    else if (e.code === 'KeyQ') I.at.q = DD.now();
-    else if (e.code === 'KeyE') I.at.e = DD.now();
-    else if (e.code === 'KeyF') I.at.f = DD.now();
+    const K = (DD.settings && DD.settings.keys) || I.defaultKeys; // rebindable in the Employee Handbook
+    if (e.code === K.dash) I.at.dash = DD.now();
+    else if (e.code === K.q) I.at.q = DD.now();
+    else if (e.code === K.e) I.at.e = DD.now();
+    else if (e.code === K.f) I.at.f = DD.now();
     if (DD.audio) DD.audio.unlock();
   });
   window.addEventListener('keyup', (e) => { I.keys[e.code] = false; });

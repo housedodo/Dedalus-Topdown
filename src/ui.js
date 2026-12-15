@@ -6,10 +6,10 @@
   const $ = (id) => document.getElementById(id);
   // HUD icons cut from the level-builder sheet (tiles.js)
   for (const k in (DD.iconData || {})) document.documentElement.style.setProperty('--ic-' + k, 'url(' + DD.iconData[k] + ')');
-  const SCREENS = ['title', 'reward', 'shop', 'blueprint', 'dead', 'pause'];
+  const SCREENS = ['title', 'slots', 'handbook', 'files', 'clockout', 'reward', 'shop', 'blueprint', 'dead', 'pause', 'inventory', 'runreview', 'confirm'];
   let rewardPick = null, cache = {}, bannerTimer = 0;
 
-  UI.show = (id) => { for (const s of SCREENS) $('screen-' + s).classList.toggle('on', s === id); };
+  UI.show = (id) => { for (const s of SCREENS) $('screen-' + s).classList.toggle('on', s === id); if (id !== 'title' && id !== 'pause' && DD.menus) DD.menus.hideStamp(); };
   UI.hide = () => UI.show(null);
   UI.current = () => SCREENS.find((s) => $('screen-' + s).classList.contains('on'));
 
@@ -22,19 +22,33 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
   function tagChip(tag) { return '<span class="chip" style="--c:' + DD.DATA.tagColors[tag] + '">' + esc(tag) + '</span>'; }
 
-  // ── Update reward ────────────────────────────────────────────────────────
-  UI.showReward = function (choices, onPick) {
-    rewardPick = (i) => { if (choices[i]) { DD.audio.play('pick'); UI.hide(); onPick(choices[i]); } };
-    const owned = DD.player.tagCounts;
-    $('reward-cards').innerHTML = choices.map((b, i) => {
-      const have = owned[b.tag] || 0, bt = DD.DATA.tagBonuses[b.tag], next = bt && bt[have + 1];
-      return '<button class="card ' + b.rarity + '" data-i="' + i + '">' +
-        '<div class="card-top">' + tagChip(b.tag) + '<span class="slot">' + esc(b.slot) + '</span><span class="key">' + (i + 1) + '</span></div>' +
-        '<h3>' + esc(b.name) + '</h3><p>' + esc(b.desc) + '</p>' +
-        '<div class="card-foot"><span class="rar">' + b.rarity + '</span>' + (next ? '<span class="syn">' + esc(b.tag) + ' ' + (have + 1) + ': ' + esc(next.desc) + '</span>' : '') + '</div></button>';
-    }).join('');
-    $('reward-cards').querySelectorAll('.card').forEach((el) => el.addEventListener('click', () => rewardPick(+el.dataset.i)));
-    UI.show('reward'); DD.audio.play('ui');
+  // ── Performance Review (service elevator, after every floor) ─────────────
+  // Three benefits packages, one per line: mobility (crimson), offense (amber), defense (teal). Re-route rerolls for $25.
+  UI.showReview = function (ctx) {
+    const D = DD.DATA, P = DD.player, G = DD.game, art = (k) => (DD.uiArt && DD.uiArt[k]) || '';
+    let choices = ctx.choices;
+    const render = () => {
+      $('review-sub').textContent = 'SERVICE ELEVATOR · FLOOR ' + ctx.from + ' → ' + (ctx.from + 1) + ' · SIGN ONE PACKAGE (1 / 2 / 3)';
+      $('rv-sev').textContent = '$' + P.sev; $('rv-tix').textContent = (G.floorKills || 0) + '/' + (G.ticketGoal || 0);
+      $('btn-reroll').disabled = P.sev < D.rerollCost;
+      $('btn-reroll').lastChild.textContent = '[ RE-ROUTE REVIEW ] (Cost: $' + D.rerollCost + ')';
+      $('reward-cards').innerHTML = choices.map((b, i) => {
+        const L = D.benefits[b.benefit] || D.benefits.offense, emb = { mug: 'mug', tube: 'tube', badge: 'badge' }[L.emblem];
+        const stat = b.desc.split('. ')[0].replace(/\.$/, ''), flav = b.desc.slice(stat.length).replace(/^\.\s*/, '') || 'Approved by Facilities.';
+        return '<button class="bcard" data-i="' + i + '" style="--trim:' + L.trim + ';--face:' + L.face + ';--ink:' + L.ink + '">' +
+          '<img class="emb" src="' + art(emb) + '" alt=""><span class="rar">' + b.rarity + '</span>' +
+          '<h3>' + esc(b.name) + '</h3><div class="sub">(' + esc((b.sub || b.slot)) + ')</div>' +
+          '<div class="stat">' + esc(stat) + '</div><div class="flav">' + esc(flav) + '</div>' +
+          '<div class="ben">BENEFIT: ' + L.label.toUpperCase() + '</div><span class="sbtn">[ SELECT BENEFIT ]</span></button>';
+      }).join('');
+      $('reward-cards').querySelectorAll('.bcard').forEach((el) => {
+        el.addEventListener('click', () => rewardPick(+el.dataset.i));
+        el.addEventListener('mouseenter', () => { $('reward-cards').querySelectorAll('.sel').forEach((x) => x.classList.remove('sel')); el.classList.add('sel'); });
+      });
+    };
+    rewardPick = (i) => { if (choices[i]) { DD.audio.play('stamp'); UI.hide(); rewardPick = null; ctx.onPick(choices[i]); } };
+    $('btn-reroll').onclick = () => { const n = ctx.reroll(choices); if (n && n.length) { choices = n; DD.audio.play('pick'); render(); } };
+    render(); UI.show('reward'); DD.audio.play('ui');
   };
 
   // ── Stevie's Burger Joint ───────────────────────────────────────────────
@@ -81,11 +95,6 @@
     render(); UI.show('blueprint');
   };
 
-  UI.showDead = function (s) {
-    $('dead-stats').innerHTML = '<div><b>' + s.floor + '</b><span>Floor reached</span></div><div><b>' + s.kills + '</b><span>Tickets solved</span></div><div><b>' + s.sev + '</b><span>Budget earned</span></div><div><b>' + s.patents + '</b><span>Updates installed</span></div>';
-    UI.show('dead');
-  };
-
   // ── HUD (updated every frame, DOM touched only on change) ────────────────
   function setIfChanged(key, el, val, html) { if (cache[key] !== val) { cache[key] = val; if (html) el.innerHTML = val; else el.textContent = val; } }
   UI.update = function () {
@@ -96,7 +105,7 @@
     const hpKey = P.hp + '/' + P.maxHp;
     if (cache.hp !== hpKey) { // punch card: one slot per HP, lost HP are punched out
       cache.hp = hpKey; const hp = $('hp'), low = P.hp / P.maxHp <= 0.34; let h = '';
-      for (let i = 0; i < P.maxHp; i++) h += '<i class="' + (i < Math.ceil(P.hp) ? (low ? 'on low' : 'on') : 'punched') + '"></i>';
+      for (let i = 0; i < P.maxHp; i++) { const f = i / Math.max(1, P.maxHp - 1); h += '<i style="--segc:' + (f < 0.45 ? '#38a850' : f < 0.75 ? '#8cc040' : '#e0c030') + '" class="' + (i < Math.ceil(P.hp) ? (low ? 'on low' : 'on') : 'punched') + '"></i>'; }
       hp.querySelector('.slots').innerHTML = h; hp.querySelector('.num').textContent = Math.max(0, Math.ceil(P.hp)) + '/' + P.maxHp;
     }
     { const t = Math.max(0, G.time - (G.floorStart || 0)), par = 120, ot = t > par, sh = ot ? t - par : t, mm = Math.floor(sh / 60), ss = Math.floor(sh % 60);
@@ -107,7 +116,7 @@
     const bk = boss ? Math.round(boss.hp / boss.maxHp * 100) : -1;
     if (cache.boss !== bk) {
       cache.boss = bk; $('bossbar').classList.toggle('on', !!boss);
-      if (boss) { $('bossname').innerHTML = esc(boss.def.title || boss.def.name); $('bossfill').style.width = bk + '%'; $('bossghost').style.width = bk + '%'; }
+      if (boss) { $('bossname').innerHTML = '<span>' + esc((boss.def.title || boss.def.name).replace(' — ', ' - ').toUpperCase()) + '</span>'; $('bossfill').style.width = bk + '%'; $('bossghost').style.width = bk + '%'; }
     }
     const maxCh = P.maxCharges();
     if (cache.mc !== maxCh) { cache.mc = maxCh; let h = ''; for (let i = 0; i < maxCh; i++) h += '<i class="dpip"><b></b></i>'; $('dash').innerHTML = h; cache.dp = null; }
@@ -117,11 +126,15 @@
     const qf = Math.round((1 - P.qcd / D.player.stapler.cd) * 100), ef = Math.round((1 - P.ecd / (D.player.escalate.cd * Math.max(0.2, 1 + P.stats.escCd))) * 100);
     if (cache.q !== qf) { cache.q = qf; $('sk-q').style.setProperty('--p', qf + '%'); $('sk-q').classList.toggle('ready', qf >= 100); }
     if (cache.e !== ef) { cache.e = ef; $('sk-e').style.setProperty('--p', ef + '%'); $('sk-e').classList.toggle('ready', ef >= 100); }
-    setIfChanged('sev', $('sev'), P.sev); setIfChanged('tix', $('tix'), G.runStats ? G.runStats.kills : 0);
+    setIfChanged('sev', $('sev'), '$' + String(Math.max(0, P.sev)).padStart(3, '0'));
+    setIfChanged('tix', $('tix'), String(G.floorKills || 0).padStart(2, '0') + '/' + String(G.ticketGoal || 0).padStart(2, '0'));
+    { const dr = DD.director, n = dr.def ? dr.def.waves.length : 1, w = dr.state === 'clear' ? 100 : Math.round(Math.max(0, dr.wave) / n * 100 + (dr.state === 'fight' && dr.plan && dr.plan[dr.wave] ? (1 - (dr.queue.length + DD.enemies.aliveCount()) / Math.max(1, dr.plan[dr.wave].length)) * 100 / n : 0));
+      if (cache.wf !== w) { cache.wf = w; $('wavefill').style.width = DD.clamp(w, 0, 100) + '%'; } }
+    { const ob = G.objective; setIfChanged('obj', $('objective'), ob ? (ob.have >= ob.need ? 'DONE: ' : 'OBJECTIVE: ') + ob.label.toUpperCase() + ' ' + Math.min(ob.have, ob.need) + '/' + ob.need : ''); }
     { const ot = P.overtime > 0 ? Math.ceil(P.overtime * 2) / 2 : 0; setIfChanged('ot', $('status'), ot ? '<span class="chip">Overtime ' + ot.toFixed(1) + 's<small>swings −20% · dashes slower</small></span>' : '', true); }
     setIfChanged('heat', $('heat'), G.heat ? 'HEAT ' + G.heat : '');
     setIfChanged('floor', $('floorName'), G.floorLabel || '');
-    setIfChanged('wave', $('waveInfo'), G.waveLabel || '');
+    setIfChanged('wave', $('waveInfo'), (G.waveLabel || 'STAND BY').toUpperCase());
     const pk = P.boons.map((b) => b.id).join(',');
     if (cache.boons !== pk) {
       cache.boons = pk;
@@ -136,6 +149,5 @@
     const cur = UI.current();
     if (cur === 'shop' && shopBuy && /^Digit[1-6]$/.test(e.code)) shopBuy(+e.code.slice(5) - 1);
     if ((cur === 'reward' || cur === 'blueprint') && rewardPick && /^Digit[1-3]$/.test(e.code)) rewardPick(+e.code.slice(5) - 1);
-    if (e.code === 'Enter' && (cur === 'title' || cur === 'dead')) DD.game.newRun();
   });
 })();
