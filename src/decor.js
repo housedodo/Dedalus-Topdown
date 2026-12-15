@@ -1,6 +1,6 @@
 /* decor.js — environment art, baked once per floor into a cached canvas.
  * Bland corporate surfaces (greige carpet, laminate, fluorescent light) but drawn with the same ink outlines as the characters.
- * Layers: outer rooms (faded) → arena carpet + Greek-key rug → lip → back walls with ceiling → wall-side props.
+ * Layers: outer rooms (faded) → arena floor → lip → back walls with ceiling → wall-side props.
  * Dynamic obstacles (pillars, desks, partitions) are drawn per frame via D.drawObstacle so they can depth-sort with actors.
  */
 (function () {
@@ -63,7 +63,7 @@
     cone: { along: 0.4, depth: 0.4, low: true, draw(g, x, y, w, h) { const c = P(x + w / 2, y + h / 2, 0); g.save(); g.translate(c[0], c[1]); A.flat(g, A.poly([[-6, 0], [6, 0], [2, -16], [-2, -16]]), '#e0762c', 2); A.line(g, -4, -7, 4, -7, 2.4, '#f2eadb'); g.restore(); } },
     wetsign: { along: 0.5, depth: 0.4, low: true, draw(g, x, y, w, h) { const c = P(x + w / 2, y + h / 2, 0); g.save(); g.translate(c[0], c[1]); A.flat(g, A.poly([[-7, 0], [7, 0], [4, -20], [-4, -20]]), '#e5c23a', 2); A.flat(g, A.ell(0, -12, 2, 2), '#222', 1); g.restore(); } },
 
-    // ── themed props (Styx lobby, call centre, Tartarus) ──
+    // ── themed props (lobby, call centre, executive suite) ──
     kiosk: { along: 0.75, depth: 0.6, draw(g, x, y, w, h, f) { box(g, x, y, w, h, 56, '#3c4650'); box(g, x + 0.06, y + 0.06, w - 0.12, h - 0.12, 62, '#2c343c', { z0: 52, lw: 1.6 }); fillPoly(g, fq(f, x, y, w, h, 0.14, 0.86, 28, 48), '#5fd6ea', 1.6); fillPoly(g, fq(f, x, y, w, h, 0.22, 0.6, 36, 41), 'rgba(255,255,255,0.55)', 0); fillPoly(g, fq(f, x, y, w, h, 0.3, 0.7, 10, 16), '#1b2228', 1.2); }, glow: ['#5fd6ea', 46] },
     bench: { along: 1.4, depth: 0.6, draw(g, x, y, w, h, f) { box(g, x, y, w, h, 14, '#5b2f33'); box(g, x, y, w, h * 0.3, 34, '#6c3a3e', { z0: 14, lw: 1.8 }); } },
     stanchion: { along: 0.5, depth: 0.5, low: true, draw(g, x, y, w, h) { const c = P(x + w / 2, y + h / 2, 0); g.save(); g.translate(c[0], c[1]); A.line(g, 0, 0, 0, -24, 3.4, INK); A.line(g, 0, 0, 0, -23, 1.8, '#d6b45a'); A.flat(g, A.ell(0, -25, 3.6, 2), '#e6c870', 1.4); g.strokeStyle = INK; g.lineWidth = 4.4; g.beginPath(); g.moveTo(0, -19); g.quadraticCurveTo(14, -8, 28, -17); g.stroke(); g.strokeStyle = '#a3232b'; g.lineWidth = 2.4; g.stroke(); g.restore(); } },
@@ -108,7 +108,7 @@
       fillPoly(g, Q(ta + 0.35, tb - 0.35, 32, 76), '#1c2328', 2.2);
       fillPoly(g, Q(ta + 0.45, tb - 0.45, 38, 70), '#3a5a69', 0);
       fillPoly(g, Q(ta + 0.45, tb - 0.45, 38, 52), '#c9bd96', 0);
-      const word = ['SOAR.', 'SYNERGY', 'FLY SAFE', 'WAX ON', 'GO HIGHER', 'Q3 GOALS'][Math.floor(r() * 6)];
+      const word = ['TEAMWORK', 'SYNERGY', 'SAFETY 1ST', 'KPIs!', 'BE PROACTIVE', 'Q3 GOALS'][Math.floor(r() * 6)];
       planeText(g, wall, wall === 'a' ? ta + 0.5 : tb - 0.5, 62, (gg) => { gg.fillStyle = '#f2eee2'; gg.font = '700 11px sans-serif'; gg.fillText(word, 5, 0); });
       const c = W2((ta + tb) / 2 + 0.05, 58); g.fillStyle = '#e5c23a'; g.beginPath(); g.ellipse(c[0], c[1], 4, 2.6, 0, 0, TAU); g.fill();
     },
@@ -258,60 +258,13 @@
       if (!border && r() < 0.0) { g.strokeStyle = 'rgba(8,10,12,0.55)'; g.lineWidth = 1.4; g.beginPath(); let u = r(), v = r(); g.moveTo(...P(i + u, j + v)); for (let s = 0; s < 4; s++) { u = DD.clamp(u + (r() - 0.5) * 0.5, 0, 1); v = DD.clamp(v + (r() - 0.5) * 0.5, 0, 1); g.lineTo(...P(i + u, j + v)); } g.stroke(); }
       if (!border && r() < 0.08) { const p = P(i + 0.5, j + 0.5); g.fillStyle = 'rgba(40,30,20,0.13)'; g.beginPath(); g.ellipse(p[0], p[1], 10 + r() * 14, 5 + r() * 7, 0, 0, TAU); g.fill(); }
     }
-    // rug, Greek-key border and the labyrinth seal
-    if (!dc.noRug) {
-    const rw = Math.min(11, w - 8), rh = Math.min(11, h - 8), rx = (w - rw) / 2, ry = (h - rh) / 2;
-    g.globalAlpha = 0.6; fillPoly(g, [P(rx, ry), P(rx + rw, ry), P(rx + rw, ry + rh), P(rx, ry + rh)], pal.rug, 0); g.globalAlpha = 1;
-    g.strokeStyle = pal.rugLine; g.globalAlpha = 0.45; g.lineWidth = 2; poly(g, [P(rx, ry), P(rx + rw, ry), P(rx + rw, ry + rh), P(rx, ry + rh)]); g.stroke();
-    poly(g, [P(rx + 0.55, ry + 0.55), P(rx + rw - 0.55, ry + 0.55), P(rx + rw - 0.55, ry + rh - 0.55), P(rx + 0.55, ry + rh - 0.55)]); g.stroke();
-    g.lineWidth = 1.5; g.globalAlpha = 0.34;
-    const key = [[0, 0], [0, 0.26], [0.34, 0.26], [0.34, 0.07], [0.14, 0.07], [0.14, 0.17]];
-    const edges = [[rx + 0.12, ry + 0.12, 1, 0, 0, 1, rw - 0.24], [rx + rw - 0.12, ry + 0.12, 0, 1, -1, 0, rh - 0.24], [rx + rw - 0.12, ry + rh - 0.12, -1, 0, 0, -1, rw - 0.24], [rx + 0.12, ry + rh - 0.12, 0, -1, 1, 0, rh - 0.24]];
-    for (const [ox, oy, ux, uy, nx, ny, len] of edges) for (let s = 0; s < len - 0.4; s += 0.5) { g.beginPath(); key.forEach(([a, b], idx) => { const p = P(ox + ux * (s + a) + nx * b, oy + uy * (s + a) + ny * b); if (idx) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.stroke(); }
-    const cp = P(w / 2, h / 2); g.save(); g.translate(cp[0], cp[1]); g.scale(1, 0.5); g.globalAlpha = 0.4; g.strokeStyle = pal.rugLine;
-    [[1.0, 0.2, 6.0], [1.7, 0.2, 2.4], [2.4, 0.2, 5.4], [3.1, 0.2, 3.0]].forEach(([rr, a0, a1], idx) => { g.lineWidth = 2.4; g.beginPath(); g.arc(0, 0, rr * 45.25, a0 + idx * 1.3, a1 + idx * 1.3); g.stroke(); });
-    g.lineWidth = 1.4; for (let a = 0; a < TAU; a += TAU / 24) { g.beginPath(); g.moveTo(Math.cos(a) * 3.5 * 45.25, Math.sin(a) * 3.5 * 45.25); g.lineTo(Math.cos(a) * 3.8 * 45.25, Math.sin(a) * 3.8 * 45.25); g.stroke(); }
-    g.beginPath(); g.arc(0, 0, 0.35 * 45.25, 0, TAU); g.fillStyle = pal.rugLine; g.globalAlpha = 0.3; g.fill(); g.restore(); g.globalAlpha = 1;
-    }
-
-    // themed floor detail: cable troughs (bullpen), gold labyrinth inlay + lava cracks (Tartarus)
+    // themed floor detail: cable troughs (bullpen)
     if (dc.cables) {
       g.lineCap = 'round'; g.lineJoin = 'round';
       for (let n = 0; n < 7; n++) {
         let u = r() * w, v = r() * h, a = r() * TAU; const pts = [[u, v]];
         for (let k = 0; k < 9; k++) { a += (r() - 0.5) * 0.9; u = DD.clamp(u + Math.cos(a) * 1.4, 1.3, w - 1.3); v = DD.clamp(v + Math.sin(a) * 1.4, 1.3, h - 1.3); pts.push([u, v]); }
         for (const [lw, col] of [[7, '#0d0e10'], [4.4, '#1d1f23'], [1.4, '#3b3e44']]) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); pts.forEach(([a1, b1], i) => { const p = P(a1, b1); if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.stroke(); }
-      }
-    }
-    if (dc.inlay) { // gold labyrinth inlaid in the marble
-      const n = Math.max(6, Math.min(10, Math.floor(Math.min(w, h) - 8))), ox = Math.floor((w - n) / 2), oy = Math.floor((h - n) / 2), mr = rng32(seed ^ 0xabc);
-      const seen = new Uint8Array(n * n), passR = new Uint8Array(n * n), passD = new Uint8Array(n * n), st = [[0, 0]]; seen[0] = 1;
-      while (st.length) {
-        const [i, j] = st[st.length - 1], nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a1, b1]) => i + a1 >= 0 && j + b1 >= 0 && i + a1 < n && j + b1 < n && !seen[(j + b1) * n + i + a1]);
-        if (!nb.length) { st.pop(); continue; }
-        const [a1, b1] = nb[Math.floor(mr() * nb.length)]; seen[(j + b1) * n + i + a1] = 1;
-        if (a1 === 1) passR[j * n + i] = 1; else if (a1 === -1) passR[j * n + i - 1] = 1; else if (b1 === 1) passD[j * n + i] = 1; else passD[(j - 1) * n + i] = 1;
-        st.push([i + a1, j + b1]);
-      }
-      g.lineCap = 'round';
-      const seg = (x0, y0, x1, y1) => { const a1 = P(ox + x0, oy + y0), b1 = P(ox + x1, oy + y1); g.beginPath(); g.moveTo(a1[0], a1[1]); g.lineTo(b1[0], b1[1]); g.stroke(); };
-      for (const [col, lw, al] of [['#0b0b0e', 5, 0.55], ['#d6b45a', 2.2, 0.6]]) {
-        g.strokeStyle = col; g.lineWidth = lw; g.globalAlpha = al;
-        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-          if (!passR[j * n + i] && i < n - 1) seg(i + 1, j, i + 1, j + 1);
-          if (!passD[j * n + i] && j < n - 1) seg(i, j + 1, i + 1, j + 1);
-        }
-        seg(0, 0, n, 0); seg(0, n, n, n); seg(0, 1, 0, n); seg(n, 0, n, n - 1);
-      }
-      g.globalAlpha = 1;
-    }
-    if (dc.lava) {
-      g.lineCap = 'round'; g.lineJoin = 'round';
-      for (let n = 0; n < dc.lava; n++) {
-        const edge = r(); let u = edge < 0.5 ? 2 + r() * (w - 4) : (r() < 0.5 ? 1.6 : w - 1.6), v = edge < 0.5 ? (r() < 0.5 ? 1.6 : h - 1.6) : 2 + r() * (h - 4), a = Math.atan2(h / 2 - v, w / 2 - u) + (r() - 0.5);
-        const pts = [[u, v]]; for (let k = 0; k < 6; k++) { a += (r() - 0.5) * 1.1; u = DD.clamp(u + Math.cos(a) * 0.9, 1.2, w - 1.2); v = DD.clamp(v + Math.sin(a) * 0.9, 1.2, h - 1.2); pts.push([u, v]); }
-        for (const [lw, col, al] of [[9, '#07070a', 0.8], [5, '#d8431a', 0.95], [2.2, '#ffd27a', 0.95]]) { g.strokeStyle = col; g.globalAlpha = al; g.lineWidth = lw; g.beginPath(); pts.forEach(([a1, b1], i) => { const p = P(a1, b1); if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.stroke(); }
-        g.globalAlpha = 1; for (let k = 1; k < pts.length; k += 2) { const p = P(pts[k][0], pts[k][1]); glows.push([p[0], p[1], 56, 28, '#ff6a2a', 0.3]); }
       }
     }
     // floor character: veining + glossy window reflections (marble), foot-traffic wear + markings (carpet), AO along walls

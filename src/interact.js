@@ -1,4 +1,4 @@
-/* interact.js — the living room: loose litter that actors kick around, flickering lamps, ambient events (drips, sparks, lava pops, wind),
+/* interact.js — the living room: loose litter that actors kick around, flickering lamps, ambient events (drips, sparks, wind),
  * and what interactive props do when they are smashed (toner cloud, server shock, cooler flood, fuel-drum fire). Sim only; render.js draws it. */
 (function () {
   'use strict';
@@ -90,10 +90,6 @@
     if ((N.spark -= dt) <= 0) { // frayed wiring spitting out of the walls
       N.spark = rr(2.5, 7); const onA = DD.rand() < 0.5, t = rr(2, (onA ? W.w : W.h) - 2), x = onA ? t : 0.25, y = onA ? 0.25 : t;
       F.spark(x, y, '#ffd27a', 8, 6, 0.55, rr(40, 90)); F.flash(x, y, 30, '#ffd27a', rr(40, 90));
-    }
-    if (id === 'tartarus' && (N.pop -= dt) <= 0) { // magma bubbling through the cracks
-      N.pop = rr(0.4, 1.6); const e = DD.rand() < 0.5, x = e ? rr(1.4, W.w - 1.4) : (DD.rand() < 0.5 ? 1.5 : W.w - 1.5), y = e ? (DD.rand() < 0.5 ? 1.5 : W.h - 1.5) : rr(1.4, W.h - 1.4);
-      F.puff(x, y, '#ff7a2a', 3, 3, 0.5, 5); F.spark(x, y, '#ffd27a', 5, 6, 0.8, 8);
     }
     if (id === 'styx' && (N.pop -= dt) <= 0) { N.pop = rr(1, 3); const h = DD.hazards.list.find((q) => q.type === 'styx' && DD.rand() < 0.4); if (h) { const a = rr(0, 6.28), r = rr(0.2, h.r * 0.8); F.ring(h.x + Math.cos(a) * r, h.y + Math.sin(a) * r, 0.05, 0.7, '#8fc4d8', 0.7, 1.6); } }
   };

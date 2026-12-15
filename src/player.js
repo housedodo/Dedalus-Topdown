@@ -142,7 +142,7 @@
     if (P.charges < maxCh) P.charges = Math.min(maxCh, P.charges + dt * (P.overtime > 0 ? 0.55 : 1) / (D.dash.recharge * Math.max(0.25, 1 + S.dashRecharge)));
 
     // aim (ground point under the cursor, at chest height)
-    // Overtime: wading through the Styx clocks you in. Slower swings, slower dashes, heavier feet, for a few seconds after you climb out.
+    // Overtime: wading through the flooded zone clocks you in. Slower swings, slower dashes, heavier feet, for a few seconds after you climb out.
     if (DD.hazards.styxAt(P.x, P.y)) {
       if (P.overtime <= 0) { DD.fx.float(P.x, P.y - 0.4, 'OVERTIME', '#7fe0d0', 17); DD.fx.ring(P.x, P.y, 0.3, 1.4, '#7fe0d0', 0.4, 3); }
       P.overtime = 5;

@@ -57,7 +57,7 @@
     o = o || {};
     if (e.dead || e.spawnT > 0) return false;
     const G = DD.game, def = e.def;
-    if (e.shield > 0 && !o.dot) { // Siren shield soaks one hit
+    if (e.shield > 0 && !o.dot) { // HR Rep shield soaks one hit
       e.shield--; e.flash = 0.08;
       DD.fx.ring(e.x, e.y, 0.3, 1.2, '#8fe8ff', 0.25, 3);
       DD.fx.float(e.x, e.y, 'BLOCKED', '#8fe8ff', 13);

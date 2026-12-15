@@ -9,7 +9,7 @@
     H.list.length = 0;
     const W = DD.world;
     for (const s of W.staticHazards) H.list.push({ type: s.type, x: W.w / 2 + s.cx + DD.rr(-0.8, 0.8), y: W.h / 2 + s.cy + DD.rr(-0.8, 0.8), r: s.r * DD.rr(0.88, 1.18), state: 'active', t: 0, life: Infinity, slow: s.slow || (s.type === 'styx' ? 0.55 : 0.5) });
-    const sty = H.list.filter((h) => h.type === 'styx'); if (sty.length) sty[Math.floor(sty.length / 2)].boat = true; // the ferryman works the middle channel
+    const sty = H.list.filter((h) => h.type === 'styx'); if (sty.length) sty[Math.floor(sty.length / 2)].boat = true; // legacy flood zones (unused)
     for (const r of W.rules) r.timer = r.every * 0.7;
   };
   H.add = (h) => { H.list.push(h); return h; };

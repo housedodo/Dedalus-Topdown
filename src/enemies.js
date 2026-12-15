@@ -125,7 +125,7 @@
     },
   };
 
-  // ───────────────────────── SHOOTER (Paper Harpy) ─────────────────────────
+  // ───────────────────────── SHOOTER (Karo Kevin) ─────────────────────────
   AI.shooter = {
     init(e) { e.state = 'move'; e.cd = DD.rr(0.6, 1.6); e.orbit = DD.rand() < 0.5 ? -1 : 1; },
     reset(e) { e.state = 'move'; e.cd = Math.max(e.cd, 0.6); },
@@ -166,7 +166,7 @@
     },
   };
 
-  // ───────────────────────── BRUISER (Talos Security) ─────────────────────────
+  // ───────────────────────── BRUISER (Security Guard) ─────────────────────────
   AI.bruiser = {
     init(e) { e.state = 'chase'; e.cd = DD.rr(0.8, 1.6); },
     reset(e) { e.state = 'chase'; e.cd = Math.max(e.cd, 0.6); },
@@ -202,7 +202,7 @@
     },
   };
 
-  // ───────────────────────── BUFFER (HR Siren) ─────────────────────────
+  // ───────────────────────── BUFFER (HR Rep) ─────────────────────────
   AI.buffer = {
     init(e) { e.state = 'move'; e.cd = DD.rr(1.5, 3); e.tethers = []; e.orbit = DD.rand() < 0.5 ? -1 : 1; },
     reset(e) { e.state = 'move'; e.cd = Math.max(e.cd, 1); },

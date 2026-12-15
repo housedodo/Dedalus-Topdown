@@ -93,12 +93,6 @@
     const lean = dash ? 10 : (mv ? 3.5 : 0) - (H.charging ? 3 : 0);
     const bob = mv ? -Math.abs(Math.sin(ph)) * 2.5 : Math.sin(t * 2.4) * 0.8;
     const skin = c('#e8b896'), shirt = c('#efe8d6'), pants = c('#2d3242'), shoe = c('#15171e'), red = c('#d1342f');
-    if (dash) { // wax wings
-      for (let side = 0; side < 2; side++) for (let i = 0; i < 4; i++) {
-        const a = Math.PI + 0.62 - i * 0.3 + side * 0.22, L = 20 + i * 5, ox = lean - 1, oy = -45 + bob + side * 3;
-        A.cel(g, A.seg(ox, oy, 3.6, ox + Math.cos(a) * L, oy + Math.sin(a) * L, 1.4), c(side ? '#f6c85a' : '#c8942c'), { lw: 2.4 });
-      }
-    }
     const s = mv ? Math.sin(ph) * 8 : 0, l1 = mv ? Math.max(0, Math.cos(ph)) * 4 : 0, l2 = mv ? Math.max(0, -Math.cos(ph)) * 4 : 0, hip = -26 + bob, dl = dash ? 9 : 0;
     leg(g, -3, hip, -5 - s * 0.4 - dl * 0.4, -14, -8 - s - dl, -2 - l2, pants, 3.6, shoe);
     leg(g, 3, hip, 5 + s * 0.4, -14, 8 + s * 0.6, -2 - l1, pants, 3.8, shoe);
@@ -165,32 +159,10 @@
     A.line(g, hx + 1, hy - 2.4, hx + 6, hy - 1.6, 1.6, INK);
   };
 
-  // ───────────────────────── HARPY: paper-winged printer pest ─────────────────────────
-  function feather(g, x, y, a, len, wid, col) {
-    A.cel(g, A.seg(x, y, wid, x + Math.cos(a) * len, y + Math.sin(a) * len, wid * 0.35), col, { lw: 2.2 });
-    g.strokeStyle = 'rgba(40,40,60,0.35)'; g.lineWidth = 1;
-    for (let k = 0.3; k < 0.8; k += 0.22) { g.beginPath(); g.moveTo(x + Math.cos(a) * len * k - Math.sin(a) * wid * 0.4, y + Math.sin(a) * len * k + Math.cos(a) * wid * 0.4); g.lineTo(x + Math.cos(a) * len * k + Math.sin(a) * wid * 0.4, y + Math.sin(a) * len * k - Math.cos(a) * wid * 0.4); g.stroke(); }
-  }
-  SH.harpy = (g, e, H) => {
-    const c = H.c, t = H.t, wind = e.state === 'windup', flap = wind ? 0.7 : Math.sin(t * 14) * 0.55;
-    g.translate(0, -40 + Math.sin(t * 3) * 2.5);
-    const paper = c('#ece6d3');
-    for (let i = 0; i < 4; i++) feather(g, -3, -6, Math.PI + 0.9 - i * 0.34 - flap * 0.5, 30 - i * 3.5, 5.5, c('#cfc8b3')); // far wing
-    for (let i = 0; i < 4; i++) feather(g, 3, -6, -0.9 + i * 0.34 + flap * 0.5, 30 - i * 3.5, 5.5, paper);                 // near wing
-    // legs / talons
-    A.line(g, -3, 10, -5, 19, 2.4, INK); A.line(g, 3, 10, 5, 19, 2.4, INK);
-    A.line(g, -3, 10, -5, 19, 1.2, '#e49b2a'); A.line(g, 3, 10, 5, 19, 1.2, '#e49b2a');
-    A.cel(g, A.blob([[0, -17], [9, -9], [8, 6], [0, 13], [-8, 6], [-9, -9]]), paper);
-    A.flat(g, A.ell(2, -3, 3.6, 3.6), c('#c4364a'), 1.8); // APPROVED stamp
-    A.line(g, 0.4, -3, 3.6, -3, 1, '#f4efe0');
-    const hx = H.lx * 1.5, hy = -24;
-    A.cel(g, A.ell(hx, hy, 7.2, 7.2), c('#f4efe0'));
-    A.cel(g, A.poly([[hx - 7, hy - 3], [hx - 9, hy - 11], [hx - 3, hy - 7], [hx - 1, hy - 13], [hx + 3, hy - 7], [hx + 8, hy - 9], [hx + 6, hy - 2]]), c('#1d1a24'), { lw: 2.2 });
-    A.cel(g, A.poly([[hx + H.lx * 5 + 0, hy + H.ly * 3 - 3], [hx + H.lx * 14, hy + H.ly * 5 + 1], [hx + H.lx * 5, hy + H.ly * 3 + 3.5]]), c('#e49b2a'), { lw: 2 });
-    eye(g, hx + 2.2, hy - 1, 1.8, wind ? '#ff3b3b' : '#7a1f2a', wind);
-  };
+  // ───────────────────────── SHOOTER fallback: Karo Kevin ─────────────────────────
+  SH.harpy = (g, e, H) => SH.intern(g, e, H); // same office-worker build, the sprite atlas gives him the karo shirt
 
-  // ───────────────────────── TALOS: bronze facilities automaton ─────────────────────────
+  // ───────────────────────── SECURITY GUARD fallback ─────────────────────────
   SH.talos = (g, e, H) => {
     const c = H.c, t = H.t, wind = e.state === 'windup', rec = e.state === 'recover', up = wind ? H.prog : 0;
     const bob = Math.sin(t * 4) * 1.2, bronze = c('#b0762e'), dk = c('#6d4a1e'), gold = c('#d9a24d');
@@ -220,7 +192,7 @@
     const sp = (t * 1.3) % 1; g.fillStyle = 'rgba(220,230,235,' + (0.5 - sp * 0.5).toFixed(2) + ')'; g.beginPath(); g.arc(-27, -72 - sp * 22, 3 + sp * 5, 0, TAU); g.fill();
   };
 
-  // ───────────────────────── SIREN: HR compliance officer ─────────────────────────
+  // ───────────────────────── HR REP fallback ─────────────────────────
   SH.siren = (g, e, H) => {
     const c = H.c, t = H.t, cast = e.state === 'cast', fl = -7 + Math.sin(t * 2.6) * 2.5, ar = cast ? H.prog : 0;
     const dress = c('#8a63c9'), skin = c('#e6c2b0');
