@@ -264,7 +264,7 @@
     const base = carpetTex(dc.carpet || 'check', pal.carpet, dc.contrast);
     groundFill(g, base, 0, 0, w, h);
     g.save(); poly(g, [P(0, 0), P(w, 0), P(w, h), P(0, h)]); g.clip(); // square carpet tiles: faint checker + a seam on every tile
-    for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if ((i + j) & 1) { g.fillStyle = 'rgba(255,255,255,0.035)'; poly(g, [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]); g.fill(); }
+    for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if ((i + j) & 1) { g.fillStyle = dc.checker ? pal.checker : 'rgba(255,255,255,0.035)'; poly(g, [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]); g.fill(); }
     g.strokeStyle = 'rgba(0,0,0,0.13)'; g.lineWidth = 1;
     for (let i = 1; i < w; i++) { g.beginPath(); g.moveTo(...P(i, 0)); g.lineTo(...P(i, h)); g.stroke(); }
     for (let j = 1; j < h; j++) { g.beginPath(); g.moveTo(...P(0, j)); g.lineTo(...P(w, j)); g.stroke(); }

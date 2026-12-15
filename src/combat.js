@@ -2,9 +2,37 @@
 (function () {
   'use strict';
   const DD = (window.DD = window.DD || {});
-  const C = (DD.combat = { projs: [] });
+  const C = (DD.combat = { projs: [], lobs: [] });
 
-  C.clear = () => { C.projs.length = 0; };
+  C.clear = () => { C.projs.length = 0; C.lobs.length = 0; };
+
+  // ── Thrown utilities (Coffee Thermos): a lob that flies over cover and splashes where it lands ──
+  C.lob = function (o) { C.lobs.push(Object.assign({ t: 0, spin: DD.rand() * 6 }, o)); };
+  function splash(l) {
+    const u = l.u, x = l.x1, y = l.y1;
+    DD.fx.splash(x, y); DD.fx.ring(x, y, 0.3, u.radius, '#a0683a', 0.35, 4); DD.fx.addShake(5); DD.audio.play('hit');
+    DD.fx.steam(x, y, 6); DD.world.smashNear(x, y, u.radius * 0.7, 1);
+    for (const e of DD.enemies.list) {
+      if (e.dead || e.spawnT > 0 || Math.hypot(e.x - x, e.y - y) > u.radius + e.r) continue;
+      if (C.playerHit(e, u.dmg, { kb: u.kb, ang: Math.atan2(e.y - y, e.x - x), poise: u.poise, stagger: u.hitstun, hitstop: 0.05, callout: 'thud' }) && !e.dead) { e.burnT = Math.max(e.burnT, u.burn); e.burnDps = Math.max(e.burnDps, 1); }
+    }
+  }
+
+  // ── Clipboard Shield: does a guard in front of the player stop a hit coming from (fx, fy)? ──
+  C.guardBlocks = function (fx, fy) {
+    const P = DD.player; if (P.state !== 'guard') return false;
+    const w = P.weapon(), g = w.guard; if (!g) return false;
+    if (Math.abs(DD.angleDiff(P.aim, Math.atan2(fy - P.y, fx - P.x))) > g.arc / 2) return false;
+    if (P.charges < g.cost) { // out of coffee: the guard breaks
+      P.state = 'free'; DD.fx.float(P.x, P.y - 0.4, 'GUARD BREAK', '#ff8a6a', 16); DD.audio.play('hurt'); return false;
+    }
+    P.charges -= g.cost; P.flash = 0.06;
+    const perfect = P.guardT <= g.perfect, cx = P.x + Math.cos(P.aim) * 0.6, cy = P.y + Math.sin(P.aim) * 0.6;
+    DD.fx.sprite('fx_spark', cx, cy, 34, { life: 0.16, scale: perfect ? 1.2 : 0.8 }); DD.fx.paper(cx, cy, perfect ? 5 : 2, 34);
+    if (perfect) { P.counterUntil = DD.game.time + g.counter; DD.fx.callout('fx_whack', cx, cy, 1.0, 'COUNTER!'); DD.fx.addHitstop(0.1); DD.fx.addShake(5); DD.audio.play('crit'); }
+    else { DD.fx.float(cx, cy, 'BLOCKED', '#e8d8b8', 15); DD.fx.addHitstop(0.04); DD.audio.play('block'); }
+    return true;
+  };
 
   // ── Projectiles (both sides) ─────────────────────────────────────────────
   C.fireProj = function (o) {
@@ -30,13 +58,16 @@
               if (p.pierce-- <= 0) { dead = true; break; }
             }
           }
-        } else if (Math.hypot(P.x - p.x, P.y - p.y) < P.r + p.r) {
-          if (C.hurtPlayer(p.dmg, p.x - p.vx, p.y - p.vy)) dead = true;
+        } else if (Math.hypot(P.x - p.x, P.y - p.y) < P.r + p.r + (P.state === 'guard' ? 0.35 : 0)) {
+          if (C.guardBlocks(p.x - p.vx, p.y - p.vy)) { // batted back: the bullet becomes yours
+            p.friendly = true; p.vx = -p.vx * 1.2; p.vy = -p.vy * 1.2; p.ang = Math.atan2(p.vy, p.vx); p.t = 0; p.hit = []; p.color = '#ffd37a';
+          } else if (C.hurtPlayer(p.dmg, p.x - p.vx, p.y - p.vy)) dead = true;
           else if (P.iframe > 0) { /* dashed through it */ } else dead = true;
         }
       }
       if (dead) { C.projs[i] = C.projs[C.projs.length - 1]; C.projs.pop(); }
     }
+    for (let i = C.lobs.length - 1; i >= 0; i--) { const l = C.lobs[i]; l.t += dt; if (l.t >= l.T) { splash(l); C.lobs.splice(i, 1); } }
   };
 
   // ── Player side ──────────────────────────────────────────────────────────
@@ -74,15 +105,22 @@
       const kb = (o.kb || 0) * (1 - def.kbResist);
       e.kvx += Math.cos(ang) * kb * 9; e.kvy += Math.sin(ang) * kb * 9;
       if (kb >= 1.4) e.splatT = 0.45; // Final Notice: a hard knockback can slam them into furniture
+      let broke = false;
       if (def.poise > 0) {
         e.poise -= o.poise || 1;
         if (e.poise <= 0 && e.state !== 'stun') {
-          e.poise = def.poise; C.stagger(e, o.stagger || 0.7);
+          e.poise = def.poise; C.stagger(e, Math.max(0.7, o.stagger || 0)); broke = true;
           DD.fx.float(e.x, e.y, 'POISE BREAK', '#ffd35a', 13); DD.fx.ring(e.x, e.y, 0.3, 1.6, '#ffd35a', 0.3, 3);
         }
       } else if (e.state !== 'stun') {
         C.stagger(e, o.stagger || 0.28);
       }
+      // ── readability layer: sprite sparks + comic callouts scaled by how hard the hit landed ──
+      const sev = dmg * (o.crit ? 2 : 1) + (o.poise || 0) * 0.35 + Math.abs(o.kb || 0) * 0.4, z = def.hgt * 0.5;
+      DD.fx.sprite(sev >= 3 ? 'fx_burst' : 'fx_spark', e.x, e.y, z, { life: 0.12 + Math.min(0.1, sev * 0.02), scale: DD.clamp(0.5 + sev * 0.16, 0.55, 1.5) });
+      if (o.sweet) DD.fx.callout('fx_whack', e.x, e.y, 0.7, o.sweet);
+      else if (o.crit || broke || o.callout) DD.fx.callout(o.callout === 'thud' || broke ? 'fx_thud' : 'fx_whack', e.x, e.y, DD.clamp(0.55 + sev * 0.09, 0.6, 1.2));
+      if (o.paper || def.paper) DD.fx.paper(e.x, e.y, o.paper || 3, z);
       if (o.hitstop) DD.fx.addHitstop(o.hitstop);
       if (o.shake) DD.fx.addShake(o.shake);
       DD.fx.spark(e.x, e.y, o.crit ? '#ffd35a' : '#ffe9c0', o.crit ? 12 : 7, 7, 0.32);
@@ -125,6 +163,7 @@
   C.hurtPlayer = function (dmg, fx, fy) {
     const P = DD.player;
     if (P.dead || P.invuln > 0 || P.iframe > 0 || DD.dev.god || DD.game.state !== 'run') return false;
+    if (C.guardBlocks(fx, fy)) return false; // Clipboard Shield
     if (P.shield > 0 || (P.stats.resist > 0 && DD.rand() < P.stats.resist)) { // Lanyard Badge Pass: blocked at the turnstile
       if (P.shield > 0) P.shield--;
       P.invuln = DD.DATA.player.invuln * 0.6; P.flash = 0.1;

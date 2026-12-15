@@ -21,7 +21,7 @@
       x: 0, y: 0, r: D.radius, hp: D.hp, maxHp: D.hp, aim: 0, state: 'free', t: 0, combo: 0, atk: null, atkAng: 0, hitSet: null,
       charges: D.dash.charges, dashDir: 0, iframe: 0, invuln: 0, flash: 0, qcd: 0, ecd: 0, chargeT: 0, strikeUntil: -1, lastEnd: -9,
       boons: [], stats: blankStats(), sev: 0, trail: [], trailT: 0, swing: null, dead: false, mouseW: { x: 0, y: 0 }, moving: false, walkT: 0,
-      overtime: 0, tagCounts: {}, shield: 0, mdir: { x: 0, y: 0 }, strikeAtk: false,
+      overtime: 0, tagCounts: {}, shield: 0, guardT: 0, counterUntil: 0, mdir: { x: 0, y: 0 }, strikeAtk: false,
     });
     P.recompute();
   };
@@ -29,6 +29,7 @@
   P.recompute = function () {
     const S = blankStats(), counts = {};
     if (P.perkMods) addMods(S, P.perkMods); // permanent Corporate Perks (Personnel Files)
+    if (P.donuts) S.moveSpeed += P.donuts * DD.DATA.lunch.donut.speed; // breakroom donuts
     for (const b of P.boons) { addMods(S, b.mods); counts[b.tag] = (counts[b.tag] || 0) + 1; }
     for (const tag in counts) {
       const tb = DD.DATA.tagBonuses[tag];
@@ -44,7 +45,10 @@
   P.addBoon = function (b) { P.boons.push(b); P.recompute(); };
   P.maxCharges = () => DD.DATA.player.dash.charges + P.stats.dashCharges;
 
-  const weapon = () => DD.DATA.weapons[DD.DATA.weapon];
+  // the equipped primary / utility (weapons.js schema in data.js); old save ids map through weaponAlias
+  const weapon = () => { const D = DD.DATA; return D.weapons[D.weapon] || D.weapons[D.weaponAlias[D.weapon]] || D.weapons.posterClub; };
+  const utility = () => { const D = DD.DATA; return D.utilities[D.utility] || D.utilities.stapler; };
+  P.weapon = weapon; P.utility = utility;
   const buf = () => DD.DATA.player.buffer;
 
   // ── Starting actions ─────────────────────────────────────────────────────
@@ -52,9 +56,13 @@
     const w = weapon(), S = P.stats, G = DD.game, spd = (1 + S.attackSpeed) * (P.overtime > 0 ? 0.8 : 1);
     let a, dmg, strike = false;
     if (kind === 'heavy') {
-      const base = w.heavy, full = P.chargeT >= DD.DATA.player.charge.full;
+      const base = w.heavy, full = w.style === 'guard' || P.chargeT >= DD.DATA.player.charge.full;
       dmg = base.dmg * (1 + S.heavyDmg) * (full ? base.fullMul : 1);
       a = Object.assign({}, base, { range: base.range + (full ? base.fullRange : 0), full });
+      if (base.stamina) { // heavy moves spend coffee cups; short of a full cup they still come out, winded
+        if (P.charges >= base.stamina) P.charges -= base.stamina;
+        else { dmg *= 0.6; a.ticks = Math.min(a.ticks || 1, 1); DD.fx.float(P.x, P.y - 0.4, 'WINDED', '#c9ccd2', 14); }
+      }
     } else {
       const base = w.light[idx];
       dmg = base.dmg * (1 + S.lightDmg);
@@ -66,7 +74,8 @@
         P.strikeUntil = -1;
       }
     }
-    a.kind = kind; a.dmg = dmg; a.strike = strike;
+    if (G.time < (P.counterUntil || 0)) { dmg *= (w.guard ? w.guard.counterMul : 2); a.counter = true; a.callout = 'whack'; a.hitstop += 0.04; P.counterUntil = 0; } // clipboard counter window
+    a.kind = kind; a.dmg = dmg; a.strike = strike; a.style = w.style; a.tickN = 0;
     a.startup /= spd; a.active /= spd; a.recover /= spd;
     P.atk = a; P.state = 'attack'; P.t = 0; P.hitSet = new Set(); P.atkAng = P.aim; P.swingStarted = false;
     if (kind === 'light') P.combo = (idx + 1) % w.light.length;
@@ -81,6 +90,16 @@
     DD.input.consume('dash');
     DD.audio.play('dash');
     DD.fx.puff(P.x, P.y, '#ffd37a', 6, 3, 0.35, 6);
+  }
+
+  // Q slot: the equipped utility. 'volley' = the stapler fan, 'lob' = the coffee thermos throw.
+  function useUtility() {
+    const u = utility();
+    if (u.kind !== 'lob') return useStapler();
+    P.qcd = u.cd; DD.input.consume('q');
+    const m = P.mouseW, d = Math.min(u.range, Math.hypot(m.x - P.x, m.y - P.y)), a = P.aim;
+    DD.combat.lob({ x0: P.x, y0: P.y, x1: P.x + Math.cos(a) * d, y1: P.y + Math.sin(a) * d, T: u.flight, u });
+    DD.audio.play('swing'); DD.fx.addShake(1);
   }
 
   function useStapler() {
@@ -116,13 +135,18 @@
   }
 
   function meleeHit(a) {
+    const W_ = DD.world;
+    if (a.ticks > 1) { const n = Math.floor((P.t - a.startup) / (a.active / a.ticks)); if (n > a.tickN) { a.tickN = n; P.hitSet = new Set(); } } // flail spin: re-hit every tick
     for (const e of DD.enemies.list) {
       if (e.dead || e.spawnT > 0 || P.hitSet.has(e)) continue;
       const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy);
       if (d > a.range + e.r) continue;
       if (d > e.r + 0.45 && Math.abs(DD.angleDiff(P.atkAng, Math.atan2(dy, dx))) > a.arc / 2) continue;
       P.hitSet.add(e);
-      DD.combat.playerHit(e, a.dmg, { kb: a.kb * (1 + P.stats.kb), ang: P.atkAng, poise: a.poise, hitstop: a.hitstop, shake: a.shake });
+      let dmg = a.dmg, o = { kb: a.kb * (a.kb > 0 ? 1 + P.stats.kb : 1), ang: P.atkAng, poise: a.poise, hitstop: a.hitstop, shake: a.shake, stagger: a.hitstun, callout: a.callout, paper: a.paper, heavy: a.kind === 'heavy' };
+      if (a.ticks > 1) o.ang = Math.atan2(dy, dx); // spins knock outward
+      if (a.sweet && d >= a.range * a.sweet.from) { dmg *= a.sweet.mul; o.callout = 'whack'; o.sweet = a.sweet.text; } // whip tip
+      if (DD.combat.playerHit(e, dmg, o) && a.recoil) W_.move(P, -Math.cos(P.atkAng) * a.recoil, -Math.sin(P.atkAng) * a.recoil); // stapler kick-back
     }
     for (const o of DD.world.obstacles.slice()) { // glass pods and desks can be smashed
       if (!o.brk || P.hitSet.has(o)) continue;
@@ -130,6 +154,7 @@
       if (d > a.range + 0.3) continue;
       if (d > 0.3 && Math.abs(DD.angleDiff(P.atkAng, Math.atan2(dy, dx))) > a.arc / 2 + 0.9) continue; // generous: aim is offset to chest height
       P.hitSet.add(o); DD.world.hurtObstacle(o, a.kind === 'heavy' ? 3 : 1.5); DD.fx.addHitstop(0.03);
+      if (/desk|cabinet|copier|printer|fax|paper|binder|box/.test(o.spr || o.kind || '')) DD.fx.paper(o.x + o.w / 2, o.y + o.h / 2, a.kind === 'heavy' ? 7 : 4, 30); // paper flurry off desks and files
     }
   }
 
@@ -166,11 +191,12 @@
       if (Math.abs(P.vx) + Math.abs(P.vy) > 0.01) { W.move(P, P.vx * dt, P.vy * dt); P.walkT += dt * Math.hypot(P.vx, P.vy); }
     };
 
+    if (I.buffered('f', 0.25) && !P.dead && DD.loot && DD.loot.interact(P)) I.consume('f'); // pickups, vending machine, counter
     if (I.buffered('f', 0.25) && !P.dead) {
       for (const o of W.obstacles) { // water coolers: one cup each, +1 HP
         if (o.kind !== 'sprite' || !/^cooler/.test(o.spr) || o.drunk || Math.hypot(P.x - (o.x + o.w / 2), P.y - (o.y + o.h / 2)) > 1.5) continue;
         I.consume('f');
-        if (P.hp < P.maxHp) { o.drunk = true; const h = Math.min(1 + P.stats.coffeeBonus, P.maxHp - P.hp); P.hp += h; DD.fx.float(P.x, P.y - 0.4, '+' + h + ' HP', '#9be08a', 20); DD.fx.float(o.x + o.w / 2, o.y + o.h / 2, 'Glug glug', '#8fc4d8', 14); DD.audio.play('ui'); }
+        if (P.hp < P.maxHp) { o.drunk = true; const h = Math.min(1 + P.stats.coffeeBonus, P.maxHp - P.hp); P.hp += h; DD.fx.float(P.x, P.y - 0.4, '+' + h + ' HP', '#9be08a', 20); DD.fx.float(o.x + o.w / 2, o.y + o.h / 2, 'Glug glug', '#8fc4d8', 14); DD.fx.heal(P.x, P.y, false); DD.audio.play('ui'); }
         else DD.fx.float(o.x + o.w / 2, o.y + o.h / 2, 'Not thirsty', '#aab', 14);
         break;
       }
@@ -180,7 +206,7 @@
         I.consume('f');
         if (o.charges > 0 && P.hp < P.maxHp) {
           o.charges--; const h = Math.min(3 + P.stats.coffeeBonus, P.maxHp - P.hp); P.hp += h; o.brewT = G.time;
-          DD.fx.float(P.x, P.y - 0.4, '+' + h + ' HP', '#9be08a', 20); DD.fx.float(o.x + o.w / 2, o.y + o.h / 2, 'Fresh coffee', '#e8c48a', 14);
+          DD.fx.float(P.x, P.y - 0.4, '+' + h + ' HP', '#9be08a', 20); DD.fx.float(o.x + o.w / 2, o.y + o.h / 2, 'Fresh coffee', '#e8c48a', 14); DD.fx.heal(P.x, P.y, true);
           if (DD.audio.play) DD.audio.play('ui');
         } else DD.fx.float(o.x + o.w / 2, o.y + o.h / 2, o.charges > 0 ? 'Already caffeinated' : 'Out of beans', '#aab', 14);
         break;
@@ -190,7 +216,7 @@
     const canSkill = P.state === 'free' || P.state === 'charge' || (P.state === 'attack' && P.t >= P.atk.startup + P.atk.active);
     if (canSkill) {
       if (I.buffered('e', buf()) && P.ecd <= 0) useEscalate();
-      else if (I.buffered('q', buf()) && P.qcd <= 0) useStapler();
+      else if (I.buffered('q', buf()) && P.qcd <= 0) useUtility();
     }
 
     switch (P.state) {
@@ -199,9 +225,9 @@
         if (I.buffered('dash', buf()) && P.charges >= 1) { startDash(mx, my); break; }
         const wantLight = I.l || I.buffered('light', buf());
         const wantHeavy = I.r || I.buffered('heavy', buf());
-        if (wantLight && wantHeavy) { if (I.at.heavy > I.at.light) P.state = 'charge'; else startAttack('light', P.combo); }
+        if (wantLight && wantHeavy) { if (I.at.heavy > I.at.light) { P.state = weapon().style === 'guard' ? 'guard' : 'charge'; P.guardT = 0; } else startAttack('light', P.combo); }
         else if (wantLight) startAttack('light', P.combo);
-        else if (wantHeavy) { P.state = 'charge'; P.chargeT = 0; I.consume('heavy'); }
+        else if (wantHeavy) { P.state = weapon().style === 'guard' ? 'guard' : 'charge'; P.chargeT = 0; P.guardT = 0; I.consume('heavy'); }
         if (P.state === 'charge') P.chargeT = 0;
         break;
       }
@@ -213,6 +239,13 @@
         if (!I.r) startAttack('heavy');
         break;
       }
+      case 'guard': { // Clipboard Shield: hold to block the front, release to bash
+        P.guardT += dt; P.atkAng = P.aim;
+        walk(weapon().guard.moveMul);
+        if (I.buffered('dash', buf()) && P.charges >= 1) { startDash(mx, my); break; }
+        if (!I.r) startAttack('heavy');
+        break;
+      }
       case 'attack': {
         const a = P.atk; P.t += dt;
         const aEnd = a.startup + a.active;
@@ -220,7 +253,7 @@
         else if (P.t < aEnd) {
           if (!P.swingStarted) {
             P.swingStarted = true;
-            P.swing = { ang: P.atkAng, range: a.range, arc: a.arc, t: 0, T: a.active + 0.14, kind: a.kind, strike: a.strike };
+            P.swing = { ang: P.atkAng, range: a.range, arc: a.arc, t: 0, T: a.active + 0.14, kind: a.kind, strike: a.strike, w: weapon(), spin: a.ticks > 1, counter: a.counter };
             DD.audio.play(a.kind === 'heavy' ? 'heavy' : 'swing');
           }
           const lsp = a.lunge / a.active;

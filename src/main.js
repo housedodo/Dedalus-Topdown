@@ -1,12 +1,14 @@
 /* main.js — game flow + loop. Owns the state machine:
- *   title → run ⇄ (reward → blueprint) → run … → dead
+ *   title → run[floor] → reward → run[breakroom] (⇄ shop) → blueprint → run[floor] … → dead
+ * G.state is the screen ('title','run','paused','reward','shop','blueprint','dead'); G.phase says what 'run' is
+ * ('floor' = IN_FLOOR, 'breakroom' = BREAKROOM_SHOP). See breakroom.js for the lunch break.
  * and the Director, which turns a floor's wave data into spawns.
  */
 (function () {
   'use strict';
   const DD = (window.DD = window.DD || {});
   const D = () => DD.DATA;
-  const G = (DD.game = { state: 'title', time: 0, floorN: 1, heat: 0, bp: null, runStats: { kills: 0, sev: 0 }, timeScale: 1, floorLabel: '', waveLabel: '' });
+  const G = (DD.game = { state: 'title', phase: 'floor', time: 0, floorN: 1, heat: 0, bp: null, runStats: { kills: 0, sev: 0 }, timeScale: 1, floorLabel: '', waveLabel: '' });
   const dir = (DD.director = { state: 'idle', wave: -1, queue: [], markers: [], t: 0, idle: 0, relT: 0 });
   const STEP = 1 / 120;
 
@@ -72,8 +74,8 @@
 
   // ── Flow ─────────────────────────────────────────────────────────────────
   G.newRun = function () {
-    DD.player.bonusHp = 0; DD.player.reset(); DD.fx.reset(); DD.input.reset();
-    D().weapon = 'letterOpener'; G.floorN = 1; G.heat = 0; G.bp = D().blueprints[0]; G.time = 0; G.timeScale = 1; G.runStats = { kills: 0, sev: 0 };
+    DD.player.bonusHp = 0; DD.player.donuts = 0; DD.player.reset(); DD.fx.reset(); DD.input.reset();
+    D().weapon = 'posterClub'; D().utility = 'stapler'; G.floorN = 1; G.heat = 0; G.bp = D().blueprints[0]; G.time = 0; G.timeScale = 1; G.runStats = { kills: 0, sev: 0 };
     G.loadFloor(); DD.audio.unlock(); DD.audio.play('ui');
   };
 
@@ -90,13 +92,13 @@
     DD.ui.banner('EXIT OPEN', 'Find the glowing door to continue', 2200);
   };
   G.loadFloor = function () {
-    G.exit = null;
+    G.exit = null; G.phase = 'floor';
     const defs = D().floors, def = defs[(G.floorN - 1) % defs.length], W = DD.world, P = DD.player;
     W.load(def, G.floorN, G.bp);
     DD.enemies.clear(); DD.combat.clear(); DD.hazards.reset(); DD.fx.reset(); DD.input.reset();
     P.x = W.w / 2; P.y = W.h / 2 + 5; P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.charges = P.maxCharges(); P.invuln = 1; P.iframe = 0;
     W.resolve(P);
-    DD.render.buildGround(); DD.live.reset(W);
+    DD.render.buildGround(); DD.live.reset(W); DD.loot.spawnFloor(G.floorN);
     dir.start(def);
     G.floorLabel = 'Floor ' + G.floorN + ' • ' + def.name;
     G.state = 'run'; G.clearT = 0; G.deadT = 0; G.timeScale = 1; G.floorStart = G.time;
@@ -125,22 +127,10 @@
     DD.ui.showReview({
       choices, from: G.floorN,
       reroll: (cur) => { const P = DD.player, c = D().rerollCost; if (P.sev < c) return null; P.sev -= c; return rollReview(cur); },
-      onPick: (b) => { DD.player.addBoon(b); if (DD.menus) DD.menus.notePicked(b.id); if (G.floorN % 2 === 0) G.toShop(); else G.toBlueprint(); },
+      onPick: (b) => { DD.player.addBoon(b); if (DD.menus) DD.menus.notePicked(b.id); DD.breakroom.enter(); }, // NEXT: the lunch break
     });
   };
 
-  // Stevie's Burger Joint: the lunch break, after every second floor
-  G.toShop = function () {
-    G.state = 'shop'; const D = D_(), P = DD.player, price = { common: 30, rare: 55, epic: 85 };
-    const owned = new Set(P.boons.map((b) => b.id)), pool = D.boons.filter((b) => !owned.has(b.id)), stock = [];
-    stock.push({ id: 'coffee', name: 'Classic Burger', slot: 'Meal', desc: 'Restores 4 HP.', cost: 15, repeat: true, buy: () => { P.hp = Math.min(P.maxHp, P.hp + 4); } });
-    stock.push({ id: 'chair', name: 'Super-Size Combo', slot: 'Meal', desc: '+2 max HP (also heals 2). Comes with fries.', cost: 50, buy: () => { P.bonusHp = (P.bonusHp || 0) + 2; P.recompute(); } });
-    for (let i = 0; i < 2 && pool.length; i++) { const b = DD.pick(pool); pool.splice(pool.indexOf(b), 1); stock.push({ id: 'b_' + b.id, name: b.name, slot: 'Daily special', tag: b.tag, rarity: b.rarity, desc: b.desc, cost: price[b.rarity] || 40, buy: () => P.addBoon(b) }); }
-    for (const w of ['fireExtinguisher', 'ringBinder']) if (D.weapon !== w && DD.rand() < 0.9) stock.push({ id: 'w_' + w, name: D.weapons[w].name, slot: 'Behind the counter', desc: w === 'fireExtinguisher' ? 'Slow, heavy hits and big knockback.' : 'Very fast combos, lighter hits.', cost: 60, buy: () => { D.weapon = w; DD.fx.float(P.x, P.y, 'Equipped: ' + D.weapons[w].name, '#ffd35a', 16); } });
-    if (D.weapon !== 'letterOpener') stock.push({ id: 'w_lo', name: D.weapons.letterOpener.name, slot: 'Behind the counter', desc: 'The balanced classic.', cost: 20, buy: () => { D.weapon = 'letterOpener'; } });
-    DD.ui.showShop({ stock, onLeave: () => G.toBlueprint() });
-  };
-  const D_ = () => DD.DATA;
 
   G.toBlueprint = function () {
     G.state = 'blueprint';
@@ -152,7 +142,7 @@
   };
 
   G.toTitle = function () { // back to the lobby at 5 PM (title backdrop)
-    G.state = 'title'; G.exit = null; G.objective = null; dir.state = 'idle'; dir.def = null;
+    G.state = 'title'; G.phase = 'floor'; G.exit = null; G.objective = null; DD.loot.reset(); dir.state = 'idle'; dir.def = null;
     DD.player.reset(); DD.enemies.clear(); DD.combat.clear(); DD.fx.reset(); G.bp = D().blueprints[0]; G.floorN = 1;
     DD.world.load(D().floors[0], 1, G.bp); DD.hazards.reset(); DD.render.buildGround(); DD.live.reset(DD.world);
     DD.player.x = DD.world.w / 2; DD.player.y = DD.world.h / 2 + 5;
@@ -171,11 +161,11 @@
     DD.player.update(dt);
     DD.enemies.update(dt);
     DD.combat.update(dt);
-    DD.hazards.update(dt); DD.live.update(dt); DD.world.update(dt);
+    DD.hazards.update(dt); DD.live.update(dt); DD.world.update(dt); DD.loot.update(dt); DD.breakroom.update(dt);
     dir.update(dt);
     DD.fx.update(dt);
     if (dir.state === 'clear' && G.state === 'run' && !G.exit && G.objectiveDone()) G.placeExit();
-    if (dir.state === 'clear' && G.state === 'run' && G.exit) { const X = G.exit, Pl = DD.player; X.t += dt; if (!Pl.dead && Math.hypot(Pl.x - X.x, Pl.y - X.y) < X.r) { X.in += dt; if (X.in > 0.35) { G.exit = null; G.toReward(); } } else X.in = Math.max(0, X.in - dt); }
+    if (dir.state === 'clear' && G.state === 'run' && G.exit) { const X = G.exit, Pl = DD.player; X.t += dt; if (!Pl.dead && Math.hypot(Pl.x - X.x, Pl.y - X.y) < X.r) { X.in += dt; if (X.in > 0.35) { G.exit = null; if (G.phase === 'breakroom') DD.breakroom.leave(); else G.toReward(); } } else X.in = Math.max(0, X.in - dt); }
     if (DD.player.dead && G.state === 'run') {
       G.deadT -= dt;
       if (G.deadT <= 0) { G.state = 'dead'; DD.menus.onDeath(); }

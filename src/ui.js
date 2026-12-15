@@ -52,25 +52,43 @@
   };
 
   // ── Stevie's Burger Joint ───────────────────────────────────────────────
-  const STEVE = ['Lunch break is 30 minutes. Order fast.', 'Extra pickles are free. Everything else is not.', 'Welcome to Stevie\'s! Want fries with that?', 'Eat up. Afternoon stand-up starts at one.', 'Cash only. Budget counts as cash.'];
-  UI.showShop = function (ctx) {
-    const P = DD.player, sold = new Set();
+  // ── Stevie's Burger Joint: the lunch counter menu (breakroom.js owns the rules) ──
+  // Menu board (coffee / lunch / donut) as bracket buttons, then daily specials and supplies "behind the counter".
+  // Unaffordable items stay clickable so they can say no: the button shakes, the funds line goes red, Stevie quips.
+  UI.showLunch = function (ctx) {
+    const P = DD.player, art = (k) => (DD.uiArt && DD.uiArt[k]) || '';
+    const items = ctx.menu.concat(ctx.stock);
+    let face = 0;
+    const setCook = (key, ms) => { $('shop-cook').src = art(key); clearTimeout(face); if (ms) face = setTimeout(() => { $('shop-cook').src = art('cook_big'); }, ms); };
+    const say = (t) => { if (t) $('shop-line').textContent = t; };
     const render = () => {
-      $('shop-sev').textContent = P.sev; $('shop-hp').textContent = P.hp + ' / ' + P.maxHp;
-      $('shop-cards').innerHTML = ctx.stock.map((it, i) => {
-        const done = sold.has(it.id) && !it.repeat, poor = P.sev < it.cost;
-        return '<button class="card ' + (it.rarity || '') + (done ? ' sold' : '') + '" data-i="' + i + '"' + (done || poor ? ' disabled' : '') + '>' +
-          '<div class="card-top">' + (it.tag ? tagChip(it.tag) : '') + '<span class="slot">' + esc(it.slot) + '</span><span class="key">' + (i + 1) + '</span></div>' +
-          '<h3>' + esc(it.name) + '</h3><p>' + esc(it.desc) + '</p><div class="card-foot"><span class="rar">' + (done ? 'Sold' : it.cost + ' Budget') + '</span></div></button>';
-      }).join('');
-      $('shop-cards').querySelectorAll('.card').forEach((el) => el.addEventListener('click', () => buy(+el.dataset.i)));
+      $('shop-sev').textContent = '$' + P.sev; $('shop-hp').textContent = Math.ceil(P.hp) + ' / ' + P.maxHp; $('shop-spd').textContent = '+' + Math.round(P.stats.moveSpeed * 100) + '%';
+      $('shop-main').innerHTML = ctx.menu.map((it, i) => '<button class="lbtn' + (P.sev < it.cost ? ' poor' : '') + '" data-i="' + i + '"><img src="' + art(it.icon) + '" alt=""><span class="lb-name">[ ' + esc(it.label) + ' ]</span><span class="lb-sub">$' + it.cost + ' (' + esc(it.sub) + ')</span><kbd>' + (i + 1) + '</kbd></button>').join('');
+      $('shop-cards').innerHTML = ctx.stock.map((it, k) => { const i = ctx.menu.length + k;
+        return '<button class="lrow ' + (it.rarity || '') + (it.sold ? ' sold' : '') + (P.sev < it.cost ? ' poor' : '') + '" data-i="' + i + '"' + (it.sold ? ' disabled' : '') + '><img src="' + art(it.icon) + '" alt=""><span><b>' + esc(it.name) + '</b><small>' + esc(it.group === 'special' ? 'Daily special · ' + it.rarity : it.kind === 'weapon' ? 'Behind the counter · primary' : 'Behind the counter · utility (Q)') + '</small><em>' + esc(it.desc) + '</em></span><i>' + (it.sold ? 'SOLD' : '$' + it.cost) + '</i><kbd>' + (i + 1) + '</kbd></button>'; }).join('');
+      document.querySelectorAll('#screen-shop [data-i]').forEach((el) => el.addEventListener('click', () => buy(+el.dataset.i, el)));
     };
-    const buy = (i) => { const it = ctx.stock[i]; if (!it || P.sev < it.cost || (sold.has(it.id) && !it.repeat)) return; P.sev -= it.cost; sold.add(it.id); it.buy(); DD.audio.play('pick'); render(); };
-    $('shop-line').textContent = '“' + DD.pick(STEVE) + '”';
-    $('btn-shop-leave').onclick = () => { DD.audio.play('ui'); UI.hide(); shopBuy = null; ctx.onLeave(); };
-    shopBuy = buy; render(); UI.show('shop'); DD.audio.play('ui');
+    const buy = (i, el) => {
+      const it = items[i]; if (!it || it.sold) return;
+      el = el || document.querySelector('#screen-shop [data-i="' + i + '"]');
+      const r = ctx.purchase(it), d = $('shop-delta');
+      if (!r.ok) {
+        d.className = 'lunch-delta bad'; d.textContent = r.msg; say(r.line); setCook('cook_idle', 1400); DD.audio.play('block');
+        if (el) { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); }
+        return;
+      }
+      if (!it.repeat) it.sold = true;
+      d.className = 'lunch-delta good'; d.textContent = it.name.toUpperCase() + ':  ' + (r.msg || 'done'); say(r.line);
+      setCook('cook_serve', 0); face = setTimeout(() => setCook('cook_thumb', 1200), 600);
+      render();
+    };
+    say(ctx.line); setCook('cook_big', 0);
+    $('shop-delta').className = 'lunch-delta'; $('shop-delta').textContent = 'Pick something. Prices include tax. The tax is also a price.';
+    const leave = () => { DD.audio.play('ui'); clearTimeout(face); UI.hide(); shopBuy = null; ctx.onLeave(); };
+    $('btn-shop-leave').onclick = leave; $('btn-shop-x').onclick = leave;
+    shopBuy = (i) => buy(i); shopLeave = leave; render(); UI.show('shop'); DD.audio.play('ui');
   };
-  let shopBuy = null;
+  let shopBuy = null, shopLeave = null;
 
   // ── Facilities desk ──────────────────────────────────────────────────────
   UI.showBlueprint = function (ctx) {
@@ -123,7 +141,10 @@
     const fills = []; for (let i = 0; i < maxCh; i++) fills.push(Math.round(DD.clamp(P.charges - i, 0, 1) * 100));
     const fk = fills.join(',');
     if (cache.dp !== fk) { cache.dp = fk; const bs = $('dash').querySelectorAll('b'); fills.forEach((f, i) => { bs[i].style.height = (100 - f) + '%'; bs[i].parentNode.classList.toggle('ready', f >= 100); }); }
-    const qf = Math.round((1 - P.qcd / D.player.stapler.cd) * 100), ef = Math.round((1 - P.ecd / (D.player.escalate.cd * Math.max(0.2, 1 + P.stats.escCd))) * 100);
+    const U = P.utility(), Wp = P.weapon(), ua = DD.uiArt || {};
+    if (cache.uic !== U.icon) { cache.uic = U.icon; if (ua[U.icon]) $('ic-q').src = ua[U.icon]; $('sk-q').title = U.name; }
+    if (cache.wic !== Wp.icon) { cache.wic = Wp.icon; if (ua[Wp.icon]) $('ic-w').src = ua[Wp.icon]; $('sk-w').title = Wp.name; }
+    const qf = Math.round((1 - P.qcd / (U.cd || D.player.stapler.cd)) * 100), ef = Math.round((1 - P.ecd / (D.player.escalate.cd * Math.max(0.2, 1 + P.stats.escCd))) * 100);
     if (cache.q !== qf) { cache.q = qf; $('sk-q').style.setProperty('--p', qf + '%'); $('sk-q').classList.toggle('ready', qf >= 100); }
     if (cache.e !== ef) { cache.e = ef; $('sk-e').style.setProperty('--p', ef + '%'); $('sk-e').classList.toggle('ready', ef >= 100); }
     setIfChanged('sev', $('sev'), '$' + String(Math.max(0, P.sev)).padStart(3, '0'));
@@ -147,7 +168,8 @@
 
   window.addEventListener('keydown', (e) => {
     const cur = UI.current();
-    if (cur === 'shop' && shopBuy && /^Digit[1-6]$/.test(e.code)) shopBuy(+e.code.slice(5) - 1);
+    if (cur === 'shop' && shopBuy && /^Digit[1-9]$/.test(e.code)) shopBuy(+e.code.slice(5) - 1);
+    if (cur === 'shop' && shopLeave && (e.code === 'Escape' || e.code === 'KeyF')) shopLeave();
     if ((cur === 'reward' || cur === 'blueprint') && rewardPick && /^Digit[1-3]$/.test(e.code)) rewardPick(+e.code.slice(5) - 1);
   });
 })();

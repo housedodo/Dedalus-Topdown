@@ -57,7 +57,7 @@
   const saveSlots = () => store.set('dyscorp.slots', slots);
   M.autosave = function () { // called at the start of every floor
     const g = G(), p = P(); if (g.state === 'title' || p.dead) return;
-    slots[curSlot] = { run: { floorN: g.floorN, heat: g.heat, bp: g.bp.id, boons: p.boons.map((b) => b.id), hp: p.hp, bonusHp: p.bonusHp || 0, sev: p.sev, weapon: D().weapon, kills: g.runStats.kills, sevTotal: g.runStats.sev, time: g.time }, stamp: Date.now() };
+    slots[curSlot] = { run: { floorN: g.floorN, heat: g.heat, bp: g.bp.id, boons: p.boons.map((b) => b.id), hp: p.hp, bonusHp: p.bonusHp || 0, donuts: p.donuts || 0, phase: g.phase || 'floor', sev: p.sev, weapon: D().weapon, utility: D().utility, kills: g.runStats.kills, sevTotal: g.runStats.sev, time: g.time }, stamp: Date.now() };
     saveSlots();
   };
   function slotLabel(i) {
@@ -102,13 +102,14 @@
   function resume(i) {
     const r = slots[i].run; curSlot = i; stack.length = 0;
     const g = G(), p = P(), Dd = D();
-    p.bonusHp = r.bonusHp; p.reset(); DD.fx.reset(); DD.input.reset();
+    p.bonusHp = r.bonusHp; p.donuts = r.donuts || 0; p.reset(); DD.fx.reset(); DD.input.reset();
     p.perkMods = perkMods().mods;
     for (const id of r.boons) { const b = Dd.boons.find((x) => x.id === id); if (b) p.boons.push(b); }
     p.recompute(); p.hp = Math.min(p.maxHp, r.hp); p.sev = r.sev;
-    Dd.weapon = r.weapon || 'letterOpener'; g.floorN = r.floorN; g.heat = r.heat; g.bp = Dd.blueprints.find((b) => b.id === r.bp) || Dd.blueprints[0];
+    Dd.weapon = Dd.weaponAlias[r.weapon] || (Dd.weapons[r.weapon] ? r.weapon : 'posterClub'); Dd.utility = Dd.utilities[r.utility] ? r.utility : 'stapler'; g.floorN = r.floorN; g.heat = r.heat; g.bp = Dd.blueprints.find((b) => b.id === r.bp) || Dd.blueprints[0];
     g.time = r.time; g.timeScale = 1; g.runStats = { kills: r.kills, sev: r.sevTotal };
-    g.loadFloor(); DD.audio.unlock(); DD.audio.play('ui');
+    if (r.phase === 'breakroom' && DD.breakroom) DD.breakroom.enter(); else g.loadFloor();
+    DD.audio.unlock(); DD.audio.play('ui');
   }
 
   // ── Screen stack (data-back buttons pop it) ──────────────────────────────
@@ -265,8 +266,8 @@
   function renderSupplies() {
     const p = P(), Dd = D();
     const fixed = [
-      { icon: 'stapler', name: 'Stapler', sub: 'Q · ' + Dd.player.stapler.cd + 's · ranged staples' },
-      { icon: 'postertube', name: Dd.weapons[Dd.weapon].name, sub: 'Equipped weapon' },
+      { icon: DD.player.weapon().icon || 'postertube', name: DD.player.weapon().name, sub: 'Primary (LMB / RMB)' },
+      { icon: DD.player.utility().icon || 'stapler', name: DD.player.utility().name, sub: 'Utility (Q)' },
       { icon: 'thermos', name: 'Dash', sub: p.maxCharges() + ' charge' + (p.maxCharges() > 1 ? 's' : '') },
     ];
     $('supplies').innerHTML = fixed.concat(p.boons.map((b) => ({ icon: b.icon, name: b.name, sub: b.desc }))).map((x) => '<div class="supply"><img src="' + art(x.icon) + '" alt=""><b>' + esc(x.name) + '</b><small>' + esc(x.sub) + '</small></div>').join('');

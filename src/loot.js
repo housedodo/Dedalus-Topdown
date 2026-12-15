@@ -1,0 +1,86 @@
+/* loot.js — things you pick up or walk up to and press F on.
+ *   • Supply pickups: a spare primary weapon or utility lying on the carpet. F swaps it with what you carry
+ *     (yours drops in its place, so you can change your mind).
+ *   • Breakroom fixtures: the coffee vending machine (instant heal) and Stevie's counter (opens the lunch menu).
+ * Drawing lives in render.js (R.drawPickup); this file is state + rules only.
+ */
+(function () {
+  'use strict';
+  const DD = (window.DD = window.DD || {});
+  const L = (DD.loot = { list: [] });
+  const D = () => DD.DATA;
+
+  L.reset = function () { L.list.length = 0; };
+
+  // name / icon / blurb of a supply (kind 'weapon' | 'utility')
+  L.info = function (kind, id) {
+    const d = kind === 'weapon' ? D().weapons[id] : D().utilities[id];
+    return d ? { name: d.name, icon: d.icon, desc: d.desc || '' } : { name: id, icon: 'w_poster', desc: '' };
+  };
+  L.equipped = (kind) => (kind === 'weapon' ? D().weapon : D().utility);
+  L.equip = function (kind, id) {
+    if (kind === 'weapon') D().weapon = id; else D().utility = id;
+    const P = DD.player; P.qcd = 0; P.counterUntil = 0;
+    if (P.state === 'guard' || P.state === 'charge') P.state = 'free';
+  };
+  // a supply the player doesn't already have (weapons other than the equipped one)
+  L.rollSupply = function (kind, exclude) {
+    const pool = Object.keys(kind === 'weapon' ? D().weapons : D().utilities).filter((id) => id !== L.equipped(kind) && (!exclude || exclude.indexOf(id) < 0));
+    return pool.length ? DD.pick(pool) : null;
+  };
+  L.drop = function (kind, id, x, y) { L.list.push({ kind, id, x, y, t: 0, v: DD.rand() * 6 }); };
+
+  // one supply cache per combat floor: always on floor 1 (so the system is seen), then about every other floor
+  L.spawnFloor = function (n) {
+    L.reset();
+    if (n > 1 && DD.rand() > 0.5) return;
+    const kind = n === 1 || DD.rand() < 0.65 ? 'weapon' : 'utility', id = L.rollSupply(kind);
+    if (!id) return;
+    const W = DD.world, P = DD.player;
+    for (let i = 0; i < 80; i++) {
+      const p = W.randomFreePoint(0, 2.5, null), d = Math.hypot(p.x - P.x, p.y - P.y);
+      if (d < 2.5 || d > 7.5 || W.hitsObstacle(p.x, p.y, 1.0) || W.elevAt(p.x, p.y) > 0) continue;
+      L.drop(kind, id, p.x, p.y); return;
+    }
+  };
+
+  L.update = function (dt) { for (const p of L.list) p.t += dt; };
+
+  // nearest thing to press F on, for the prompt and for interact()
+  L.nearest = function (P) {
+    let best = null, bd = 1e9;
+    for (const p of L.list) { const d = Math.hypot(p.x - P.x, p.y - P.y); if (d < 1.25 && d < bd) { bd = d; best = { type: 'pickup', p }; } }
+    for (const o of DD.world.obstacles) {
+      if (!o.use) continue;
+      const cx = DD.clamp(P.x, o.x, o.x + o.w), cy = DD.clamp(P.y, o.y, o.y + o.h), d = Math.hypot(P.x - cx, P.y - cy);
+      if (d < 1.15 && d < bd) { bd = d; best = { type: o.use, o }; }
+    }
+    return best;
+  };
+  L.prompt = function (P) {
+    const n = L.nearest(P); if (!n) return null;
+    if (n.type === 'pickup') { const i = L.info(n.p.kind, n.p.id); return { x: n.p.x, y: n.p.y, z: 46, text: '[F] ' + (n.p.kind === 'weapon' ? 'SWAP WEAPON' : 'SWAP UTILITY') + ': ' + i.name.toUpperCase(), col: '#ffd35a' }; }
+    const c = D().lunch;
+    if (n.type === 'vending') return { x: n.o.x + n.o.w / 2, y: n.o.y + n.o.h / 2, z: 104, text: '[F] BUY COFFEE $' + c.coffee.cost + ' (+' + c.coffee.heal + ' HP)', col: P.sev >= c.coffee.cost ? '#cfeaff' : '#ff8a7a' };
+    if (n.type === 'counter') return { x: n.o.x + n.o.w / 2, y: n.o.y + n.o.h / 2, z: 132, text: '[F] ORDER AT THE COUNTER', col: '#ffd35a' };
+    return null;
+  };
+
+  L.interact = function (P) {
+    const n = L.nearest(P); if (!n) return false;
+    if (n.type === 'pickup') {
+      const p = n.p, old = L.equipped(p.kind), info = L.info(p.kind, p.id);
+      L.equip(p.kind, p.id);
+      L.list.splice(L.list.indexOf(p), 1);
+      if (old && old !== p.id) L.drop(p.kind, old, p.x, p.y);
+      DD.audio.play('pick'); DD.fx.addShake(2);
+      DD.fx.sprite(info.icon, P.x, P.y, 40, { vz: 60, life: 0.6, scale: 0.9 });
+      DD.fx.float(P.x, P.y, 'EQUIPPED: ' + info.name.toUpperCase(), '#ffd35a', 16);
+      DD.ui.banner(info.name.toUpperCase(), info.desc, 1800);
+      return true;
+    }
+    if (n.type === 'vending') { if (DD.breakroom) DD.breakroom.buyCoffee(n.o); return true; }
+    if (n.type === 'counter') { if (DD.breakroom) DD.breakroom.openCounter(); return true; }
+    return false;
+  };
+})();

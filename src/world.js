@@ -52,7 +52,7 @@
       let w = o.w, h = o.h;
       if (o.spr) { const f = footprint(o.spr, o.flip); w = f.w; h = f.h; }
       const kind = o.spr ? 'sprite' : o.kind;
-      const r = { kind, spr: o.spr || null, flip: !!o.flip, x: cx + o.cx - w / 2, y: cy + o.cy - h / 2, w, h, z: o.z || (o.spr ? 40 : 30), brk: !!o.brk, hp: 0, hitT: -9, gate: !!o.gate, open: false, v: DD.rand(), fx: o.fx || (o.spr && o.brk ? SPR_FX[o.spr] || null : null), deco: o.deco || null, glazed: o.glazed || 0, obj: !!o.obj, jammed: !!o.jammed, pulseT: 2 + DD.rand() * 3 };
+      const r = { kind, spr: o.spr || null, flip: !!o.flip, x: cx + o.cx - w / 2, y: cy + o.cy - h / 2, w, h, z: o.z || (o.spr ? 40 : 30), brk: !!o.brk, hp: 0, hitT: -9, gate: !!o.gate, open: false, v: DD.rand(), fx: o.fx || (o.spr && o.brk ? SPR_FX[o.spr] || null : null), deco: o.deco || null, glazed: o.glazed || 0, obj: !!o.obj, jammed: !!o.jammed, use: o.use || null, pulseT: 2 + DD.rand() * 3 };
       if (r.brk) r.hp = o.hp || BRK_HP[kind] || 6;
       r.maxHp = r.hp;
       r.zb = W.elevRect(r);
@@ -97,7 +97,7 @@
       }
     }
     // one coffee machine per floor, a short walk from the spawn, on the main floor
-    for (let tries = 0; tries < 300; tries++) {
+    for (let tries = 0; tries < 300 && !def.noCoffee; tries++) {
       const w = 1.0, h = 0.8, x = DD.rr(3, W.w - 3 - w), y = DD.rr(3, W.h - 3 - h), d = Math.hypot(x + w / 2 - spawn.x, y + h / 2 - spawn.y);
       if (d < 3.5 || d > 9 || W.elevAt(x, y) > 0 || W.elevAt(x + w, y + h) > 0 || !clear(x, y, w, h, 1.3)) continue;
       W.obstacles.push({ kind: 'coffee', x, y, w, h, z: 58, brk: false, hp: 0, maxHp: 0, hitT: -9, charges: 2, v: DD.rand(), zb: 0 }); break;

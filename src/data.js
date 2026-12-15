@@ -55,39 +55,95 @@
       escalate: { cd: 8.0, radius: 3.0, dmg: 1, kb: 3.2, stagger: 0.8, iframe: 0.3 },
     },
 
-    // ───────────────────────── WEAPONS (frame data, seconds) ─────────────────────────
-    weapon: 'letterOpener',
+    // ───────────────────────── WEAPONS ─────────────────────────
+    // PRIMARY (LMB light chain / RMB heavy) and UTILITY (Q) slots. One schema for every weapon:
+    //   style   sweep | banner | stagger | guard | flail | whip  (selects the RMB behaviour + swing look in player.js / render.js)
+    //   icon    DD.uiArt key (pickups, shop, inventory, the sprite drawn at the head of the swing)
+    //   arc     swing-trail colours [outer, inner] as 'r,g,b'
+    //   light[] chain frames, heavy = RMB frame. Frame fields (seconds / tiles / radians):
+    //     startup active recover | range arc | dmg lunge kb (knockback impulse, <0 pulls) | hitstop shake
+    //     poise (stagger damage vs poise bars) | hitstun (stagger s on poise-0 enemies) | recoil (player pushback on hit)
+    //     sweet {from, mul, text} (whip tip bonus) | ticks (multi-hit spins: hits per target) | stamina (coffee cups spent)
+    //     callout 'whack' | 'thud' (comic callout on hit) | paper n (sheets thrown on hit)
+    //   guard   (style 'guard') {arc, moveMul, perfect, counter, counterMul, cost}
+    // Old ids from saves map through weaponAlias.
+    weapon: 'posterClub',
+    weaponAlias: { letterOpener: 'posterClub', fireExtinguisher: 'heavyStapler', ringBinder: 'clipboard' },
     weapons: {
-      letterOpener: {
-        name: 'Letter Opener',
+      posterClub: {
+        name: 'Rolled Poster Club', style: 'sweep', icon: 'w_poster', arc: ['200,226,255', '244,250,255'], cost: 0,
+        desc: 'Fast close-range sweeps. Three-hit chain, wide finisher.',
         light: [
-          { startup: 0.06, active: 0.08, recover: 0.16, range: 2.0, arc: deg(110), dmg: 1, lunge: 0.7, kb: 0.5, hitstop: 0.04,  shake: 1.5, poise: 1 },
-          { startup: 0.06, active: 0.08, recover: 0.18, range: 2.1, arc: deg(120), dmg: 1, lunge: 0.8, kb: 0.6, hitstop: 0.045, shake: 2,   poise: 1 },
-          { startup: 0.10, active: 0.10, recover: 0.30, range: 2.4, arc: deg(170), dmg: 2, lunge: 1.4, kb: 1.5, hitstop: 0.075, shake: 4,   poise: 2 },
+          { startup: 0.06, active: 0.08, recover: 0.16, range: 2.0, arc: deg(110), dmg: 1, lunge: 0.7, kb: 0.5, hitstop: 0.04,  shake: 1.5, poise: 1, hitstun: 0.28 },
+          { startup: 0.06, active: 0.08, recover: 0.18, range: 2.1, arc: deg(120), dmg: 1, lunge: 0.8, kb: 0.6, hitstop: 0.045, shake: 2,   poise: 1, hitstun: 0.28 },
+          { startup: 0.10, active: 0.10, recover: 0.30, range: 2.4, arc: deg(170), dmg: 2, lunge: 1.4, kb: 1.5, hitstop: 0.075, shake: 4,   poise: 2, hitstun: 0.4, callout: 'whack' },
         ],
-        heavy: { startup: 0.10, active: 0.11, recover: 0.34, range: 2.8, arc: deg(150), dmg: 3, lunge: 1.8, kb: 2.4, hitstop: 0.10, shake: 7, poise: 4, fullMul: 1.6, fullRange: 0.5 },
+        heavy: { startup: 0.10, active: 0.11, recover: 0.34, range: 2.8, arc: deg(150), dmg: 3, lunge: 1.8, kb: 2.4, hitstop: 0.10, shake: 7, poise: 4, hitstun: 0.6, fullMul: 1.6, fullRange: 0.5, callout: 'whack' },
         dashStrike: { dmgMul: 1.6, rangeAdd: 0.5, arcAdd: deg(30), lunge: 2.6, poiseAdd: 2 },
       },
-      fireExtinguisher: {
-        name: 'Fire Extinguisher',
+      banner: {
+        name: 'Rolled Corporate Banner', style: 'banner', icon: 'w_banner', arc: ['255,236,200', '255,250,235'], cost: 55,
+        desc: 'Long reach, huge arcs, big knockback. Slower to swing.',
         light: [
-          { startup: 0.12, active: 0.09, recover: 0.24, range: 1.9, arc: deg(110), dmg: 2, lunge: 0.6, kb: 1.4, hitstop: 0.06, shake: 3, poise: 2 },
-          { startup: 0.12, active: 0.09, recover: 0.26, range: 2.0, arc: deg(120), dmg: 2, lunge: 0.7, kb: 1.5, hitstop: 0.06, shake: 3, poise: 2 },
-          { startup: 0.16, active: 0.11, recover: 0.38, range: 2.3, arc: deg(180), dmg: 4, lunge: 1.2, kb: 2.6, hitstop: 0.09, shake: 6, poise: 3 },
+          { startup: 0.10, active: 0.10, recover: 0.22, range: 2.9, arc: deg(180), dmg: 1, lunge: 0.5, kb: 1.1, hitstop: 0.05, shake: 2, poise: 1, hitstun: 0.32 },
+          { startup: 0.10, active: 0.10, recover: 0.24, range: 3.0, arc: deg(190), dmg: 1, lunge: 0.5, kb: 1.2, hitstop: 0.05, shake: 2, poise: 1, hitstun: 0.32 },
+          { startup: 0.14, active: 0.12, recover: 0.36, range: 3.3, arc: deg(220), dmg: 2.5, lunge: 0.9, kb: 2.4, hitstop: 0.08, shake: 5, poise: 3, hitstun: 0.5, callout: 'whack' },
         ],
-        heavy: { startup: 0.14, active: 0.12, recover: 0.42, range: 2.7, arc: deg(160), dmg: 6, lunge: 1.6, kb: 3.4, hitstop: 0.12, shake: 9, poise: 6, fullMul: 1.5, fullRange: 0.5 },
-        dashStrike: { dmgMul: 1.6, rangeAdd: 0.5, arcAdd: deg(30), lunge: 2.6, poiseAdd: 2 },
+        heavy: { startup: 0.16, active: 0.14, recover: 0.42, range: 3.6, arc: deg(250), dmg: 3.5, lunge: 1.0, kb: 3.2, hitstop: 0.11, shake: 8, poise: 4, hitstun: 0.7, fullMul: 1.5, fullRange: 0.4, stamina: 0.5, callout: 'whack' },
+        dashStrike: { dmgMul: 1.5, rangeAdd: 0.4, arcAdd: deg(20), lunge: 2.2, poiseAdd: 2 },
       },
-      ringBinder: {
-        name: 'Ring Binder',
+      heavyStapler: {
+        name: 'Heavy Stapler', style: 'stagger', icon: 'w_stapler', arc: ['150,160,176', '230,236,244'], cost: 60,
+        desc: 'Short, punchy, high stagger. Crisp hit-stop and recoil.',
         light: [
-          { startup: 0.04, active: 0.07, recover: 0.10, range: 1.8, arc: deg(110), dmg: 1, lunge: 0.6, kb: 0.4, hitstop: 0.03, shake: 1, poise: 1 },
-          { startup: 0.04, active: 0.07, recover: 0.11, range: 1.9, arc: deg(120), dmg: 1, lunge: 0.7, kb: 0.4, hitstop: 0.03, shake: 1, poise: 1 },
-          { startup: 0.07, active: 0.09, recover: 0.20, range: 2.2, arc: deg(160), dmg: 2, lunge: 1.1, kb: 1.0, hitstop: 0.05, shake: 3, poise: 2 },
+          { startup: 0.07, active: 0.07, recover: 0.20, range: 1.7, arc: deg(95), dmg: 2, lunge: 0.6, kb: 0.9, hitstop: 0.08, shake: 3, poise: 3, hitstun: 0.5, recoil: 0.25 },
+          { startup: 0.07, active: 0.07, recover: 0.22, range: 1.7, arc: deg(95), dmg: 2, lunge: 0.6, kb: 0.9, hitstop: 0.08, shake: 3, poise: 3, hitstun: 0.5, recoil: 0.25 },
+          { startup: 0.12, active: 0.09, recover: 0.34, range: 1.9, arc: deg(120), dmg: 3, lunge: 1.0, kb: 1.8, hitstop: 0.12, shake: 6, poise: 5, hitstun: 0.8, recoil: 0.4, callout: 'thud' },
         ],
-        heavy: { startup: 0.08, active: 0.1, recover: 0.24, range: 2.5, arc: deg(140), dmg: 2.5, lunge: 1.5, kb: 1.6, hitstop: 0.07, shake: 5, poise: 3, fullMul: 1.5, fullRange: 0.4 },
-        dashStrike: { dmgMul: 1.6, rangeAdd: 0.5, arcAdd: deg(30), lunge: 2.6, poiseAdd: 2 },
+        heavy: { startup: 0.14, active: 0.10, recover: 0.44, range: 2.1, arc: deg(130), dmg: 5, lunge: 1.2, kb: 2.2, hitstop: 0.16, shake: 10, poise: 8, hitstun: 1.4, fullMul: 1.4, fullRange: 0.3, recoil: 0.5, stamina: 0.5, callout: 'thud' },
+        dashStrike: { dmgMul: 1.6, rangeAdd: 0.3, arcAdd: deg(20), lunge: 2.4, poiseAdd: 3 },
       },
+      clipboard: {
+        name: 'Clipboard Shield', style: 'guard', icon: 'w_clip', arc: ['168,112,64', '240,222,190'], cost: 50,
+        desc: 'Hold RMB to guard your front (blocks hits and bats bullets back). Release to bash. A last-moment guard opens a counter.',
+        light: [
+          { startup: 0.06, active: 0.08, recover: 0.18, range: 1.8, arc: deg(120), dmg: 1, lunge: 0.6, kb: 1.0, hitstop: 0.05, shake: 2, poise: 2, hitstun: 0.35 },
+          { startup: 0.06, active: 0.08, recover: 0.20, range: 1.8, arc: deg(120), dmg: 1, lunge: 0.6, kb: 1.0, hitstop: 0.05, shake: 2, poise: 2, hitstun: 0.35 },
+          { startup: 0.09, active: 0.09, recover: 0.30, range: 2.0, arc: deg(140), dmg: 2, lunge: 1.0, kb: 1.8, hitstop: 0.07, shake: 4, poise: 3, hitstun: 0.5, callout: 'thud', paper: 3 },
+        ],
+        heavy: { startup: 0.05, active: 0.10, recover: 0.30, range: 2.0, arc: deg(140), dmg: 2, lunge: 1.4, kb: 2.6, hitstop: 0.09, shake: 6, poise: 6, hitstun: 1.0, fullMul: 1, fullRange: 0, callout: 'thud', paper: 5 },
+        guard: { arc: deg(130), moveMul: 0.45, perfect: 0.18, counter: 1.0, counterMul: 2, cost: 0.35 },
+        dashStrike: { dmgMul: 1.5, rangeAdd: 0.3, arcAdd: deg(20), lunge: 2.4, poiseAdd: 2 },
+      },
+      tapeFlail: {
+        name: 'Tape Dispenser Flail', style: 'flail', icon: 'w_tape', arc: ['214,196,150', '250,240,214'], cost: 55,
+        desc: 'Heavy wide swings. RMB spins it around you and hits everything three times (1 coffee cup).',
+        light: [
+          { startup: 0.11, active: 0.10, recover: 0.24, range: 2.6, arc: deg(190), dmg: 1.5, lunge: 0.4, kb: 1.4, hitstop: 0.06, shake: 3, poise: 2, hitstun: 0.4 },
+          { startup: 0.11, active: 0.10, recover: 0.26, range: 2.6, arc: deg(190), dmg: 1.5, lunge: 0.4, kb: 1.4, hitstop: 0.06, shake: 3, poise: 2, hitstun: 0.4 },
+          { startup: 0.15, active: 0.12, recover: 0.36, range: 2.8, arc: deg(230), dmg: 2.5, lunge: 0.6, kb: 2.2, hitstop: 0.09, shake: 5, poise: 3, hitstun: 0.5, callout: 'whack' },
+        ],
+        heavy: { startup: 0.10, active: 0.50, recover: 0.30, range: 2.5, arc: Math.PI * 2, dmg: 1.2, lunge: 0, kb: 1.2, hitstop: 0.03, shake: 3, poise: 2, hitstun: 0.4, fullMul: 1.3, fullRange: 0.3, ticks: 3, stamina: 1, callout: 'whack' },
+        dashStrike: { dmgMul: 1.5, rangeAdd: 0.3, arcAdd: deg(30), lunge: 2.2, poiseAdd: 2 },
+      },
+      phoneCord: {
+        name: 'Corded Telephone', style: 'whip', icon: 'w_phone', arc: ['70,84,104', '170,190,214'], cost: 50,
+        desc: 'A long, thin lash. The receiver end hits hardest. RMB yanks a target to you and stuns it.',
+        light: [
+          { startup: 0.09, active: 0.07, recover: 0.20, range: 3.4, arc: deg(36), dmg: 1, lunge: 0.2, kb: 0.4, hitstop: 0.05, shake: 2, poise: 1, hitstun: 0.32, sweet: { from: 0.7, mul: 1.75, text: 'RING!' } },
+          { startup: 0.09, active: 0.07, recover: 0.22, range: 3.4, arc: deg(36), dmg: 1, lunge: 0.2, kb: 0.4, hitstop: 0.05, shake: 2, poise: 1, hitstun: 0.32, sweet: { from: 0.7, mul: 1.75, text: 'RING!' } },
+          { startup: 0.12, active: 0.08, recover: 0.30, range: 3.8, arc: deg(60), dmg: 2, lunge: 0.4, kb: 1.0, hitstop: 0.07, shake: 3, poise: 2, hitstun: 0.45, sweet: { from: 0.7, mul: 1.75, text: 'RING!' }, callout: 'whack' },
+        ],
+        heavy: { startup: 0.12, active: 0.09, recover: 0.36, range: 4.2, arc: deg(44), dmg: 2, lunge: 0, kb: -2.6, hitstop: 0.09, shake: 5, poise: 5, hitstun: 1.2, fullMul: 1.4, fullRange: 0.6, stamina: 0.5, callout: 'thud' },
+        dashStrike: { dmgMul: 1.5, rangeAdd: 0.4, arcAdd: deg(10), lunge: 2.0, poiseAdd: 2 },
+      },
+    },
+    // UTILITY slot (Q). kind 'volley' = straight projectiles, 'lob' = thrown arc that splashes where it lands.
+    utility: 'stapler',
+    utilities: {
+      stapler: { name: 'Stapler Volley', kind: 'volley', icon: 'w_staplerf', cost: 0, desc: 'Q fires a fan of staples.' },
+      thermos: { name: 'Coffee Thermos', kind: 'lob', icon: 'w_thermos', cost: 45, cd: 5.5, range: 6.5, flight: 0.45, radius: 1.8, dmg: 2, burn: 2, kb: 1.2, poise: 3, hitstun: 0.6,
+                 desc: 'Q lobs a hot thermos at the cursor: 2 damage splash, scalds (burn) and stuns.' },
     },
 
     // ───────────────────────── ENEMIES ─────────────────────────
@@ -100,7 +156,7 @@
       },
       harpy: {
         name: 'Karo Kevin', role: 'Ranged', ai: 'shooter', shape: 'harpy', color: '#b8343a',
-        hp: 3, r: 0.34, speed: 3.2, cost: 2, sev: 4, poise: 0, kbResist: 0.2, hgt: 66, gore: '#8a1f2a',
+        hp: 3, r: 0.34, speed: 3.2, cost: 2, sev: 4, poise: 0, kbResist: 0.2, hgt: 66, gore: '#8a1f2a', paper: true,
         shooter: { minD: 5, maxD: 8, cd: 3.1, windup: 0.8, count: 2, spread: 0.36, speed: 8, dmg: 1, recover: 0.5 },
       },
       talos: {
@@ -287,6 +343,41 @@
         ],
       },
     ],
+
+    // ───────────────────────── THE BREAKROOM (between every floor) ─────────────────────────
+    // State machine: IN_FLOOR → (exit) Performance Review → BREAKROOM_SHOP (walkable) → (elevator) floor plan → NEXT_FLOOR.
+    // Numbers are scaled to a 10-HP game (the sheet's "$10 heal 5" would be half a health bar here).
+    lunch: {
+      coffee: { cost: 10, heal: 3 },                  // vending machine or counter: instant heal + steam
+      lunch:  { cost: 25, maxHp: 1, heal: 1 },        // ORDER LUNCH: +1 max HP (also heals 1)
+      donut:  { cost: 12, speed: 0.06, max: 3 },      // BUY DONUT: +6% move speed, up to 3 a run
+      specialCost: { common: 30, rare: 55, epic: 85 }, // daily specials = benefits off the review list
+      weaponStock: 1, utilityStock: 1,                // "behind the counter": one primary + one utility you don't own
+      lines: {
+        hello:  ['Welcome to Stevie\'s. Lunch is thirty minutes. The clock is already running.', 'Grill\'s hot. Coffee\'s burnt. What\'ll it be?', 'You look like you closed a lot of tickets. Or a lot of tickets closed you.', 'Order at the counter. Tray return is on the honour system.'],
+        browse: ['Take your time. Not too much time.', 'The special is the same as yesterday. It is always the same as yesterday.', 'Fries are extra. Everything is extra.', 'Cash, budget, or meal voucher. No IOUs since the Hendricks incident.'],
+        buy:    ['Order up.', 'One lunch, coming right out.', 'Good choice. Statistically.', 'Here you go. Don\'t tell Accounting.', 'Careful, the coffee is hot. Legal made me say that.'],
+        broke:  ['Budget\'s a little light there, chief.', 'Card declined. The card is a napkin.', 'Can\'t comp it. Corporate audits the ketchup.', 'Close some more tickets and come back.'],
+        leave:  ['Back to work. Tray goes in the bin.', 'See you at the next break. If there is one.', 'Elevator\'s by the plants. Don\'t press 13.', 'Stay hydrated. Stay billable.'],
+      },
+    },
+    breakroom: {
+      id: 'breakroom', name: 'Breakroom', tag: 'Lunch', blurb: 'Stevie\'s Burger Joint. Thirty minutes. Clock is running.', size: { w: 18, h: 18 }, mirror: false, noCoffee: true,
+      palette: { carpet: '#c9c2b0', runner: '#a02828', trim: '#d89028', wall: '#f0e6cc', wallB: '#ddd0b0', edge: '#d9cfb3', base: '#3a3f48', partition: '#507878', wood: '#8a5a34', leather: '#8a4a2c', sun: '255,232,176', checker: '#3a4458' },
+      decor: { carpet: 'plain', contrast: 0.6, checker: true, wall: ['window', 'picture', 'clock', 'window', 'cork'], wallB: ['plain', 'sign', 'picture', 'plain'], sign: 'LUNCH', litter: 3, strip: { plant: 2, bin: 1, cooler_a: 1 } },
+      // the counter stands against the left back wall facing into the room; the cook works behind it
+      obstacles: [
+        { spr: 'burgerjoint', use: 'counter', cx: -7.05, cy: -1.4 },
+        { spr: 'vending', use: 'vending', cx: -4.4, cy: -7.6 },
+        { spr: 'vending', use: 'vending', cx: -3.1, cy: -7.6 },
+        { spr: 'dinerset', cx: 1.4, cy: -1.6 }, { spr: 'dinerset', cx: 4.6, cy: -4.4 }, { spr: 'dinerset', cx: 1.6, cy: 3.6 }, { spr: 'dinerset', cx: 5.0, cy: 1.4 }, { spr: 'dinerset', cx: -2.2, cy: 1.8 }, { spr: 'dinerset', cx: -3.4, cy: 6.4 },
+        { spr: 'chairstack', cx: 7.2, cy: -7.6 }, { spr: 'chairstack', cx: 7.9, cy: -7.6 },
+        { spr: 'diner_bin', cx: -5.2, cy: 3.4 }, { spr: 'diner_bin', cx: 7.6, cy: 5.8 },
+        { spr: 'plant', cx: -7.6, cy: 6.4 }, { spr: 'palm', cx: 7.4, cy: -3.6 },
+      ],
+      elevator: { cx: 6.2, cy: 6.6 },                 // the lift down to the next floor
+      hazards: [], rules: [], waves: [],
+    },
 
     // ───────────────────────── SYSTEM UPDATES (boons) ─────────────────────────
     // mods are ADDED into the player's stat sheet (see P.blankStats). instant.heal heals on pick.
