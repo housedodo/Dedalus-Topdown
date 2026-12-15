@@ -104,6 +104,7 @@
   .card-top .slot { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
   .card-top .key { margin-left: auto; font-size: 11px; color: var(--muted); border: 1px solid var(--line); padding: 0 6px; }
   .card-foot { display: grid; gap: 4px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .card.sold, .card:disabled { opacity: .45; cursor: not-allowed; } .card:disabled:hover { transform: none; border-color: var(--line); }
   .card.rare { border-color: #2b5a78; } .card.rare .rar { color: var(--rare); }
   .card.epic { border-color: #5b4690; } .card.epic .rar { color: var(--epic); }
   .card.common .rar { color: var(--common); }
@@ -197,6 +198,17 @@
       <div class="eyebrow">Exit reached · Release notes</div>
       <h2>Install a system update</h2>
       <div class="cards" id="reward-cards"></div>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-shop">
+    <div class="sheet">
+      <div class="eyebrow">IT Department · Break-room annex</div>
+      <h2>Steve's Support Corner</h2>
+      <p class="quote" id="shop-line"></p>
+      <div class="cards" id="shop-cards"></div>
+      <div class="bp-row"><button class="btn ghost" id="btn-shop-leave">Close ticket &amp; leave</button></div>
+      <div class="bp-status"><span>Budget <b id="shop-sev">0</b></span><span>HP <b id="shop-hp"></b></span></div>
     </div>
   </section>
 

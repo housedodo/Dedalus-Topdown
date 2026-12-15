@@ -96,3 +96,4 @@ Sprite atlases: empty-row gaps in VP charge and Talos slam frames were filled.
 ### v8b — bland office pass
 - New hand-drawn sprite sheet (player, intern, paper clerk, security, HR, VP) replaces the procedural people; the plaid-shirt "Karo Kevin" is now the Paper Clerk.
 - Removed the Styx slow pools (and the Overtime trigger with them), boat, Greek-key rug/labyrinth inlay, lava cracks, lyres and braziers. Floors renamed Reception Lobby / Open-Plan Bullpen / Call Center / Executive Suite; title is "Downsized, Inc."
+- **Steve's Support Corner** (IT shop) opens after every second floor: spend Budget on coffee refills, Ergonomic Chair (+2 max HP), system updates, and swappable weapons (Fire Extinguisher: slow/heavy, Ring Binder: fast/light).

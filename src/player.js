@@ -35,7 +35,7 @@
     }
     P.stats = S; P.tagCounts = counts;
     const old = P.maxHp;
-    P.maxHp = DD.DATA.player.hp + S.maxHp;
+    P.maxHp = DD.DATA.player.hp + S.maxHp + (P.bonusHp || 0);
     if (P.maxHp > old) P.hp += P.maxHp - old;
     P.hp = Math.min(P.hp, P.maxHp);
   };

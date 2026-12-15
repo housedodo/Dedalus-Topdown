@@ -4,7 +4,7 @@
   const DD = (window.DD = window.DD || {});
   const UI = (DD.ui = {});
   const $ = (id) => document.getElementById(id);
-  const SCREENS = ['title', 'reward', 'blueprint', 'dead', 'pause'];
+  const SCREENS = ['title', 'reward', 'shop', 'blueprint', 'dead', 'pause'];
   let rewardPick = null, cache = {}, bannerTimer = 0;
 
   UI.show = (id) => { for (const s of SCREENS) $('screen-' + s).classList.toggle('on', s === id); };
@@ -34,6 +34,27 @@
     $('reward-cards').querySelectorAll('.card').forEach((el) => el.addEventListener('click', () => rewardPick(+el.dataset.i)));
     UI.show('reward'); DD.audio.play('ui');
   };
+
+  // ── Steve's Support Corner ───────────────────────────────────────────────
+  const STEVE = ['Have you tried turning it off and on again?', 'Ticket closed. Money, however, is open.', 'I can fix that. It will cost you.', 'No refunds. It is in the SLA.', 'Budget approved. Mostly by me.'];
+  UI.showShop = function (ctx) {
+    const P = DD.player, sold = new Set();
+    const render = () => {
+      $('shop-sev').textContent = P.sev; $('shop-hp').textContent = P.hp + ' / ' + P.maxHp;
+      $('shop-cards').innerHTML = ctx.stock.map((it, i) => {
+        const done = sold.has(it.id) && !it.repeat, poor = P.sev < it.cost;
+        return '<button class="card ' + (it.rarity || '') + (done ? ' sold' : '') + '" data-i="' + i + '"' + (done || poor ? ' disabled' : '') + '>' +
+          '<div class="card-top">' + (it.tag ? tagChip(it.tag) : '') + '<span class="slot">' + esc(it.slot) + '</span><span class="key">' + (i + 1) + '</span></div>' +
+          '<h3>' + esc(it.name) + '</h3><p>' + esc(it.desc) + '</p><div class="card-foot"><span class="rar">' + (done ? 'Sold' : it.cost + ' Budget') + '</span></div></button>';
+      }).join('');
+      $('shop-cards').querySelectorAll('.card').forEach((el) => el.addEventListener('click', () => buy(+el.dataset.i)));
+    };
+    const buy = (i) => { const it = ctx.stock[i]; if (!it || P.sev < it.cost || (sold.has(it.id) && !it.repeat)) return; P.sev -= it.cost; sold.add(it.id); it.buy(); DD.audio.play('pick'); render(); };
+    $('shop-line').textContent = '“' + DD.pick(STEVE) + '”';
+    $('btn-shop-leave').onclick = () => { DD.audio.play('ui'); UI.hide(); shopBuy = null; ctx.onLeave(); };
+    shopBuy = buy; render(); UI.show('shop'); DD.audio.play('ui');
+  };
+  let shopBuy = null;
 
   // ── Facilities desk ──────────────────────────────────────────────────────
   UI.showBlueprint = function (ctx) {
@@ -107,6 +128,7 @@
 
   window.addEventListener('keydown', (e) => {
     const cur = UI.current();
+    if (cur === 'shop' && shopBuy && /^Digit[1-6]$/.test(e.code)) shopBuy(+e.code.slice(5) - 1);
     if ((cur === 'reward' || cur === 'blueprint') && rewardPick && /^Digit[1-3]$/.test(e.code)) rewardPick(+e.code.slice(5) - 1);
     if (e.code === 'Enter' && (cur === 'title' || cur === 'dead')) DD.game.newRun();
   });

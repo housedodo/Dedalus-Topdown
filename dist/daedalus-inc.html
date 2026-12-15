@@ -104,6 +104,7 @@
   .card-top .slot { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
   .card-top .key { margin-left: auto; font-size: 11px; color: var(--muted); border: 1px solid var(--line); padding: 0 6px; }
   .card-foot { display: grid; gap: 4px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .card.sold, .card:disabled { opacity: .45; cursor: not-allowed; } .card:disabled:hover { transform: none; border-color: var(--line); }
   .card.rare { border-color: #2b5a78; } .card.rare .rar { color: var(--rare); }
   .card.epic { border-color: #5b4690; } .card.epic .rar { color: var(--epic); }
   .card.common .rar { color: var(--common); }
@@ -197,6 +198,17 @@
       <div class="eyebrow">Exit reached · Release notes</div>
       <h2>Install a system update</h2>
       <div class="cards" id="reward-cards"></div>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-shop">
+    <div class="sheet">
+      <div class="eyebrow">IT Department · Break-room annex</div>
+      <h2>Steve's Support Corner</h2>
+      <p class="quote" id="shop-line"></p>
+      <div class="cards" id="shop-cards"></div>
+      <div class="bp-row"><button class="btn ghost" id="btn-shop-leave">Close ticket &amp; leave</button></div>
+      <div class="bp-status"><span>Budget <b id="shop-sev">0</b></span><span>HP <b id="shop-hp"></b></span></div>
     </div>
   </section>
 
@@ -336,6 +348,26 @@
           { startup: 0.10, active: 0.10, recover: 0.30, range: 2.4, arc: deg(170), dmg: 2, lunge: 1.4, kb: 1.5, hitstop: 0.075, shake: 4,   poise: 2 },
         ],
         heavy: { startup: 0.10, active: 0.11, recover: 0.34, range: 2.8, arc: deg(150), dmg: 3, lunge: 1.8, kb: 2.4, hitstop: 0.10, shake: 7, poise: 4, fullMul: 1.6, fullRange: 0.5 },
+        dashStrike: { dmgMul: 1.6, rangeAdd: 0.5, arcAdd: deg(30), lunge: 2.6, poiseAdd: 2 },
+      },
+      fireExtinguisher: {
+        name: 'Fire Extinguisher',
+        light: [
+          { startup: 0.12, active: 0.09, recover: 0.24, range: 1.9, arc: deg(110), dmg: 2, lunge: 0.6, kb: 1.4, hitstop: 0.06, shake: 3, poise: 2 },
+          { startup: 0.12, active: 0.09, recover: 0.26, range: 2.0, arc: deg(120), dmg: 2, lunge: 0.7, kb: 1.5, hitstop: 0.06, shake: 3, poise: 2 },
+          { startup: 0.16, active: 0.11, recover: 0.38, range: 2.3, arc: deg(180), dmg: 4, lunge: 1.2, kb: 2.6, hitstop: 0.09, shake: 6, poise: 3 },
+        ],
+        heavy: { startup: 0.14, active: 0.12, recover: 0.42, range: 2.7, arc: deg(160), dmg: 6, lunge: 1.6, kb: 3.4, hitstop: 0.12, shake: 9, poise: 6, fullMul: 1.5, fullRange: 0.5 },
+        dashStrike: { dmgMul: 1.6, rangeAdd: 0.5, arcAdd: deg(30), lunge: 2.6, poiseAdd: 2 },
+      },
+      ringBinder: {
+        name: 'Ring Binder',
+        light: [
+          { startup: 0.04, active: 0.07, recover: 0.10, range: 1.8, arc: deg(110), dmg: 1, lunge: 0.6, kb: 0.4, hitstop: 0.03, shake: 1, poise: 1 },
+          { startup: 0.04, active: 0.07, recover: 0.11, range: 1.9, arc: deg(120), dmg: 1, lunge: 0.7, kb: 0.4, hitstop: 0.03, shake: 1, poise: 1 },
+          { startup: 0.07, active: 0.09, recover: 0.20, range: 2.2, arc: deg(160), dmg: 2, lunge: 1.1, kb: 1.0, hitstop: 0.05, shake: 3, poise: 2 },
+        ],
+        heavy: { startup: 0.08, active: 0.1, recover: 0.24, range: 2.5, arc: deg(140), dmg: 2.5, lunge: 1.5, kb: 1.6, hitstop: 0.07, shake: 5, poise: 3, fullMul: 1.5, fullRange: 0.4 },
         dashStrike: { dmgMul: 1.6, rangeAdd: 0.5, arcAdd: deg(30), lunge: 2.6, poiseAdd: 2 },
       },
     },
@@ -1158,7 +1190,7 @@
     }
     P.stats = S; P.tagCounts = counts;
     const old = P.maxHp;
-    P.maxHp = DD.DATA.player.hp + S.maxHp;
+    P.maxHp = DD.DATA.player.hp + S.maxHp + (P.bonusHp || 0);
     if (P.maxHp > old) P.hp += P.maxHp - old;
     P.hp = Math.min(P.hp, P.maxHp);
   };
@@ -3365,7 +3397,7 @@
   const DD = (window.DD = window.DD || {});
   const UI = (DD.ui = {});
   const $ = (id) => document.getElementById(id);
-  const SCREENS = ['title', 'reward', 'blueprint', 'dead', 'pause'];
+  const SCREENS = ['title', 'reward', 'shop', 'blueprint', 'dead', 'pause'];
   let rewardPick = null, cache = {}, bannerTimer = 0;
 
   UI.show = (id) => { for (const s of SCREENS) $('screen-' + s).classList.toggle('on', s === id); };
@@ -3395,6 +3427,27 @@
     $('reward-cards').querySelectorAll('.card').forEach((el) => el.addEventListener('click', () => rewardPick(+el.dataset.i)));
     UI.show('reward'); DD.audio.play('ui');
   };
+
+  // ── Steve's Support Corner ───────────────────────────────────────────────
+  const STEVE = ['Have you tried turning it off and on again?', 'Ticket closed. Money, however, is open.', 'I can fix that. It will cost you.', 'No refunds. It is in the SLA.', 'Budget approved. Mostly by me.'];
+  UI.showShop = function (ctx) {
+    const P = DD.player, sold = new Set();
+    const render = () => {
+      $('shop-sev').textContent = P.sev; $('shop-hp').textContent = P.hp + ' / ' + P.maxHp;
+      $('shop-cards').innerHTML = ctx.stock.map((it, i) => {
+        const done = sold.has(it.id) && !it.repeat, poor = P.sev < it.cost;
+        return '<button class="card ' + (it.rarity || '') + (done ? ' sold' : '') + '" data-i="' + i + '"' + (done || poor ? ' disabled' : '') + '>' +
+          '<div class="card-top">' + (it.tag ? tagChip(it.tag) : '') + '<span class="slot">' + esc(it.slot) + '</span><span class="key">' + (i + 1) + '</span></div>' +
+          '<h3>' + esc(it.name) + '</h3><p>' + esc(it.desc) + '</p><div class="card-foot"><span class="rar">' + (done ? 'Sold' : it.cost + ' Budget') + '</span></div></button>';
+      }).join('');
+      $('shop-cards').querySelectorAll('.card').forEach((el) => el.addEventListener('click', () => buy(+el.dataset.i)));
+    };
+    const buy = (i) => { const it = ctx.stock[i]; if (!it || P.sev < it.cost || (sold.has(it.id) && !it.repeat)) return; P.sev -= it.cost; sold.add(it.id); it.buy(); DD.audio.play('pick'); render(); };
+    $('shop-line').textContent = '“' + DD.pick(STEVE) + '”';
+    $('btn-shop-leave').onclick = () => { DD.audio.play('ui'); UI.hide(); shopBuy = null; ctx.onLeave(); };
+    shopBuy = buy; render(); UI.show('shop'); DD.audio.play('ui');
+  };
+  let shopBuy = null;
 
   // ── Facilities desk ──────────────────────────────────────────────────────
   UI.showBlueprint = function (ctx) {
@@ -3468,6 +3521,7 @@
 
   window.addEventListener('keydown', (e) => {
     const cur = UI.current();
+    if (cur === 'shop' && shopBuy && /^Digit[1-6]$/.test(e.code)) shopBuy(+e.code.slice(5) - 1);
     if ((cur === 'reward' || cur === 'blueprint') && rewardPick && /^Digit[1-3]$/.test(e.code)) rewardPick(+e.code.slice(5) - 1);
     if (e.code === 'Enter' && (cur === 'title' || cur === 'dead')) DD.game.newRun();
   });
@@ -3539,8 +3593,8 @@
 
   // ── Flow ─────────────────────────────────────────────────────────────────
   G.newRun = function () {
-    DD.player.reset(); DD.fx.reset(); DD.input.reset();
-    G.floorN = 1; G.heat = 0; G.bp = D().blueprints[0]; G.time = 0; G.timeScale = 1; G.runStats = { kills: 0, sev: 0 };
+    DD.player.bonusHp = 0; DD.player.reset(); DD.fx.reset(); DD.input.reset();
+    D().weapon = 'letterOpener'; G.floorN = 1; G.heat = 0; G.bp = D().blueprints[0]; G.time = 0; G.timeScale = 1; G.runStats = { kills: 0, sev: 0 };
     G.loadFloor(); DD.audio.unlock(); DD.audio.play('ui');
   };
 
@@ -3585,8 +3639,21 @@
     G.state = 'reward';
     const choices = rollPatents();
     if (!choices.length) { G.toBlueprint(); return; }
-    DD.ui.showReward(choices, (b) => { DD.player.addBoon(b); G.toBlueprint(); });
+    DD.ui.showReward(choices, (b) => { DD.player.addBoon(b); if (G.floorN % 2 === 0) G.toShop(); else G.toBlueprint(); });
   };
+
+  // Steve's Support Corner: appears after every second floor
+  G.toShop = function () {
+    G.state = 'shop'; const D = D_(), P = DD.player, price = { common: 30, rare: 55, epic: 85 };
+    const owned = new Set(P.boons.map((b) => b.id)), pool = D.boons.filter((b) => !owned.has(b.id)), stock = [];
+    stock.push({ id: 'coffee', name: 'Coffee refill', slot: 'Consumable', desc: 'Restores 4 HP.', cost: 15, repeat: true, buy: () => { P.hp = Math.min(P.maxHp, P.hp + 4); } });
+    stock.push({ id: 'chair', name: 'Ergonomic Chair', slot: 'Upgrade', desc: '+2 max HP (also heals 2).', cost: 50, buy: () => { P.bonusHp = (P.bonusHp || 0) + 2; P.recompute(); } });
+    for (let i = 0; i < 2 && pool.length; i++) { const b = DD.pick(pool); pool.splice(pool.indexOf(b), 1); stock.push({ id: 'b_' + b.id, name: b.name, slot: b.slot, tag: b.tag, rarity: b.rarity, desc: b.desc, cost: price[b.rarity] || 40, buy: () => P.addBoon(b) }); }
+    for (const w of ['fireExtinguisher', 'ringBinder']) if (D.weapon !== w && DD.rand() < 0.9) stock.push({ id: 'w_' + w, name: D.weapons[w].name, slot: 'Weapon', desc: w === 'fireExtinguisher' ? 'Slow, heavy hits and big knockback.' : 'Very fast combos, lighter hits.', cost: 60, buy: () => { D.weapon = w; DD.fx.float(P.x, P.y, 'Equipped: ' + D.weapons[w].name, '#ffd35a', 16); } });
+    if (D.weapon !== 'letterOpener') stock.push({ id: 'w_lo', name: D.weapons.letterOpener.name, slot: 'Weapon', desc: 'The balanced classic.', cost: 20, buy: () => { D.weapon = 'letterOpener'; } });
+    DD.ui.showShop({ stock, onLeave: () => G.toBlueprint() });
+  };
+  const D_ = () => DD.DATA;
 
   G.toBlueprint = function () {
     G.state = 'blueprint';
