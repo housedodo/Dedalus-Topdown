@@ -91,14 +91,14 @@ PROPS = {
     'chair_a': ((561, 390, 613, 463), S * 0.9, {'shadow': True}),
     'chair_b': ((526, 438, 577, 519), S * 0.9, {'shadow': True}),
     'chair_c': ((580, 449, 632, 522), S * 0.9, {'shadow': True}),
-    'cabinet_beige': ((638, 400, 724, 523), S * 0.82, {}),
-    'cabinet_grey': ((724, 396, 820, 523), S * 0.82, {}),
+    'cabinet_beige': ((638, 400, 724, 523), S * 0.72, {}),  # QA: 4-drawer cabinet reads ~shoulder height
+    'cabinet_grey': ((724, 396, 820, 523), S * 0.72, {}),
     'copier': ((825, 414, 905, 519), S, {}),
     'fax': ((907, 392, 981, 459), S * 0.8, {}),
     'printer': ((906, 459, 978, 524), S * 0.8, {}),
     'shredder': ((978, 413, 1078, 515), S * 0.82, {}),
-    'cooler_a': ((1081, 408, 1133, 523), S * 0.85, {}),
-    'cooler_b': ((1131, 408, 1181, 523), S * 0.85, {}),
+    'cooler_a': ((1081, 408, 1133, 523), S * 0.68, {}),  # QA: ~0.9x player height incl. top face (was 0.85: as tall as the player)
+    'cooler_b': ((1131, 408, 1181, 523), S * 0.68, {}),
     'box': ((1190, 400, 1250, 459), S, {'one': True}),
     'box_pallet': ((1249, 398, 1323, 462), S, {'one': True}),
     'box_b': ((1190, 461, 1250, 523), S, {'one': True}),

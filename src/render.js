@@ -39,6 +39,19 @@
 
   // ── helpers ──────────────────────────────────────────────────────────────
   const P3 = (x, y, z) => [sx(x, y), sy(x, y) - (z || 0)];
+  // Depth key (x+y) of a fixture, or of the slice [a, b] of a long one, for sorting against actors (keyed x+y at their
+  // feet). Near the player the key is the slice's closest point to the player: anything north or west of the box then
+  // sorts behind it and anything south or east in front, at the ends of long counters and thin partitions too. Further
+  // away the slice centre is used, so enemies elsewhere keep a stable order. tools/qa/ysort.js audits this function.
+  R.obstacleKey = function (o, a, b, px, py) {
+    const along = o.w >= o.h, x0 = along ? o.x + o.w * a : o.x, x1 = along ? o.x + o.w * b : o.x + o.w, y0 = along ? o.y : o.y + o.h * a, y1 = along ? o.y + o.h : o.y + o.h * b;
+    const ox = DD.clamp(px, o.x, o.x + o.w), oy = DD.clamp(py, o.y, o.y + o.h);
+    if (Math.hypot(px - ox, py - oy) >= 2.5) return (x0 + x1) / 2 + (y0 + y1) / 2;
+    const behind = py < o.y || px < o.x, front = py > o.y + o.h || px > o.x + o.w, pd = px + py;
+    if (behind && !front) return Math.max(pd + 0.02, DD.clamp(px, x0, x1) + DD.clamp(py, y0, y1)); // every slice in front of the player
+    if (front && !behind) return Math.min(pd - 0.02, DD.clamp(px, x0, x1) + DD.clamp(py, y0, y1)); // every slice behind
+    return DD.clamp(px, x0, x1) + DD.clamp(py, y0, y1); // diagonal neighbours: closest point
+  };
   // UI-sheet art (DD.uiArt) as images: weapon icons, hit FX, the cook
   const UIM = {};
   const uim = (k) => { let i = UIM[k]; if (!i) { i = UIM[k] = new Image(); i.src = (DD.uiArt && DD.uiArt[k]) || ''; } return i.complete && i.width ? i : null; };
@@ -590,7 +603,7 @@
 
   function drawReticle() {
     const P = DD.player, m = P.mouseW;
-    if (P.dead || DD.game.state !== 'run') return;
+    if (P.dead || DD.game.state !== 'run' || !DD.input.mouseIn) return;
     ctx.strokeStyle = INK; ctx.lineWidth = 5; groundCircle(ctx, m.x, m.y, 0.3); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,211,122,0.95)'; ctx.lineWidth = 2.4; groundCircle(ctx, m.x, m.y, 0.3); ctx.stroke();
     ctx.fillStyle = '#ffd37a'; groundCircle(ctx, m.x, m.y, 0.07); ctx.fill();
@@ -810,12 +823,53 @@
     ctx.restore();
   }
   // ── pillar extras: side doors on the back walls, Kane's sound rings, boss corpses, Gary's runaway buffer ──
+  // QA: room exits are doors in a back wall, not glowing pads in the middle of the carpet.
+  // Drawn in wall-local pixels (x along the wall, y up), sheared onto the wall plane like the side doors.
+  function drawWallExit(X) {
+    const T = DD.game.time, zb = DD.world.wallBase(X.wall), o = X.wall === 'a' ? P3(X.wt, 0.02, zb) : P3(0.02, X.wt, zb), k = Math.min(1, X.t * 2), op = DD.clamp(X.in / 0.35, 0, 1);
+    const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+    const W = X.door === 'freight' ? 60 : X.door === 'exit' ? 40 : 52, H = X.door === 'exit' ? 70 : 74;
+    ctx.save(); ctx.translate(o[0], o[1]); ctx.transform(1, X.wall === 'a' ? 0.5 : -0.5, 0, 1, 0, 0);
+    R(-W / 2 - 5, -H - 6, W + 10, H + 6, INK); // frame
+    if (X.door === 'freight') {
+      for (let i = 0; i < (W + 8) / 8; i++) R(-W / 2 - 4 + i * 8, -H - 5, 4, 4, i % 2 ? '#1c2230' : '#e0b030'); // hazard header
+      R(-W / 2 - 4, -H - 1, 4, H, '#e0b030'); R(W / 2, -H - 1, 4, H, '#e0b030');
+    } else R(-W / 2 - 4, -H - 5, W + 8, H + 5, X.door === 'exit' ? '#6b4a2a' : '#8a9098');
+    R(-W / 2, -H, W, H, '#14171d'); // the car / corridor behind the doors
+    if (X.door === 'exit') { // plain office door, swings open a little while you stand in it
+      const dw = W * (1 - op * 0.55); R(-W / 2, -H, dw, H, '#8a5a34'); R(-W / 2 + 3, -H + 4, dw - 6, H / 2 - 6, '#9a6a40'); R(-W / 2 + 3, -H / 2 + 2, dw - 6, H / 2 - 6, '#9a6a40');
+      R(-W / 2 + dw - 9, -H * 0.5, 6, 3, '#d8d0b8');
+      R(-15, -H - 22, 30, 12, INK); R(-14, -H - 21, 28, 10, X.locked ? '#7a1f1f' : '#1f8a3c'); ctx.fillStyle = X.locked ? '#ffb0a0' : '#d8ffe0'; ctx.font = '8px "Press Start 2P", monospace'; ctx.textAlign = 'center'; ctx.fillText('EXIT', 0, -H - 12);
+    } else { // sliding doors part from the seam
+      const gap = op * W * 0.32, dw = W / 2 - gap, steel = X.door === 'freight' ? '#9aa0a6' : '#bcc4cc', steel2 = X.door === 'freight' ? '#868c92' : '#a6aeb6';
+      R(-W / 2, -H, dw, H, steel); R(W / 2 - dw, -H, dw, H, steel2);
+      if (X.door === 'freight') for (let y = -H + 6; y < 0; y += 9) { R(-W / 2, y, dw, 2, '#6e7479'); R(W / 2 - dw, y, dw, 2, '#6e7479'); }
+      else { R(-W / 2 + 3, -H + 3, 2, H - 6, 'rgba(255,255,255,0.35)'); R(W / 2 - dw + 3, -H + 3, 2, H - 6, 'rgba(255,255,255,0.25)'); }
+      R(-gap - 1, -H, 2 + gap * 2, H, '#14171d');
+      R(-10, -H - 17, 20, 9, INK); R(-9, -H - 16, 18, 7, '#2a2010'); // floor indicator
+      ctx.fillStyle = Math.sin(T * 5) > 0 || op > 0 ? '#ffb020' : '#7a5410'; ctx.beginPath(); ctx.moveTo(-3, -H - 14); ctx.lineTo(3, -H - 14); ctx.lineTo(0, -H - 10); ctx.closePath(); ctx.fill();
+      R(W / 2 + 7, -H * 0.55, 6, 12, INK); R(W / 2 + 8, -H * 0.55 + 1, 4, 10, '#c8ccd2'); R(W / 2 + 9, -H * 0.55 + 4, 2, 2, op > 0 ? '#ffd35a' : '#6a6e74'); // call button
+    }
+    ctx.restore();
+    if (X.locked) return; // shut until the floor is done: no mat, ring or label
+    // floor: a lit mat in front, the hold-to-enter ring, the label over the door
+    const fx = sx(X.x, X.y), fy = sy(X.x, X.y) - zb, p = 0.5 + 0.5 * Math.sin(T * 4);
+    ctx.save(); ctx.translate(fx, fy);
+    A.glow(ctx, 0, 0, 70, 35, '#ffd35a', 0.28 * k);
+    ctx.strokeStyle = 'rgba(255,211,90,' + (0.5 + 0.3 * p).toFixed(2) + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(0, 0, 34, 17, 0, 0, TAU); ctx.stroke();
+    if (op > 0) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, 26, 13, 0, 0, TAU * op); ctx.stroke(); }
+    ctx.restore();
+    const lx = o[0], ly = o[1] - H - 30 - p * 3;
+    ctx.save(); ctx.font = '700 18px Oswald, "Arial Narrow", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.strokeText(X.label || 'EXIT', lx, ly); ctx.fillStyle = '#ffe9a0'; ctx.fillText(X.label || 'EXIT', lx, ly); ctx.restore();
+  }
   function drawDoors() {
+    const G = DD.game, X = G.exit; if (X && X.wall) drawWallExit(X);
+    else if (!X && G.phase === 'floor' && G.exitSpot) drawWallExit({ wall: G.exitSpot.wall, wt: G.exitSpot.t, t: 0, in: 0, door: 'exit', locked: true });
     const S = DD.sideroom; if (!S.doors.length || DD.game.phase !== 'floor') return;
     for (const d of S.doors) {
       const im = uim(d.kind === 'supply' ? 'door_supply' : 'door_server'); if (!im) continue;
       const t = d.wall === 'a' ? d.x : d.y, k = 0.78, w = im.width * k, h = im.height * k;
-      const o = d.wall === 'a' ? P3(t, 0.02) : P3(0.02, t);
+      const zb = DD.world.wallBase(d.wall), o = d.wall === 'a' ? P3(t, 0.02, zb) : P3(0.02, t, zb);
       ctx.save(); ctx.translate(o[0], o[1]); ctx.transform(1, d.wall === 'a' ? 0.5 : -0.5, 0, 1, 0, 0);
       ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(-w / 2 - 2, -h - 1, w + 4, h + 2); // recess
       ctx.drawImage(im, Math.round(-w / 2), Math.round(-h), Math.round(w), Math.round(h));
@@ -874,13 +928,13 @@
 
     const items = [];
     for (const o of W.obstacles) {
-      if (o.draw) { items.push({ d: o.x + o.w / 2 + o.y + o.h / 2, f: () => o.draw(ctx, o) }); continue; } // chairs, mailroom NPCs
-      const n = DD.decor.segments(o), along = o.w >= o.h;
-      if (n === 1) { items.push({ d: o.x + o.w / 2 + o.y + o.h / 2, f: () => DD.decor.drawObstacle(ctx, o, W.palette) }); continue; }
-      for (let i = 0; i < n; i++) { const u = (i + 0.5) / n; items.push({ d: (along ? o.x + o.w * u : o.x + o.w / 2) + (along ? o.y + o.h / 2 : o.y + o.h * u), f: () => DD.decor.drawObstacle(ctx, o, W.palette, i / n, (i + 1) / n) }); }
+      if (o.draw) { items.push({ d: R.obstacleKey(o, 0, 1, P.x, P.y), f: () => o.draw(ctx, o) }); continue; } // chairs, mailroom NPCs
+      const n = DD.decor.segments(o);
+      if (n === 1) { items.push({ d: R.obstacleKey(o, 0, 1, P.x, P.y), f: () => DD.decor.drawObstacle(ctx, o, W.palette) }); continue; }
+      for (let i = 0; i < n; i++) items.push({ d: R.obstacleKey(o, i / n, (i + 1) / n, P.x, P.y), f: () => DD.decor.drawObstacle(ctx, o, W.palette, i / n, (i + 1) / n) });
     }
     const lift = (x, y, f) => () => { const z = W.tiers.length ? W.elevAt(x, y) : 0; if (!z) return f(); ctx.save(); ctx.translate(0, -z); f(); ctx.restore(); };
-    if (DD.game.exit) { const X = DD.game.exit; items.push({ d: X.x + X.y - 0.5, f: () => drawExit(X) }); }
+    if (DD.game.exit && !DD.game.exit.wall) { const X = DD.game.exit; items.push({ d: X.x + X.y - 0.5, f: () => drawExit(X) }); } // wall exits draw with the walls (drawDoors)
     for (const p of DD.loot.list) items.push({ d: p.x + p.y, f: lift(p.x, p.y, () => drawPickup(p)) });
     for (const l of DD.combat.lobs) { const k = DD.clamp(l.t / l.T, 0, 1), wx = l.x0 + (l.x1 - l.x0) * k, wy = l.y0 + (l.y1 - l.y0) * k; items.push({ d: wx + wy + 0.3, f: () => drawLob(l) }); }
     if (DD.game.phase === 'breakroom') { const sp = DD.breakroom.cookSpot(); if (sp) items.push({ d: sp.o.x + sp.o.w / 2 + sp.o.y + sp.o.h / 2 + 0.01, f: drawCook }); }

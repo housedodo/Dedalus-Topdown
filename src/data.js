@@ -397,8 +397,10 @@
     },
     breakroom: {
       id: 'breakroom', name: 'Breakroom', tag: 'Lunch', blurb: 'Stevie\'s Burger Joint. Thirty minutes. Clock is running.', size: { w: 13, h: 13 }, mirror: false, noCoffee: true,
-      palette: { carpet: '#c9c2b0', runner: '#a02828', trim: '#d89028', wall: '#f0e6cc', wallB: '#ddd0b0', edge: '#d9cfb3', base: '#3a3f48', partition: '#507878', wood: '#8a5a34', leather: '#8a4a2c', sun: '255,232,176', checker: '#3a4458' },
-      decor: { carpet: 'plain', contrast: 0.6, checker: true, wall: ['window', 'picture', 'clock', 'cork'], wallB: ['plain', 'sign', 'picture'], sign: 'LUNCH', litter: 2, strip: { plant: 2, bin: 1, cooler_a: 1 } },
+      // QA: dithered navy/teal office carpet (was a 1-tile black/cream checkerboard), a burgundy rug at the counter, a worn lane from the lift
+      palette: { carpet: '#2f4a5c', runner: '#7a2a36', trim: '#c9a24a', wall: '#f0e6cc', wallB: '#ddd0b0', edge: '#d9cfb3', base: '#3a3f48', partition: '#507878', wood: '#8a5a34', leather: '#8a4a2c', sun: '255,232,176' },
+      decor: { carpet: 'pattern', contrast: 0.55, wall: ['window', 'picture', 'clock', 'cork'], wallB: ['plain', 'sign', 'picture'], sign: 'LUNCH', litter: 2, strip: { plant: 2, bin: 1, cooler_a: 1 },
+        runners: [{ cx0: -3.3, cx1: -1.7, cy0: -4.2, cy1: 1.6, tex: 'pattern' }, { cx0: -4.4, cx1: -2.6, cy0: 1.6, cy1: 5.2, worn: true }, { cx0: -2.6, cx1: 3.0, cy0: 3.0, cy1: 4.4, worn: true }] },
       // a small diner: the counter against the left back wall facing into the room, Stevie behind it
       obstacles: [
         { spr: 'burgerjoint', use: 'counter', cx: -4.9, cy: -1.2 },
@@ -406,9 +408,9 @@
         { spr: 'vending', use: 'vending', cx: 1.5, cy: -5.1 },
         { spr: 'dinerset', cx: 0.4, cy: -1.6 }, { spr: 'dinerset', cx: 3.6, cy: -3.0 }, { spr: 'dinerset', cx: 3.4, cy: 0.8 }, { spr: 'dinerset', cx: -1.6, cy: 2.2 },
         { spr: 'chairstack', cx: 4.6, cy: -5.4 }, { spr: 'chairstack', cx: 5.2, cy: -5.4 },
-        { spr: 'diner_bin', cx: -3.4, cy: 4.4 }, { spr: 'palm', cx: 5.3, cy: 3.0 },
+        { spr: 'diner_bin', cx: -0.6, cy: 5.3 }, { spr: 'palm', cx: 5.3, cy: 3.0 },
       ],
-      elevator: { cx: 3.4, cy: 4.4 },                 // the lift down to the next floor
+      elevator: { wall: 'b', t: 10.4 },               // the lift down to the next floor: doors in the left back wall
       hazards: [], rules: [], waves: [],
     },
 
@@ -483,17 +485,17 @@
         ] },
     },
     supplyRoom: {
-      id: 'supply', name: 'Supply Closet', tag: 'Side room', blurb: 'Fifteen bucks to Jimmy. No questions.', size: { w: 9, h: 9 }, mirror: false, noCoffee: true,
+      id: 'supply', name: 'Supply Closet', tag: 'Side room', blurb: 'Fifteen bucks to Jimmy. No questions.', size: { w: 12, h: 12 }, mirror: false, noCoffee: true,
       palette: { carpet: '#6a6458', runner: '#4a4438', trim: '#a08a5a', wall: '#d8cdb0', wallB: '#c8bc9c', edge: '#c9bf9f', base: '#2a2620', wood: '#7a5a34', leather: '#5a3a20', sun: '255,226,170' },
       decor: { carpet: 'plain', contrast: 0.7, wall: ['plain', 'cork', 'plain'], wallB: ['plain', 'sign'], sign: 'SUPPLIES', litter: 3 },
       obstacles: [
         { spr: 'pigeonhole', cx: -2.6, cy: -3.2 }, { spr: 'pigeonhole', cx: -1.3, cy: -3.2 }, { spr: 'mailbins', cx: 3.2, cy: -3.0 },
-        { spr: 'parcels', cx: -3.2, cy: 2.6 }, { spr: 'pallet', use: 'chest', cx: 0.4, cy: -0.6 },
+        { spr: 'parcels', cx: 3.4, cy: 2.6 }, { spr: 'pallet', use: 'chest', cx: 0.4, cy: -0.6 },
       ],
-      elevator: { cx: 2.6, cy: 2.8 }, hazards: [], rules: [], waves: [],
+      elevator: { wall: 'b', t: 8.8 }, hazards: [], rules: [], waves: [],
     },
     serverRoom: {
-      id: 'server', name: 'Server Room', tag: 'Side room', blurb: 'Authorized personnel only. You are not authorized.', size: { w: 9, h: 9 }, mirror: false, noCoffee: true,
+      id: 'server', name: 'Server Room', tag: 'Side room', blurb: 'Authorized personnel only. You are not authorized.', size: { w: 12, h: 12 }, mirror: false, noCoffee: true,
       palette: { carpet: '#3a4048', runner: '#2a3038', trim: '#5fd0ff', wall: '#b8c0c8', wallB: '#a8b0b8', edge: '#9aa2aa', base: '#1a1e24', wood: '#4a5058', leather: '#2a3038', sun: '160,220,255' },
       decor: { carpet: 'check', contrast: 0.5, wall: ['plain'], wallB: ['plain', 'sign'], sign: 'SERVERS', litter: 1 },
       obstacles: [
@@ -501,7 +503,7 @@
         { spr: 'rack', cx: -3.2, cy: -0.6, flip: true }, { spr: 'rack', cx: -3.2, cy: 0.6, flip: true },
         { spr: 'rack', use: 'terminal', cx: 0.6, cy: -0.6 },
       ],
-      elevator: { cx: 2.6, cy: 2.8 }, hazards: [], rules: [], waves: [],
+      elevator: { wall: 'b', t: 9.0 }, hazards: [], rules: [], waves: [],
     },
 
     // ───────────────────────── THE MAILROOM (hub.js) ─────────────────────────
@@ -514,7 +516,7 @@
         { spr: 'conveyor', cx: 2.4, cy: -5.6 }, { spr: 'conveyor_l', cx: 5.2, cy: -4.4 },
         { spr: 'mailcart', cx: -0.4, cy: -2.2 }, { spr: 'wirecart', cx: 1.2, cy: 0.6 },
         { spr: 'pallet', cx: 5.8, cy: 2.0 }, { spr: 'palletjack', cx: 6.0, cy: 4.0 }, { spr: 'parcels', cx: 3.8, cy: 5.8 },
-        { spr: 'rack', cx: -6.2, cy: 2.2, flip: true }, { spr: 'mailbins', cx: -6.0, cy: 6.0 },
+        { spr: 'rack', cx: -6.2, cy: 2.2, flip: true }, { spr: 'mailbins', cx: -4.2, cy: 6.4 },
         { spr: 'pillar', cx: -2.4, cy: 2.6 }, { spr: 'pillar', cx: 2.6, cy: -1.8 },
       ],
       npcs: [ // NPCs: drawn from DD.uiArt, solid footprint w x h, [F] opens their desk panel
@@ -522,7 +524,7 @@
         { id: 'it',     use: 'it',        art: ['it_desk', 'it_desk', 'it_yell'], cx: -5.6, cy: -1.6, w: 0.9, h: 1.5 },
         { id: 'stevie', use: 'stevie',    art: ['stv_sit', 'stv_drink', 'stv_shrug'], cx: 3.4, cy: 2.8, w: 0.8, h: 0.8 },
       ],
-      elevator: { cx: 0, cy: 5.4 }, hazards: [], rules: [], waves: [],
+      elevator: { wall: 'b', t: 11.6 }, hazards: [], rules: [], waves: [],
     },
 
     // ───────────────────────── SYSTEM UPDATES (boons) ─────────────────────────

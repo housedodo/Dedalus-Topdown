@@ -1,0 +1,112 @@
+# Visual QA: layout, rendering and HUD audit
+
+Audit of the rendered scenes against the 16-bit isometric office target:
+- Dithered SNES carpet with seams and worn paths.
+- A clean room shell.
+- One sprite scale throughout.
+- Contact shadows.
+- Correct y-sort.
+- Collision and prompts that agree.
+- A readable HUD.
+
+**Scope.** The reference screenshot named in the brief was not available, so the audit ran on live renders of every
+room:
+- The four combat floors, the Mailroom, Stevie's Burger Joint, the Supply Closet and the Server Room.
+- Resolutions 1280×720 and 1024×576.
+
+**Result.** 15 defects found and fixed. The checks below now pass, and `node tools/qa/run.js` repeats the whole audit.
+
+## 1. Defect and mismatch report (by severity)
+
+### High
+
+| # | Defect | Where | Fix |
+|---|---|---|---|
+| H1 | **Floating slab.** Small rooms (breakroom, mailroom, side rooms) sat on a thick tiled lip over a black void. The room read as a platform in space, not an office. | `decor.js` room shell | `apron()`: 3 tiles of dimmed carpet continue past the low front walls, keeping the seams. Then 12 fade bands run to `VOID #1b212b`. The slab lip is gone and the bake bounds grow by the apron. |
+| H2 | **Checkerboard floor.** The breakroom used a 1-tile black/cream checkerboard (`checker: true`), the loudest texture on screen. It had no seams or wear and no SNES dither. | `data.js breakroom` | Navy/teal dithered carpet (`carpet '#2f4a5c'`, `'pattern'`, contrast 0.55), a burgundy rug to the counter (`runner '#7a2a36'`) and two worn lanes from the lift and the door. |
+| H3 | **Exits as floor pads.** Every elevator (breakroom, mailroom), side-room exit and floor exit was a glowing ring with a light shaft in the middle of the carpet. | `world.js`, `render.js`, `main.js`, `data.js` | `W.wallSpot`/`W.exitFrom`: room defs give `elevator: { wall, t }` and the exit is a door in the back wall. Doors come in three kinds: sliding lift doors, a freight lift with a hazard frame, and an office door with an EXIT sign. A lit mat and the hold ring sit at the threshold. Combat floors pick their exit door at load (`planExit`): on a back wall, clear of furniture, reachable from the spawn and in the far half of the floor. The doorway is reserved, and the door shows shut with a red sign until the floor is done. |
+| H4 | **Wrong draw order.** 71 of 2,258 player placements around fixtures sorted on the wrong side. Cases: the ends of long counters, thin partitions, glass walls, railings and sofas. Fixtures were keyed by their centre (or slice centre), so a player behind one end could be drawn in front. | `render.js` | `R.obstacleKey(o, a, b, px, py)`. Within 2.5 tiles of the player, a fixture north or west of the player sorts in front of them and one south or east sorts behind. Diagonal neighbours use the closest point. Further away the slice centre is kept. 0 of 2,544 placements wrong now. |
+| H5 | **One press, two fixtures.** One [F] next to a water cooler and a coffee machine drank from both (HP 2 → 6). | `player.js` | The coffee loop stops when the press is already consumed. |
+
+### Medium
+
+| # | Defect | Where | Fix |
+|---|---|---|---|
+| M1 | **Sprite scale.** Water coolers stood 84 px and filing cabinets 90 px, next to a 74 px player. | `tools/build_tiles.py`, `tools/build_ui.py` | Coolers `S×0.85 → S×0.68` (about 0.9× the player, top face included). Cabinets `S×0.82 → S×0.72` (shoulder height). The breakroom/wreck coolers go `0.46 → 0.40` to match. Atlases rebuilt. |
+| M2 | **Mezzanine walls (floor 3).** Both back walls stand on the mezzanine (`z 30`), leaving 62 px of wall. No side door could be placed there (logs showed `floor 3 doors []` on every run), and any door art would poke through the wall top. | `world.js`, `decor.js`, `render.js` | `W.wallBase(wall)`: a tier that spans a whole back wall lifts that wall onto it, so there is a full 92 px of wall above the floor you walk on. Doors draw at the wall base. `W.wallLevel` only accepts doorways on level floor, never on stairs. Floor 3 now gets exit and side doors. |
+| M3 | **Doors over wall decor.** Side doors were drawn over the baked cabinets and plants along the wall. | `sideroom.js`, `decor.js` | Door and exit spots are planned at floor load into `W.reserved`, and the wall strip skips them. |
+| M4 | **Stacked prompts.** The cooler and coffee prompts drew even when a pickup or another fixture would take the press. The cooler offered "DRINK" at full HP. | `decor.js` | A world prompt is drawn only for the fixture the press would use. The priority is the same as `player.js`: `loot.interact` → cooler → coffee machine. Full HP shows a grey "NOT THIRSTY". |
+| M5 | **Clipped wave label.** "FLOOR CLEAR — REACH THE EXI…", and long objectives at 1024×576 (16 clipped strings). | `index.html .wavebox` | The box sizes to its label (`width: max-content`, min 240 px, max 46vw) with an ellipsis only past that. |
+
+### Low
+
+| # | Defect | Where | Fix |
+|---|---|---|---|
+| L1 | Aim reticle parked at screen (0, 0) when the mouse is outside the window: a stray glyph in the top-left corner. | `input.js`, `render.js` | `I.mouseIn`; the reticle only draws while the pointer is in the window. |
+| L2 | Mailroom NPC prompt overlapped the speech bubble. | `loot.js` | The prompt sits at the NPC's feet (`z -22`); the bubble owns the space above. |
+| L3 | Boss bar covered the benefit chips. | `index.html #bossbar` | `bottom: 112px`, `width: min(620px, 56vw)`. |
+| L4 | Exit Interview floor value wrapped. | `index.html`, `menus.js` | Split into FLOOR REACHED / LAST FLOOR rows. |
+| L5 | Fixtures crowded the walk lines in small rooms: the diner bin by the lift, parcels and mail bins by the exits. Side-room data said 9×9 while the engine pads rooms to 12×12. | `data.js` | Fixtures moved (diner bin `-3.4,4.4 → -0.6,5.3`, parcels `-3.2 → 3.4`, mail bins `-6.0,6.0 → -4.2,6.4`); side rooms declared 12×12. All rooms are 63–70% walkable with every fixture reachable. |
+
+### Checked, no change needed
+
+- **Contact shadows.**
+  - Every obstacle gets a soft contact shadow plus a cast shadow (`drawObstacleShadows`), recomputed per frame so kicked chairs carry theirs.
+  - Actors and bosses have foot shadows.
+  - Mezzanine props offset their shadow by the tier height.
+- **Collision vs. prompts.** Every [F] prompt uses the same reach as its action:
+
+  | Fixture | Reach |
+  |---|---|
+  | Pickups | 1.25 tiles from centre |
+  | Fixtures, NPCs, crate, terminal | `USE_R` 1.15 from the footprint edge |
+  | Side doors | 1.35 |
+  | Water cooler | 1.5 |
+  | Coffee machine | 2.1 |
+
+  Walking out from a cooler: in at 1.30 and 1.49, out at 1.51 and 1.80, on all four floors.
+- **Anchors.** Sprites are anchored at the footprint's front corner (`DD.propData` footprints). Bosses use `BOSS_AX`
+  per pose, and wall art uses the onWall shear `transform(1, ±0.5, 0, 1)`.
+
+## 2. Coordinate and layout reference
+
+| Item | Value |
+|---|---|
+| Projection | `sx = (x − y) × 32`, `sy = (x + y) × 16`; wall a is the `y = 0` plane, wall b the `x = 0` plane |
+| Wall height | `WALLH 92` px above the wall base (`W.wallBase`: 0, or the tier `z` when a mezzanine spans that wall) |
+| Baseboard strip | `W.edge = 1` tile, not walkable |
+| Door spot | `W.wallSpot(wall, t)`: front point 2.05 tiles off the wall; doorway rect 2.2 × 2.6 tiles, reserved |
+| Room sizes | Floors 30×30, Mailroom 15×15, Breakroom 13×13, side rooms 12×12 (minimum arena 12) |
+| Apron | 3 tiles of dimmed carpet past the front walls, 12 fade bands |
+| Depth key | Actors `x + y` at the feet; fixtures `R.obstacleKey` |
+| Player | 74 px tall, radius 0.35 |
+| Cooler | 0.9× the player |
+| Cabinet | Shoulder height |
+
+## 3. Repeatable verification checklist
+
+Run from the repository root (needs Playwright with Chromium). Screenshots go to `$QA_OUT`, by default
+`<tmp>/dyscorp-qa`.
+
+```
+node tools/qa/run.js
+```
+
+| Check | Script | Passes when |
+|---|---|---|
+| rooms | `tools/qa/qa.js` | All four small rooms load with no page errors. Every interactive fixture has a free tile next to it and every exit is clear. Prints walkable % and saves a hitbox overlay. |
+| ysort | `tools/qa/ysort.js` | For every fixture in all 8 rooms, the player on each side (ends and middle, every slice within reach) sorts behind when north/west and in front when south/east. |
+| hud | `tools/qa/hudfit.js` | Every wave label, review label and objective fits its box at 1280×720 and 1024×576 and stays clear of the clock. |
+| floors | `tools/qa/floorqa.js` | Floors 1–4 load without errors. Saves front-corner (apron), cooler and cabinet shots for scale, and walks the cooler prompt edge. |
+| exits | `tools/qa/exitqa.js` | 24 floor loads: exit door on a back wall, reachable, side doors never on top of it. Walking into the open door leads to the Performance Review. |
+| onepress | `tools/qa/onepress.js` | One [F] between a cooler and the coffee machine uses exactly one of them. |
+| smoke | `tools/qa/smoke.js` | Title → five floors with combat, rewards, breakroom and shop, then death: no errors. |
+| career | `tools/qa/pillars.js` | Mailroom purchases → four floors with bosses, overtime, props, both side rooms and lunch perks → Exit Interview payout → back in the Mailroom. |
+
+Manual pass for each release (2 minutes):
+1. Each room: the apron fades into the void with no hard slab edge, and the carpet shows seams and wear.
+2. Stand behind and in front of a long counter, a partition run and a sofa. You should vanish behind them and draw over
+   them.
+3. Each [F] prompt appears only when F does something, and only one prompt at a time.
+4. Floor 3: the exit door and any side doors stand on the mezzanine with their full height and the wall above intact.
+5. Shrink the window to 1024×576: no HUD text is cut off.

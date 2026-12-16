@@ -88,6 +88,10 @@
     g.save(); g.translate(o[0], o[1]); g.transform(0.5, wall === 'a' ? 0.25 : -0.25, 0, 1, 0, 0); fn(g, (tb - ta) * 64); g.restore();
   }
   const R = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  // [F] priority mirrors player.js: loot.interact (pickups, vending, counter, doors, NPCs) → water cooler → coffee machine.
+  // A world-space prompt is drawn only for the fixture a press would actually use, so prompts never stack.
+  const fPrompted = (pl) => !!(DD.loot && DD.loot.nearest(pl));
+  const coolerInReach = (pl) => DD.world.obstacles.some((o) => o.kind === 'sprite' && /cooler/.test(o.spr) && !o.drunk && Math.hypot(pl.x - (o.x + o.w / 2), pl.y - (o.y + o.h / 2)) <= 1.5);
   function frame(g, x, z0, w, z1, outer, inner) { R(g, x - 3, -z1 - 3, w + 6, z1 - z0 + 6, INK); R(g, x - 2, -z1 - 2, w + 4, z1 - z0 + 4, outer); if (inner) R(g, x, -z1, w, z1 - z0, inner); }
   function blinds(g, x, z0, w, z1, down, warm) {
     const zb = z1 - (z1 - z0) * down; // blinds cover from the top down to zb
@@ -247,18 +251,30 @@
   function pickWeighted(r, table) { let tot = 0; for (const k in table) tot += table[k]; let v = r() * tot; for (const k in table) { v -= table[k]; if (v <= 0) return k; } return Object.keys(table)[0]; }
 
   // ── bake ─────────────────────────────────────────────────────────────────
+  const APRON = 3, VOID = '#1b212b'; // render.js clears to VOID
+  function apron(g, w, h, pal, dc) {
+    const A = APRON, L = (d0, d1) => [[P(0, h + d0), P(w + d1, h + d0), P(w + d1, h + d1), P(0, h + d1)], [P(w + d0, 0), P(w + d1, 0), P(w + d1, h + d0), P(w + d0, h + d0)]];
+    const tex = carpetTex(dc.carpet || 'plain', dark(pal.carpet, 0.35), (dc.contrast || 0.6) * 0.5);
+    groundFill(g, tex, 0, h, w + A, h + A); groundFill(g, tex, w, 0, w + A, h);
+    g.save(); g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 1; // the seams carry on too
+    for (let i = 1; i <= w + A; i++) { g.beginPath(); g.moveTo(...P(Math.min(i, w + A), i < w ? h : 0)); g.lineTo(...P(i, h + A)); g.stroke(); }
+    for (let j = 1; j <= h + A; j++) { g.beginPath(); g.moveTo(...P(j < h ? w : 0, j)); g.lineTo(...P(w + A, j)); g.stroke(); }
+    g.restore();
+    const N = 12; // fade bands: shadow right under the front wall, then into the void
+    for (let k = 0; k < N; k++) { const d0 = k * A / N, d1 = d0 + A / N + 0.01, a = Math.min(1, 0.28 + 0.72 * Math.pow((k + 1) / N, 1.4)); g.fillStyle = VOID; g.globalAlpha = a; for (const q of L(d0, d1)) { poly(g, q); g.fill(); } }
+    g.globalAlpha = 1;
+  }
   D.bake = function (W, def, floorN) {
     if (!D.ready()) bakedEarly = true;
     const w = W.w, h = W.h, pal = W.palette, dc = def.decor || {}, seed = hash(def.id) + floorN * 7919 + ((Math.random() * 1e9) | 0), r = rng32(seed);
-    const minX = -h * 32 - 40, maxX = w * 32 + 40, minY = -(WALLH + 40), maxY = (w + h) * 16 + LIP + 20;
+    const AP = APRON, minX = -(h + AP) * 32 - 40, maxX = (w + AP) * 32 + 40, minY = -(WALLH + 40 + Math.max(W.wallBase('a'), W.wallBase('b'))), maxY = (w + h + 2 * AP) * 16 + 20;
     const cw = Math.ceil(maxX - minX), ch = Math.ceil(maxY - minY), shafts = [];
     const c = mk(cw, ch), g = c.getContext('2d'); g.translate(-minX, -minY); g.imageSmoothingEnabled = false;
     ZB = 0;
 
-    // 1) slab edge at the front (the floor plate seen in section)
-    fillPoly(g, quadX(w, 0, h, -LIP, 0), pal.edge || dark(pal.wall, 0.1), 2);
-    fillPoly(g, quadY(h, 0, w, -LIP, 0), dark(pal.edge || pal.wall, 0.2), 2);
-    fillPoly(g, quadX(w, 0, h, -5, 0), '#3a404a', 0); fillPoly(g, quadY(h, 0, w, -5, 0), '#2f343c', 0);
+    // 1) the floor carries on past the front walls into the unlit rest of the building (QA: no floating slab).
+    //    A dimmed copy of the room's carpet fades to the backdrop colour over APRON tiles.
+    apron(g, w, h, pal, dc);
 
     // 2) carpet
     const base = carpetTex(dc.carpet || 'check', pal.carpet, dc.contrast);
@@ -288,7 +304,7 @@
     for (let k = 0; k < 6; k++) { const a = (0.22 * Math.pow(1 - k / 6, 2)).toFixed(3), d0 = k * 0.16, d1 = d0 + 0.17; g.fillStyle = 'rgba(0,0,0,' + a + ')'; poly(g, [P(0, d0), P(w, d0), P(w, d1), P(0, d1)]); g.fill(); poly(g, [P(d0, 0), P(d1, 0), P(d1, h), P(d0, h)]); g.fill(); }
 
     // 3) back walls (features register sunlight shafts)
-    drawWall(g, 'a', 0, w, pal, dc, seed, shafts); drawWall(g, 'b', 0, h, pal, dc, seed, shafts);
+    for (const wl of ['a', 'b']) { ZB = W.wallBase(wl); drawWall(g, wl, 0, wl === 'a' ? w : h, pal, dc, seed, shafts); ZB = 0; } // a wall on a mezzanine stands on it
     sunPatches(g, shafts, w, h, pal.sun || '255,236,180');
 
     // 4) mezzanine: front faces, stairs, raised carpet
@@ -384,7 +400,7 @@
           const t2 = P(o.x + o.w / 2, o.y + o.h / 2, (IMG[o.spr] ? IMG[o.spr].d.h : 60) + 16 + Math.sin(tNow * 3) * 2);
           g.font = '8px "Press Start 2P", monospace'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = INK; g.strokeText('PAPER JAM', t2[0], t2[1]); g.fillStyle = '#ffd35a'; g.fillText('PAPER JAM', t2[0], t2[1]);
         }
-        if (/^cooler/.test(o.spr) && !o.drunk) { const pl = DD.player; if (pl && !pl.dead && Math.hypot(pl.x - (o.x + o.w / 2), pl.y - (o.y + o.h / 2)) < 1.5) { const t2 = P(o.x + o.w / 2, o.y + o.h / 2, 84); g.font = '9px "Press Start 2P", monospace'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#0b0e14'; g.strokeText('[F] DRINK +1 HP', t2[0], t2[1]); g.fillStyle = '#cfeaff'; g.fillText('[F] DRINK +1 HP', t2[0], t2[1]); } }
+        if (/^cooler/.test(o.spr) && !o.drunk) { const pl = DD.player; if (pl && !pl.dead && !fPrompted(pl) && Math.hypot(pl.x - (o.x + o.w / 2), pl.y - (o.y + o.h / 2)) < 1.5) { const t2 = P(o.x + o.w / 2, o.y + o.h / 2, 84), full = pl.hp >= pl.maxHp, msg = full ? 'NOT THIRSTY' : '[F] DRINK +' + (1 + (pl.stats.coffeeBonus || 0)) + ' HP'; g.font = '9px "Press Start 2P", monospace'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#0b0e14'; g.strokeText(msg, t2[0], t2[1]); g.fillStyle = full ? '#aab' : '#cfeaff'; g.fillText(msg, t2[0], t2[1]); } }
         break;
       }
       case 'array': { // broadcasting array: equipment cabinet, mast, two PA horns, a red beacon; rings when it is about to pulse
@@ -555,7 +571,7 @@
         g.save(); g.translate(c[0], c[1]);
         if (brew > 0 || on) { g.globalAlpha = 0.5; for (let i = 0; i < 3; i++) { const ph = (tNow * 0.8 + i / 3) % 1; g.fillStyle = '#f4f6f8'; g.beginPath(); g.arc(Math.sin(tNow * 2 + i * 2) * 4, -40 - ph * 22, 2.5 + ph * 3.5, 0, TAU); g.fill(); } g.globalAlpha = 1; }
         for (let i = 0; i < 2; i++) { g.fillStyle = INK; g.fillRect(-11 + i * 12, 6, 9, 6); g.fillStyle = i < o.charges ? '#ffd35a' : '#59606a'; g.fillRect(-10 + i * 12, 7, 7, 4); }
-        const pl = DD.player; if (pl && Math.hypot(pl.x - (x + w / 2), pl.y - (y + h / 2)) < 2.1 && !pl.dead) {
+        const pl = DD.player; if (pl && Math.hypot(pl.x - (x + w / 2), pl.y - (y + h / 2)) < 2.1 && !pl.dead && !fPrompted(pl) && !coolerInReach(pl)) {
           g.font = '10px "Press Start 2P", monospace'; g.textAlign = 'center'; g.strokeStyle = '#0b0e14'; g.lineWidth = 4;
           const msg = o.charges <= 0 ? 'OUT OF BEANS' : pl.hp >= pl.maxHp ? 'FULLY CAFFEINATED' : '[F] BREW +3 HP'; g.strokeText(msg, 0, -66); g.fillStyle = '#ffe9b0'; g.fillText(msg, 0, -66);
         }

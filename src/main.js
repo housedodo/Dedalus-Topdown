@@ -134,23 +134,44 @@
   G.placeExit = function () {
     if (G.phase === 'floor') stopClock();
     const W = DD.world, P = DD.player; let best = null;
-    for (let i = 0; i < 40; i++) {
-      const p = W.randomFreePoint(0, 3, null), d = Math.hypot(p.x - P.x, p.y - P.y);
-      if (W.hitsObstacle(p.x, p.y, 1.3) || DD.hazards.styxAt && DD.hazards.styxAt(p.x, p.y)) continue;
-      if (!best || d > best.d) best = { x: p.x, y: p.y, d };
+    if (G.phase === 'floor' && G.exitSpot) G.exit = W.exitFrom(G.exitSpot, 'EXIT', 'exit'); // the door planned at load opens
+    else { // fallback: a lit pad on the floor, as far from the player as possible
+      for (let i = 0; i < 40; i++) {
+        const p = W.randomFreePoint(0, 3, null), d = Math.hypot(p.x - P.x, p.y - P.y);
+        if (W.hitsObstacle(p.x, p.y, 1.3) || DD.hazards.styxAt && DD.hazards.styxAt(p.x, p.y)) continue;
+        if (!best || d > best.d) best = { x: p.x, y: p.y, d };
+      }
+      if (!best) best = { x: W.w / 2, y: W.h / 2, d: 0 };
+      G.exit = { x: best.x, y: best.y, r: 1.2, t: 0, in: 0 };
     }
-    if (!best) best = { x: W.w / 2, y: W.h / 2, d: 0 };
-    G.exit = { x: best.x, y: best.y, r: 1.2, t: 0, in: 0 };
     G.waveLabel = 'Floor clear — reach the exit';
     if (G.phase === 'floor') DD.sideroom.rollDoors(G.floorN);
     DD.ui.banner('EXIT OPEN', DD.sideroom.doors.length ? 'Exit is open. A side door just unlocked.' : 'Find the glowing door to continue', 2200);
   };
+  // The floor's exit door is chosen when the floor loads: on a back wall, clear of furniture, reachable from the spawn
+  // and far from it. Its doorway is reserved so baked wall decor and side doors leave it alone; it is drawn shut (red
+  // EXIT sign) until the floor is done, then placeExit opens it.
+  function planExit() {
+    const W = DD.world, sx0 = W.w / 2, sy0 = W.h / 2 + 5, cand = []; G.exitSpot = null;
+    for (let i = 0; i < 140; i++) {
+      const wall = DD.rand() < 0.5 ? 'a' : 'b', t = DD.rr(4, (wall === 'a' ? W.w : W.h) - 4), s = W.wallSpot(wall, t), r = s.rect;
+      if (W.obstacles.some((o) => o.x < r.x + r.w && o.x + o.w > r.x && o.y < r.y + r.h && o.y + o.h > r.y)) continue;
+      if (W.hitsObstacle(s.x, s.y, 0.6) || !W.wallLevel(wall, t)) continue;
+      cand.push({ wall, t, r, d: Math.hypot(s.x - sx0, s.y - sy0) });
+    }
+    if (!cand.length) return;
+    const far = cand.reduce((m, c) => Math.max(m, c.d), 0) * 0.7; // somewhere in the back half of the floor, not always the same corner
+    const pool = cand.filter((c) => c.d >= far).sort(() => DD.rand() - 0.5).concat(cand.filter((c) => c.d < far).sort((a, b) => b.d - a.d));
+    const best = pool.find((c) => W.reachable(sx0, sy0, W.wallSpot(c.wall, c.t).x, W.wallSpot(c.wall, c.t).y, 0.4));
+    if (!best) return;
+    G.exitSpot = { wall: best.wall, t: best.t }; W.reserved.push(Object.assign({}, best.r, { exit: true }));
+  }
   G.loadFloor = function () {
     G.exit = null; G.phase = 'floor';
     const defs = D().floors, def = defs[(G.floorN - 1) % defs.length], W = DD.world, P = DD.player;
     W.load(def, G.floorN, G.bp);
     DD.enemies.clear(); DD.combat.clear(); DD.hazards.reset(); DD.fx.reset(); DD.input.reset();
-    DD.props.reset(); DD.bosses.reset(); DD.sideroom.reset(); DD.props.spawnFloor(def); DD.sideroom.plan(G.floorN);
+    DD.props.reset(); DD.bosses.reset(); DD.sideroom.reset(); DD.props.spawnFloor(def); planExit(); DD.sideroom.plan(G.floorN);
     G.par = Math.round((def.par || 0) * (G.parMul || 1)); G.overtime = false; G.clockOff = false; G.clockAt = 0; G.bossBeaten = false; G.slowT = 0; dir.otT = 0;
     P.x = W.w / 2; P.y = W.h / 2 + 5; P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.charges = P.maxCharges(); P.invuln = 1; P.iframe = 0;
     W.resolve(P);

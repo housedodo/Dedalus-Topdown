@@ -67,7 +67,7 @@
     P.dead = false; P.x = W.w / 2; P.y = W.h / 2 + 3.4; P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.invuln = 0.5; P.iframe = 0; P.vx = P.vy = 0;
     W.resolve(P); DD.render.buildGround(); DD.live.reset(W);
     dir.state = 'clear'; dir.def = def; dir.queue = []; dir.markers = []; dir.wave = -1;
-    const e = def.elevator; G.exit = { x: W.w / 2 + e.cx, y: W.h / 2 + e.cy, r: 1.1, t: 0, in: 0, label: 'FREIGHT ELEVATOR' };
+    G.exit = W.exitFrom(def.elevator, 'FREIGHT ELEVATOR', 'freight');
     G.floorLabel = 'Sub-Basement • Mailroom'; G.waveLabel = 'Elevator up when ready';
     DD.ui.hide(); DD.ui.banner('SUB-BASEMENT MAILROOM', 'Severance desk, commendation board, IT, Stevie. Elevator up when ready.', 2600);
   };

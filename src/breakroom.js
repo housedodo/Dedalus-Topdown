@@ -82,11 +82,11 @@
     W.load(def, G.floorN, D().blueprints[0]);
     DD.enemies.clear(); DD.combat.clear(); DD.hazards.reset(); DD.fx.reset(); DD.input.reset(); DD.loot.reset();
     DD.props.reset(); DD.bosses.reset(); DD.sideroom.reset(); G.clockOff = true; G.overtime = false;
-    P.x = W.w / 2 + 0.6; P.y = W.h / 2 + 4.2; P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.charges = P.maxCharges(); P.invuln = 1; P.iframe = 0; P.overtime = 0;
+    P.x = 3.9; P.y = 10.4; // just stepped out of the lift P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.charges = P.maxCharges(); P.invuln = 1; P.iframe = 0; P.overtime = 0;
     W.resolve(P);
     DD.render.buildGround(); DD.live.reset(W);
     dir.state = 'clear'; dir.def = def; dir.queue = []; dir.markers = []; dir.wave = -1;
-    const e = def.elevator; G.exit = { x: W.w / 2 + e.cx, y: W.h / 2 + e.cy, r: 1.2, t: 0, in: 0, label: 'ELEVATOR' };
+    G.exit = W.exitFrom(def.elevator, 'ELEVATOR', 'elevator');
     G.floorLabel = 'Lunch break • Stevie\'s Burger Joint'; G.waveLabel = 'Elevator when ready';
     G.state = 'run'; G.clearT = 0; G.deadT = 0; G.timeScale = 1;
     B.cook = newCook(); B.stock = rollStock(); B.visits++;

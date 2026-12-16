@@ -18,7 +18,7 @@
   const S = (DD.sideroom = { doors: [], kind: null, used: false, ambush: false });
   const D = () => DD.DATA, CFG = () => D().sideRooms;
 
-  S.reset = function () { S.doors.length = 0; S.planned = []; if (DD.world) DD.world.reserved = []; };
+  S.reset = function () { S.doors.length = 0; S.planned = []; if (DD.world && DD.world.reserved) DD.world.reserved = DD.world.reserved.filter((r) => !r.side); };
   // every boon-shaped thing a side room can hand out (menus.js resolves saved ids through this)
   S.allPerks = () => CFG().supply.perks.concat(CFG().server.exploits);
 
@@ -32,10 +32,11 @@
       for (let i = 0; i < 60; i++) {
         const wall = DD.rand() < 0.5 ? 'a' : 'b', t = DD.rr(3.5, (wall === 'a' ? W.w : W.h) - 3.5);
         const x = wall === 'a' ? t : 2.05, y = wall === 'a' ? 2.05 : t; // front point: where you stand to use it (just past the baseboard strip)
-        const r = wall === 'a' ? { x: t - 1.1, y: 0, w: 2.2, h: 2.9 } : { x: 0, y: t - 1.1, w: 2.9, h: 2.2 };
+        const r = Object.assign(W.wallSpot(wall, t).rect, { side: true });
         if (W.obstacles.some((o) => o.x < r.x + r.w && o.x + o.w > r.x && o.y < r.y + r.h && o.y + o.h > r.y)) continue; // keep the doorway clear
-        if (W.hitsObstacle(x, y, 0.6) || W.elevAt(x, y) > 0) continue;
+        if (W.hitsObstacle(x, y, 0.6) || !W.wallLevel(wall, t)) continue;
         if (S.planned.some((d) => Math.hypot(d.x - x, d.y - y) < 4)) continue;
+        if (W.reserved.some((q) => q.exit && q.x < r.x + r.w + 1.5 && q.x + q.w > r.x - 1.5 && q.y < r.y + r.h + 1.5 && q.y + q.h > r.y - 1.5)) continue; // not on top of the exit door
         S.planned.push({ kind, wall, x, y, t: 0, paid: false }); W.reserved.push(r); break;
       }
     }
@@ -72,7 +73,7 @@
     G.clockOff = true;
     DD.ui.banner(def.name.toUpperCase(), def.blurb, 2000);
   };
-  S.placeExit = function () { const W = DD.world, e = W.def.elevator; DD.game.exit = { x: W.w / 2 + e.cx, y: W.h / 2 + e.cy, r: 1.0, t: 0, in: 0, label: 'EXIT' }; };
+  S.placeExit = function () { const W = DD.world; DD.game.exit = W.exitFrom(W.def.elevator, 'EXIT', 'exit'); };
   S.leave = function () { DD.game.exit = null; DD.game.toReward(); }; // the side room's exit counts as the floor's exit
 
   // ── the crate / the terminal ─────────────────────────────────────────────

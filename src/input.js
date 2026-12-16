@@ -36,7 +36,8 @@
   window.addEventListener('keyup', (e) => { I.keys[e.code] = false; });
   window.addEventListener('blur', () => I.reset());
 
-  window.addEventListener('mousemove', (e) => { I.mx = e.clientX; I.my = e.clientY; });
+  window.addEventListener('mousemove', (e) => { I.mx = e.clientX; I.my = e.clientY; I.mouseIn = true; });
+  document.addEventListener('mouseleave', () => { I.mouseIn = false; }); // QA: no stray reticle parked at the window corner
   window.addEventListener('contextmenu', (e) => { if (e.target && e.target.id === 'game') e.preventDefault(); });
   window.addEventListener('mousedown', (e) => {
     I.mx = e.clientX; I.my = e.clientY;

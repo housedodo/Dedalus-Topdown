@@ -35,6 +35,8 @@
     W.w = Math.max(D.minArena, base.w - shrink);
     W.h = Math.max(D.minArena, base.h - shrink);
     W.def = def; W.palette = def.palette;
+    W.reserved = []; // wall stretches the baked decor must leave bare (wall elevators, side doors)
+    if (def.elevator && def.elevator.wall) W.reserved.push(W.wallSpot(def.elevator.wall, def.elevator.t).rect);
     W.mirrored = def.mirror !== false && DD.rand() < 0.5;
     const cx = W.w / 2, cy = W.h / 2, mir = (o) => (W.mirrored ? mirror(o) : o);
 
@@ -264,6 +266,44 @@
   W.move = function (e, dx, dy) { e.x += dx; e.y += dy; return W.resolve(e); };
 
   // Does a circle at (x,y,r) overlap an obstacle or leave the arena? (projectiles, spawn picking)
+  // a doorway in a back wall: wall 'a' is the y = 0 plane, 'b' the x = 0 plane; t = tiles along it.
+  // x, y = where you stand to use it (just past the 1-tile baseboard strip); rect = floor kept clear in front.
+  // height (px) the back wall stands on: a mezzanine that runs the full length of a wall lifts the wall onto it
+  // (floor 3), so the wall, its decor and any door on it keep their full height above the floor you walk on
+  W.wallBase = function (wall) {
+    for (const t of W.tiers) {
+      if (wall === 'a' && t.y0 <= 0 && t.x0 <= 0 && t.x1 >= W.w) return t.z;
+      if (wall === 'b' && t.x0 <= 0 && t.y0 <= 0 && t.y1 >= W.h) return t.z;
+    }
+    return 0;
+  };
+  // a door at wall position t is usable if the floor in front of it is level with the wall's base (not on stairs)
+  W.wallLevel = function (wall, t) {
+    const s = W.wallSpot(wall, t), z = W.wallBase(wall), dx = wall === 'b' ? 1 : 0, dy = wall === 'a' ? 1 : 0;
+    return W.elevAt(s.x, s.y) === z && W.elevAt(s.x + dx, s.y + dy) === z && W.elevAt(s.x - dy * 1.1, s.y - dx * 1.1) === z && W.elevAt(s.x + dy * 1.1, s.y + dx * 1.1) === z;
+  };
+  W.wallSpot = function (wall, t) {
+    return wall === 'a' ? { wall, t, x: t, y: 2.05, rect: { x: t - 1.1, y: 0, w: 2.2, h: 2.6 } } : { wall, t, x: 2.05, y: t, rect: { x: 0, y: t - 1.1, w: 2.6, h: 2.2 } };
+  };
+  // where a room's exit is: a wall door ({wall, t}) or a spot on the floor ({cx, cy} from the centre)
+  W.exitFrom = function (e, label, door) {
+    if (e.wall) { const s = W.wallSpot(e.wall, e.t); return { x: s.x, y: s.y, r: 1.0, t: 0, in: 0, label, wall: s.wall, wt: s.t, door: door || 'elevator' }; }
+    return { x: W.w / 2 + e.cx, y: W.h / 2 + e.cy, r: 1.2, t: 0, in: 0, label };
+  };
+  // can a body of radius r walk from a to b? Flood fill on a half-tile grid (tiers count as walkable; stairs connect them)
+  W.reachable = function (ax, ay, bx, by, r) {
+    const s = 0.5, gw = Math.ceil(W.w / s), gh = Math.ceil(W.h / s), seen = new Uint8Array(gw * gh), rr = r || 0.4;
+    const cell = (x, y) => [Math.floor(x / s), Math.floor(y / s)], [tx, ty] = cell(bx, by);
+    const ok = (i, j) => i >= 0 && j >= 0 && i < gw && j < gh && !W.hitsObstacle((i + 0.5) * s, (j + 0.5) * s, rr);
+    const [sx0, sy0] = cell(ax, ay); if (!ok(sx0, sy0)) return false;
+    const q = [sx0 + sy0 * gw]; seen[q[0]] = 1;
+    while (q.length) {
+      const c = q.pop(), i = c % gw, j = (c - i) / gw;
+      if (Math.abs(i - tx) <= 1 && Math.abs(j - ty) <= 1) return true;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ni = i + di, nj = j + dj, n = ni + nj * gw; if (!seen[n] && ok(ni, nj)) { seen[n] = 1; q.push(n); } }
+    }
+    return false;
+  };
   W.hitsObstacle = function (x, y, r) {
     const m = W.edge;
     if (x < r + m || y < r + m || x > W.w - r - m || y > W.h - r - m) return true;
