@@ -95,6 +95,20 @@
   R.uimc = (k) => { if (UIC[k]) return UIC[k]; const i = uim(k); if (!i) return null; try { return (UIC[k] = DD.crisp(i, { hard: true })); } catch (e) { return i; } };
   // a held weapon icon pre-shrunk to its in-hand size, so its pixels are as big as the character's (drawing the
   // full-size icon scaled down by 0.3 gave it three times finer pixels than everything around it)
+  // UI-sheet art resampled to its on-screen device size (cached per scale); see the cook
+  const DEV = {};
+  function devArt(key, k) {
+    const id = key + '@' + k.toFixed(3); if (DEV[id]) return DEV[id]; const im = uim(key); if (!im) return null;
+    const w = Math.max(1, Math.round(im.width * k)), h = Math.max(1, Math.round(im.height * k)), c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); let src = im;
+    if (k > 1) { // enlarging: whole-number nearest-neighbour first, then a smooth step down ("sharp bilinear"): crisp but even pixels
+      const n = Math.ceil(k), u = document.createElement('canvas'); u.width = im.width * n; u.height = im.height * n;
+      const ug = u.getContext('2d'); ug.imageSmoothingEnabled = false; ug.drawImage(im, 0, 0, u.width, u.height); src = u;
+    }
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] >= 110 ? 255 : 0; g.putImageData(d, 0, 0);
+    return (DEV[id] = c);
+  }
   const HELD = {};
   function heldIcon(key, s) {
     const id = key + '@' + s; if (HELD[id]) return HELD[id]; const im = uim(key); if (!im) return null;
@@ -897,8 +911,15 @@
     const sc = at[3] / im.height, w = im.width * sc, cropH = Math.min(im.height, (at[2] - at[1]) / sc);
     const bx = fx + (o.flip ? -1 : 1) * (at[0] - Math.round(S.d.ax)) + (c.state === 'wipe' ? Math.sin(T * 6) * 1.5 : 0);
     const headY = fy + at[1] - S.d.ay + (c.state === 'idle' ? Math.sin(T * 2) * 0.6 : 0);
+    // Stevie's art is painted ~2x finer than he is drawn. Nearest-neighbour at a fractional scale dropped or doubled
+    // pixels unevenly (soft, smeared face), so each frame is resampled once with a quality filter to exactly the device
+    // pixels it covers, then drawn 1:1 on the screen grid.
+    const key = uim('cook_' + c.state) ? 'cook_' + c.state : 'cook_idle', k = sc * iso.zoom * dpr, sm = devArt(key, k);
     ctx.save(); if (o.flip) { ctx.translate(Math.round(bx), 0); ctx.scale(-1, 1); ctx.translate(-Math.round(bx), 0); }
-    ctx.drawImage(im, 0, 0, im.width, cropH, Math.round(bx - w / 2), Math.round(headY), w, cropH * sc);
+    if (sm) {
+      const D = iso.zoom * dpr, chp = Math.min(sm.height, Math.round(cropH * k));
+      ctx.drawImage(sm, 0, 0, sm.width, chp, Math.round((bx - w / 2) * D) / D, Math.round(headY * D) / D, sm.width / D, chp / D);
+    } else ctx.drawImage(im, 0, 0, im.width, cropH, Math.round(bx - w / 2), Math.round(headY), w, cropH * sc);
     ctx.restore();
     c.head = [bx, headY]; // speech bubble anchor
   }
