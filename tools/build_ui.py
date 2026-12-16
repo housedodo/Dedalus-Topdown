@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""build_ui.py: cut the UI sheets (assets/ui-sheet-menus.jpg, ui-sheet-review.jpg, ui-sheet-breakroom.jpg) into src/uiart.js.
+"""build_ui.py: cut the UI sheets (assets/ui-sheet-*.jpg: menus, review, breakroom, hub, bosses, props, overtime) into src/uiart.js.
 
 Writes  DD.uiArt[key] = 'data:image/png;base64,...'  for the title logo, benefit-card emblems, supply icons, the rubber
 stamp, the re-route dice, the ID-badge portrait, the HUD coffee cup, the TERMINATED stamp, the weapon icons, the hit
@@ -18,7 +18,11 @@ from scipy import ndimage
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHEETS = {'m': Image.open(os.path.join(ROOT, 'assets', 'ui-sheet-menus.jpg')).convert('RGB'),
           'r': Image.open(os.path.join(ROOT, 'assets', 'ui-sheet-review.jpg')).convert('RGB'),
-          'b': Image.open(os.path.join(ROOT, 'assets', 'ui-sheet-breakroom.jpg')).convert('RGB')}
+          'b': Image.open(os.path.join(ROOT, 'assets', 'ui-sheet-breakroom.jpg')).convert('RGB'),
+          'h': Image.open(os.path.join(ROOT, 'assets', 'ui-sheet-hub.jpg')).convert('RGB'),        # mailroom hub + NPCs
+          'x': Image.open(os.path.join(ROOT, 'assets', 'ui-sheet-bosses.jpg')).convert('RGB'),     # floor bosses
+          'p': Image.open(os.path.join(ROOT, 'assets', 'ui-sheet-props.jpg')).convert('RGB'),      # interactive props
+          'o': Image.open(os.path.join(ROOT, 'assets', 'ui-sheet-overtime.jpg')).convert('RGB')}   # overtime / side rooms / fired
 OUT = os.path.join(ROOT, 'src', 'uiart.js')
 
 def uri(im):
@@ -108,6 +112,60 @@ CUTS = {
     'cook_grill': ('b', (1052, 500, 1138, 603), 22, False),
     'cook_serve': ('b', (1144, 503, 1219, 601), 22, False),
     'cook_thumb': ('b', (1227, 503, 1303, 601), 22, False),
+    # ── sheet 4 (hub): mailroom NPCs. Stevie off-shift, the IT guy, the severance clerk (scaled to stand next to the player) ──
+    'stv_sit':    ('h', (305, 420, 390, 540), 24, False, 0.58),
+    'stv_drink':  ('h', (186, 404, 282, 540), 24, False, 0.58),
+    'stv_shrug':  ('h', (400, 404, 496, 540), 24, False, 0.58),
+    'it_cross':   ('h', (42, 586, 98, 726), 24, False, 0.58),
+    'it_desk':    ('h', (108, 588, 244, 726), 24, False, 0.58),
+    'it_angry':   ('h', (246, 586, 344, 726), 24, False, 0.58),
+    'it_yell':    ('h', (583, 590, 684, 726), 24, False, 0.58),
+    'clerk_desk': ('h', (998, 598, 1138, 724), 24, False, 0.58),
+    'clerk_stamp':('h', (888, 610, 997, 724), 24, False, 0.58),
+    # ── sheet 5 (bosses): portrait for the intro card + five combat frames each, pre-scaled to boss size ──
+    'linda_face': ('x', (70, 86, 174, 206), 24, False),
+    'linda_desk': ('x', (256, 90, 434, 206), 24, False, 0.8),
+    'linda_alarm':('x', (486, 90, 634, 206), 24, False, 0.8),
+    'linda_throw':('x', (701, 90, 854, 206), 24, False, 0.8),
+    'linda_slam': ('x', (916, 90, 1074, 206), 24, False, 0.8),
+    'linda_down': ('x', (1146, 98, 1284, 206), 24, False, 0.8),
+    'gary_face':  ('x', (56, 238, 194, 362), 24, False),
+    'gary_ride':  ('x', (253, 243, 397, 362), 24, False, 0.8),
+    'gary_rush':  ('x', (481, 243, 634, 362), 24, False, 0.8),
+    'gary_wrench':('x', (696, 243, 864, 362), 24, False, 0.8),
+    'gary_spin':  ('x', (926, 243, 1104, 362), 24, False, 0.8),
+    'gary_down':  ('x', (1148, 243, 1274, 362), 24, False, 0.8),
+    'kane_face':  ('x', (76, 391, 189, 509), 24, False),
+    'kane_mega':  ('x', (281, 391, 414, 509), 24, False, 0.8),
+    'kane_point': ('x', (501, 391, 629, 509), 24, False, 0.8),
+    'kane_binder':('x', (716, 391, 844, 509), 24, False, 0.8),
+    'kane_double':('x', (896, 391, 1104, 509), 24, False, 0.8),
+    'kane_down':  ('x', (1161, 391, 1289, 509), 24, False, 0.8),
+    'sterl_face': ('x', (61, 541, 179, 664), 24, False),
+    'sterl_stand':('x', (298, 546, 377, 664), 24, False, 0.8),
+    'sterl_charge':('x', (486, 546, 629, 664), 24, False, 0.8),
+    'sterl_slam': ('x', (721, 546, 859, 664), 24, False, 0.8),
+    'sterl_spin': ('x', (901, 546, 1084, 664), 24, False, 0.8),
+    'sterl_down': ('x', (1146, 546, 1279, 664), 24, False, 0.8),
+    # ── sheet 6 (props): broken states that are not obstacles any more, a sliding chair, the wet-floor sign ──
+    'chair_tip':  ('p', (296, 234, 387, 304), 24, False, 0.58),
+    'chair_tip2': ('p', (379, 234, 464, 304), 24, False, 0.58),
+    'chair_spin': ('p', (554, 113, 632, 207), 24, False, 0.58),
+    'cooler_wreck':('p', (856, 143, 960, 300), 24, False, 0.46),
+    'cab_burst':  ('p', (943, 368, 1077, 510), 24, False, 0.56),
+    'beacon':     ('p', (696, 583, 757, 642), 24, False),
+    'ot_sign':    ('p', (1208, 573, 1304, 644), 24, False),
+    # ── sheet 7 (overtime): side-room doors, padlock, keycard, run-end art ──
+    'door_supply':('o', (708, 142, 852, 364), 24, False, 0.5),
+    'door_server':('o', (951, 142, 1145, 364), 24, False, 0.5),
+    'padlock':    ('o', (865, 202, 916, 264), 24, False),
+    'keycard':    ('o', (1156, 287, 1201, 337), 24, False),
+    'stopwatch':  ('o', (62, 166, 120, 232), 24, False),
+    'coffeepot':  ('o', (154, 528, 236, 598), 24, False),
+    'fired':      ('o', (818, 466, 1152, 554), 40, False),
+    'severed':    ('o', (718, 551, 807, 667), 0, True),
+    'cash':       ('o', (1041, 573, 1126, 640), 24, False),
+    'medal':      ('o', (1187, 570, 1246, 644), 24, False),
 }
 # world props: (sheet, box, tol, scale); scale puts the sheet art at character size next to the player
 PROPS = {
@@ -116,11 +174,34 @@ PROPS = {
     'dinerset':   ('b', (556, 603, 682, 717), 22, 0.62),
     'chairstack': ('b', (500, 618, 555, 705), 22, 0.6),
     'diner_bin':  ('b', (673, 633, 732, 717), 22, 0.5),
+    # ── mailroom hub ──
+    'pigeonhole': ('h', (803, 116, 892, 247), 24, 0.68),
+    'mailcart':   ('h', (923, 116, 1034, 240), 24, 0.55),
+    'wirecart':   ('h', (1036, 118, 1147, 240), 24, 0.55),
+    'conveyor':   ('h', (1146, 108, 1298, 247), 24, 0.6),
+    'conveyor_l': ('h', (693, 276, 907, 392), 24, 0.6),
+    'palletjack': ('h', (1075, 271, 1182, 379), 24, 0.55),
+    'pallet':     ('h', (1193, 268, 1307, 374), 24, 0.55),
+    'clerkdesk':  ('h', (1058, 386, 1214, 540), 24, 0.55),
+    'rack':       ('h', (1223, 383, 1307, 540), 24, 0.56),
+    'mailbins':   ('h', (693, 446, 802, 527), 24, 0.55),
+    'parcels':    ('h', (807, 457, 900, 529), 24, 0.55),
+    'pillar':     ('h', (441, 207, 493, 350), 24, 0.62),
+    # ── interactive props (props.js): swivel chairs, water coolers, filing cabinets ──
+    'swivel_a':   ('p', (36, 116, 101, 207), 24, 0.58),
+    'swivel_b':   ('p', (99, 116, 164, 207), 24, 0.58),
+    'swivel_c':   ('p', (219, 111, 284, 207), 24, 0.58),
+    'wcooler':    ('p', (693, 133, 777, 300), 24, 0.46),
+    'wcooler_cr': ('p', (783, 133, 858, 300), 24, 0.46),
+    'filer':      ('p', (693, 413, 764, 507), 24, 0.56),
+    'filer_tall': ('p', (766, 366, 842, 507), 24, 0.56),
+    'filer_dmg':  ('p', (853, 383, 942, 507), 24, 0.56),
 }
 lines = ['/* uiart.js — GENERATED by tools/build_ui.py from assets/ui-sheet-*.jpg. Do not edit by hand. */',
          "(function () { 'use strict'; const DD = (window.DD = window.DD || {}); DD.uiArt = {"]
-for k, (s, box, tol, keep) in CUTS.items():
-    im = cut(s, box, tol or 30, keep)
+for k, v in CUTS.items():
+    s, box, tol, keep = v[:4]
+    im = cut(s, box, tol or 30, keep, v[4] if len(v) > 4 else 1.0)
     print('  %-11s %dx%d' % (k, im.width, im.height))
     lines.append("  %s: '%s'," % (k, uri(im)))
 lines.append('};')

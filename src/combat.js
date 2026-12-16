@@ -65,6 +65,9 @@
           else if (P.iframe > 0) { /* dashed through it */ } else dead = true;
         }
       }
+      if (dead && p.sign) { // Gary's WET FLOOR sign: lands in a puddle
+        DD.hazards.add({ type: 'wet', x: p.x, y: p.y, r: 1.0, t: 0, life: 8, nocone: true, state: 'active' }); DD.fx.puff(p.x, p.y, '#9ad0e8', 6, 2, 0.4, 4);
+      }
       if (dead) { C.projs[i] = C.projs[C.projs.length - 1]; C.projs.pop(); }
     }
     for (let i = C.lobs.length - 1; i >= 0; i--) { const l = C.lobs[i]; l.t += dt; if (l.t >= l.T) { splash(l); C.lobs.splice(i, 1); } }
@@ -97,7 +100,7 @@
       return false;
     }
     if (e.vuln) dmg *= 1.5;
-    e.hp -= dmg; e.flash = 0.09; e.lastHit = G.time;
+    e.hp -= dmg; e.flash = 0.09; e.lastHit = G.time; e.whiteF = (DD.render.frameN || 0) + 1; // 1 frame solid white, then the tint
     DD.fx.float(e.x, e.y, (Math.round(dmg * 10) / 10) + (o.crit ? '!' : ''), o.crit ? '#ffd35a' : o.dot ? '#ffb347' : '#ffffff', o.crit ? 22 : 16);
 
     if (!o.dot) {
@@ -121,8 +124,9 @@
       if (o.sweet) DD.fx.callout('fx_whack', e.x, e.y, 0.7, o.sweet);
       else if (o.crit || broke || o.callout) DD.fx.callout(o.callout === 'thud' || broke ? 'fx_thud' : 'fx_whack', e.x, e.y, DD.clamp(0.55 + sev * 0.09, 0.6, 1.2));
       if (o.paper || def.paper) DD.fx.paper(e.x, e.y, o.paper || 3, z);
-      if (o.hitstop) DD.fx.addHitstop(o.hitstop);
-      if (o.shake) DD.fx.addShake(o.shake);
+      // 16-bit feel: every landed hit freezes 40–60 ms and nudges the camera ~2 px (heavier hits up to 4)
+      DD.fx.addHitstop(DD.clamp(o.hitstop || 0.04, 0.04, 0.06) + (o.crit || broke ? 0.01 : 0));
+      DD.fx.addShake(DD.clamp(o.shake || 2, 2, o.crit || broke ? 4 : 3));
       DD.fx.spark(e.x, e.y, o.crit ? '#ffd35a' : '#ffe9c0', o.crit ? 12 : 7, 7, 0.32);
       DD.fx.flash(e.x, e.y, (o.crit ? 30 : 20) + (o.kb || 0) * 6, o.crit ? '#ffd35a' : '#ffffff', def.hgt * 0.45);
       if (def.metal) DD.fx.spark(e.x, e.y, '#ffb347', 6, 6, 0.4, def.hgt * 0.4);
@@ -142,10 +146,11 @@
     if (e.dead) return;
     e.dead = true;
     const G = DD.game, P = DD.player, S = P.stats;
-    const amt = Math.max(1, Math.round(e.def.sev * (1 + S.sev + G.bp.sev + 0.25 * G.heat)));
+    const amt = Math.max(1, Math.round(e.def.sev * (1 + S.sev + G.bp.sev + 0.25 * G.heat) * (G.overtime && !G.clockOff ? DD.DATA.overtime.budgetMul : 1)));
     if (e.id === 'vp' && DD.menus) DD.menus.onVpDown();
+    if (e.def.role === 'Boss') DD.bosses.onDeath(e);
     P.sev += amt; G.runStats.kills++; G.runStats.sev += amt; G.floorKills = (G.floorKills || 0) + 1;
-    DD.fx.float(e.x, e.y - 0.3, '+' + amt, '#ffd35a', 13);
+    DD.fx.float(e.x, e.y - 0.3, '+' + amt + (G.overtime && !G.clockOff ? ' x2' : ''), G.overtime && !G.clockOff ? '#ff8a5a' : '#ffd35a', 13);
     DD.fx.spark(e.x, e.y, e.def.color, 14, 7, 0.55, 22);
     DD.fx.puff(e.x, e.y, '#2a2d33', 6, 2.5, 0.6, 8);
     DD.fx.flash(e.x, e.y, 46, '#ffffff', e.def.hgt * 0.45);

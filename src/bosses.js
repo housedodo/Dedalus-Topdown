@@ -1,0 +1,293 @@
+/* bosses.js — the four floor bosses + the boss encounter flow.
+ *
+ *   Floor 1  Linda, Head of Reception      desk turret (badge fans, alarm adds) → leaves the desk: turnstile slams
+ *   Floor 2  Gary, Facilities Manager       floor-buffer rushes that leave slip puddles, wrench → buffer runs away, sign tosses
+ *   Floor 3  Mrs. Kane, Director of HR      megaphone cone push, write-up adds, binder slam → MANDATORY TRAINING rings
+ *   Floor 4  Mr. Sterling, VP of Hunting    briefcase charge (stuns on walls), slam → spin + charge/slam chains, security
+ *
+ * Encounter: waves cleared + objective done → G.startBoss() (main.js) → intro card (ui.js) while the boss holds →
+ * fight (boss bar) → phase 2 at def.boss.phase2 HP → defeat pose left on the floor, adds clock out → exit opens.
+ * Each AI sets e.pose; render.js draws def.boss.frames[e.pose] (DD.uiArt) anchored on the floor, flipped to face.
+ */
+(function () {
+  'use strict';
+  const DD = (window.DD = window.DD || {});
+  const E = DD.enemies, AI = E.AI, h = E.h;
+  const B = (DD.bosses = { buffers: [], rings: [], corpses: [] });
+
+  B.reset = function () { B.buffers.length = 0; B.rings.length = 0; B.corpses.length = 0; };
+  const geo = (e) => { const P = DD.player, dx = P.x - e.x, dy = P.y - e.y; return { P, dist: Math.hypot(dx, dy), ang: Math.atan2(dy, dx) }; };
+  const T = (e, s) => s * h.tempo() * (e.p2 ? 0.85 : 1);
+
+  // intro hold + phase-2 switch shared by every boss. Returns true while the boss is still holding.
+  function common(e, dt, onP2) {
+    if (e.hold > 0) { e.hold -= dt; e.tele = null; return true; }
+    const b = e.def.boss;
+    if (!e.p2 && e.hp < e.maxHp * b.phase2) {
+      e.p2 = true; e.tele = null;
+      DD.fx.ring(e.x, e.y, 0.5, 5, '#ff4a3d', 0.5, 6); DD.fx.addShake(8); DD.fx.addHitstop(0.08);
+      DD.fx.float(e.x, e.y, b.p2 + '!', '#ff4a3d', 20); DD.ui.banner(b.p2, b.p2sub, 1800); DD.audio.play('escalate');
+      if (onP2) onP2(e);
+    }
+    return false;
+  }
+  function adds(e, ids, max) {
+    if (E.aliveCount() >= (max || 6)) return 0;
+    let n = 0; for (const id of ids) { const p = DD.world.randomFreePoint(3, 2, DD.player); E.spawn(id, p.x, p.y); n++; }
+    return n;
+  }
+  function fan(e, ang, n, spread, speed, color, r) {
+    for (let i = 0; i < n; i++) { const a = ang + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0); DD.combat.fireProj({ x: e.x + Math.cos(a) * 0.6, y: e.y + Math.sin(a) * 0.6, ang: a, speed, dmg: 1, color, r: r || 0.22, life: 2.2 }); }
+    DD.audio.play('shoot');
+  }
+  function slamCircle(e, r, dmg, paper) {
+    const P = DD.player;
+    DD.fx.ring(e.x, e.y, 0.4, r, '#ffb347', 0.3, 5); DD.fx.puff(e.x, e.y, '#c9c2b0', 14, 5, 0.5, 9); DD.fx.addShake(6); DD.audio.play('slam');
+    if (paper) DD.fx.paper(e.x, e.y, paper, 30);
+    if (Math.hypot(P.x - e.x, P.y - e.y) < r + P.r * 0.5) DD.combat.hurtPlayer(dmg, e.x, e.y);
+    DD.world.smashNear(e.x, e.y, r * 0.6, 2);
+  }
+  // a run of slam impacts along a line (Linda's turnstiles)
+  function slamLine(e, ang, len, w, dmg) {
+    const P = DD.player, c = Math.cos(ang), s = Math.sin(ang), dx = P.x - e.x, dy = P.y - e.y, along = dx * c + dy * s, across = -dx * s + dy * c;
+    for (let u = 0.8; u < len; u += 1.1) { DD.fx.puff(e.x + c * u, e.y + s * u, '#9aa2aa', 3, 2, 0.4, 7); DD.fx.spark(e.x + c * u, e.y + s * u, '#e8e4d6', 2, 4, 0.3, 20); }
+    DD.fx.addShake(6); DD.audio.play('slam');
+    if (along > 0 && along < len && Math.abs(across) < w / 2 + P.r * 0.5) DD.combat.hurtPlayer(dmg, P.x - c, P.y - s);
+  }
+
+  // ───────────────────────── LINDA ─────────────────────────
+  AI.linda = {
+    init(e) { e.state = 'desk'; e.cd = 1.4; e.n = 0; e.pose = 'desk'; e.ax = e.x; e.ay = e.y; },
+    reset(e) { e.state = e.p2 ? 'walk' : 'desk'; e.cd = Math.max(e.cd, 0.6); },
+    update(e, dt) {
+      const d = e.def.linda;
+      if (common(e, dt, () => { e.state = 'walk'; e.cd = 1.2; adds(e, ['intern', 'intern']); })) { e.pose = 'desk'; return; }
+      const { dist, ang } = geo(e);
+      switch (e.state) {
+        case 'desk':
+          e.pose = 'desk'; e.face = ang; e.x = e.ax; e.y = e.ay; e.kvx = e.kvy = 0; e.cd -= dt;
+          if (e.cd <= 0) { e.n++; e.t = 0; if (e.n % d.alarmEvery === 0) { e.state = 'alarm'; e.dur = T(e, d.alarmWind); } else { e.state = 'throw'; e.dur = T(e, d.throwWind); } }
+          break;
+        case 'walk':
+          e.pose = 'idle'; e.face = ang; e.cd -= dt; h.chase(e, ang, h.speedOf(e), dt);
+          if (e.cd <= 0) { e.n++; e.t = 0; e.lock = ang; if (dist < 6 && e.n % 2) { e.state = 'slam'; e.dur = T(e, d.slamWind); } else { e.state = 'throw'; e.dur = T(e, d.throwWind); } }
+          break;
+        case 'throw':
+          e.pose = e.p2 ? 'throw' : 'desk'; e.t += dt; if (e.t < e.dur * 0.7) e.lock = ang; e.face = e.lock;
+          e.tele = { kind: 'cone', x: e.x, y: e.y, ang: e.lock, range: 6, arc: d.spread, t: e.t, T: e.dur };
+          if (e.t >= e.dur) { e.tele = null; fan(e, e.lock, d.badges + (e.p2 ? 2 : 0), d.spread, d.speed, '#7fd0ff', 0.24); e.state = e.p2 ? 'walk' : 'desk'; e.cd = d.throwCd * (e.p2 ? 0.7 : 1); }
+          break;
+        case 'alarm':
+          e.pose = 'alarm'; e.t += dt; e.tele = { kind: 'circle', x: e.x, y: e.y, r: 1.8, t: e.t, T: e.dur, soft: true };
+          if (e.t >= e.dur) { e.tele = null; DD.audio.play('alarm'); DD.fx.float(e.x, e.y, 'SECURITY TO RECEPTION!', '#ff6a5a', 16); DD.fx.ring(e.x, e.y, 0.3, 3, '#ff4a3d', 0.4, 4); adds(e, d.adds); e.state = 'desk'; e.cd = d.throwCd; }
+          break;
+        case 'slam':
+          e.pose = 'slam'; e.t += dt; if (e.t < e.dur * 0.6) e.lock = ang; e.face = e.lock;
+          e.tele = { kind: 'line', x: e.x, y: e.y, ang: e.lock, len: d.slamLen, w: d.slamW, t: e.t, T: e.dur };
+          if (e.t >= e.dur) { e.tele = null; slamLine(e, e.lock, d.slamLen, d.slamW, d.dmg); DD.fx.float(e.x, e.y, 'TURNSTILE!', '#ffd35a', 15); e.state = 'walk'; e.cd = 1.1; }
+          break;
+      }
+    },
+  };
+
+  // ───────────────────────── GARY ─────────────────────────
+  AI.gary = {
+    init(e) { e.state = 'move'; e.cd = 1.4; e.pose = 'ride'; },
+    reset(e) { e.state = 'move'; e.cd = Math.max(e.cd, 0.5); e.vuln = false; },
+    update(e, dt) {
+      const d = e.def.gary, W = DD.world;
+      if (common(e, dt, () => { // the buffer gets away from him and keeps going on its own
+        B.buffers.push({ x: e.x, y: e.y, r: d.buffer.r, vx: Math.cos(e.face) * d.buffer.speed, vy: Math.sin(e.face) * d.buffer.speed, t: 0, puddleT: 0, hitT: 0, owner: e, dmg: d.buffer.dmg });
+        e.state = 'move'; e.cd = 1.0;
+      })) { e.pose = 'ride'; return; }
+      const { P, dist, ang } = geo(e), foot = e.p2;
+      switch (e.state) {
+        case 'move':
+          e.pose = foot ? 'foot' : 'ride'; e.face = ang; e.cd -= dt; h.chase(e, ang, h.speedOf(e) * (foot ? 1.25 : 1), dt);
+          if (e.cd <= 0) {
+            e.t = 0; e.lock = ang;
+            if (dist < d.wrenchRange + 0.6 && DD.rand() < 0.7) { e.state = 'wrench'; e.dur = T(e, d.wrenchWind); }
+            else if (foot) { e.state = 'sign'; e.dur = T(e, 0.6); }
+            else { e.state = 'rwind'; e.dur = T(e, d.rushWind); }
+          }
+          break;
+        case 'rwind':
+          e.pose = 'rush'; e.t += dt; if (e.t < e.dur * 0.6) e.lock = ang; e.face = e.lock;
+          e.tele = { kind: 'line', x: e.x, y: e.y, ang: e.lock, len: d.rushSpeed * d.rushTime, w: d.rushW, t: e.t, T: e.dur };
+          if (e.t >= e.dur) { e.tele = null; e.state = 'rush'; e.t = 0; e.hit = false; e.puddleT = 0; DD.audio.play('charge'); }
+          break;
+        case 'rush': {
+          e.pose = 'rush'; e.t += dt; e.puddleT -= dt;
+          let blocked = h.walk(e, e.lock, d.rushSpeed, dt);
+          if (blocked && W.smashNear(e.x + Math.cos(e.lock) * 0.5, e.y + Math.sin(e.lock) * 0.5, e.r + 0.3, 99)) blocked = false;
+          if (DD.props) DD.props.dashHits({ x: e.x, y: e.y, r: e.r, dashDir: e.lock }, new Set());
+          if (e.puddleT <= 0) { e.puddleT = d.puddleEvery; DD.hazards.add({ type: 'wet', x: e.x, y: e.y, r: 0.85, t: 0, life: d.puddleLife, nocone: true, state: 'active' }); }
+          if (!e.hit && h.hitCircle(e.x, e.y, e.r)) { e.hit = true; DD.combat.hurtPlayer(d.rushDmg, e.x, e.y); }
+          if (blocked && e.t > 0.1) { e.state = 'stun'; e.t = 0; e.vuln = true; DD.fx.addShake(10); DD.audio.play('slam'); DD.fx.float(e.x, e.y, 'STUNNED', '#ffd35a', 18); }
+          else if (e.t > d.rushTime) { e.state = 'move'; e.cd = 1.0; }
+          break;
+        }
+        case 'stun':
+          e.pose = 'stun'; e.t += dt; if (e.t >= d.stun) { e.vuln = false; e.state = 'move'; e.cd = 0.6; }
+          break;
+        case 'wrench':
+          e.pose = 'wrench'; e.t += dt; if (e.t < e.dur * 0.6) e.lock = ang; e.face = e.lock;
+          e.tele = { kind: 'cone', x: e.x, y: e.y, ang: e.lock, range: d.wrenchRange, arc: d.wrenchArc, t: e.t, T: e.dur };
+          if (e.t >= e.dur) { e.tele = null; DD.audio.play('heavy'); DD.fx.addShake(4); if (h.inCone(e, d.wrenchRange, d.wrenchArc, e.lock)) DD.combat.hurtPlayer(d.dmg, e.x, e.y); e.state = 'move'; e.cd = foot ? 0.8 : 1.3; }
+          break;
+        case 'sign': // tosses a WET FLOOR sign: slow, heavy, leaves a puddle where it lands
+          e.pose = 'wrench'; e.t += dt; e.face = ang; e.tele = { kind: 'line', x: e.x, y: e.y, ang, len: 6, w: 0.8, t: e.t, T: e.dur };
+          if (e.t >= e.dur) { e.tele = null; DD.combat.fireProj({ x: e.x, y: e.y, ang, speed: 7.5, dmg: 1, color: '#ffd23a', r: 0.36, life: 1.4, sign: true }); e.state = 'move'; e.cd = d.signCd * 0.5; }
+          break;
+      }
+      void P;
+    },
+  };
+
+  // ───────────────────────── MRS. KANE ─────────────────────────
+  AI.kane = {
+    init(e) { e.state = 'move'; e.cd = 1.5; e.ringT = 3; e.pose = 'idle'; },
+    reset(e) { e.state = 'move'; e.cd = Math.max(e.cd, 0.6); },
+    update(e, dt) {
+      const d = e.def.kane;
+      if (common(e, dt, () => { e.ringT = 0.5; })) { e.pose = 'idle'; return; }
+      const { P, dist, ang } = geo(e);
+      if (e.p2) e.ringT -= dt;
+      switch (e.state) {
+        case 'move': {
+          e.pose = 'idle'; e.face = ang; e.cd -= dt;
+          const want = dist < d.keepD - 1.5 ? ang + Math.PI : dist > d.keepD + 2 ? ang : ang + Math.PI / 2 * (Math.sin(e.clock * 0.7) > 0 ? 1 : -1);
+          h.chase(e, want, h.speedOf(e), dt);
+          if (e.cd <= 0) {
+            e.t = 0; e.lock = ang;
+            if (dist < 3) { e.state = 'binder'; e.dur = T(e, d.binderWind); }
+            else if (e.p2 && e.ringT <= 0) { e.state = 'double'; e.dur = T(e, 0.9); }
+            else if (DD.rand() < 0.6) { e.state = 'mega'; e.dur = T(e, d.megaWind); }
+            else { e.state = 'point'; e.dur = T(e, d.pointWind); }
+          }
+          break;
+        }
+        case 'mega': // megaphone: a cone that hurts and shoves you across the room
+          e.pose = 'mega'; e.t += dt; if (e.t < e.dur * 0.6) e.lock = ang; e.face = e.lock;
+          e.tele = { kind: 'cone', x: e.x, y: e.y, ang: e.lock, range: d.megaRange, arc: d.megaArc, t: e.t, T: e.dur };
+          if (e.t >= e.dur) {
+            e.tele = null; DD.audio.play('escalate');
+            for (let i = 1; i <= 3; i++) DD.fx.ring(e.x + Math.cos(e.lock) * i * 1.6, e.y + Math.sin(e.lock) * i * 1.6, 0.2, 0.9 + i * 0.4, '#c9a2ff', 0.35, 3);
+            if (h.inCone(e, d.megaRange, d.megaArc, e.lock) && DD.combat.hurtPlayer(d.dmg, e.x, e.y)) DD.world.move(P, Math.cos(e.lock) * d.push, Math.sin(e.lock) * d.push);
+            e.state = 'move'; e.cd = 1.4;
+          }
+          break;
+        case 'point': // write-up: calls HR over, or throws the paperwork herself when the room is full
+          e.pose = 'point'; e.t += dt; e.face = ang;
+          if (e.t >= e.dur) { if (!adds(e, d.adds, d.maxAdds)) fan(e, ang, 3, 0.5, 8.5, '#c9a2ff', 0.24); else DD.fx.float(e.x, e.y, 'WRITE-UP!', '#c9a2ff', 16); e.state = 'move'; e.cd = 1.6; }
+          break;
+        case 'binder':
+          e.pose = 'binder'; e.t += dt; e.tele = { kind: 'circle', x: e.x, y: e.y, r: d.binderR, t: e.t, T: e.dur };
+          if (e.t >= e.dur) { e.tele = null; slamCircle(e, d.binderR, d.dmg, 10); e.state = 'move'; e.cd = 1.2; }
+          break;
+        case 'double': // MANDATORY TRAINING: an expanding sound ring; dash through it
+          e.pose = 'double'; e.t += dt; e.tele = { kind: 'circle', x: e.x, y: e.y, r: 2.2, t: e.t, T: e.dur, soft: true };
+          if (e.t >= e.dur) { e.tele = null; B.rings.push({ x: e.x, y: e.y, r: 0.4, speed: d.ringSpeed, w: d.ringW, max: d.ringR, hit: false }); DD.audio.play('escalate'); DD.fx.addShake(4); e.ringT = d.ringEvery; e.state = 'move'; e.cd = 1.0; }
+          break;
+      }
+    },
+  };
+
+  // ───────────────────────── MR. STERLING ─────────────────────────
+  AI.sterling = {
+    init(e) { e.state = 'idle'; e.cd = 1.2; e.pose = 'idle'; },
+    reset(e) { e.state = 'idle'; e.cd = Math.max(e.cd, 0.6); e.vuln = false; },
+    update(e, dt) {
+      const d = e.def.sterling;
+      if (common(e, dt, () => { adds(e, ['talos', 'intern', 'intern']); e.callT = 12; })) { e.pose = 'idle'; return; }
+      const { dist, ang } = geo(e);
+      if (e.p2) { e.callT -= dt; if (e.callT <= 0) { e.callT = 12; if (adds(e, [DD.rand() < 0.4 ? 'talos' : 'intern'], 5)) DD.fx.float(e.x, e.y, 'SECURITY!', '#ffd35a', 16); } }
+      switch (e.state) {
+        case 'idle':
+          e.pose = 'idle'; e.face = ang; e.cd -= dt; h.chase(e, ang, h.speedOf(e) * (e.p2 ? 1.2 : 1), dt);
+          if (e.cd <= 0) {
+            e.t = 0; e.lock = ang;
+            if (dist < 3.2 && DD.rand() < 0.55) { e.state = 'slam'; e.dur = T(e, d.slamWind); }
+            else if (e.p2 && DD.rand() < 0.4) { e.state = 'spin'; e.dur = d.spinTime; e.tickT = 0; }
+            else { e.state = 'cwind'; e.dur = T(e, d.chargeWind); }
+          }
+          break;
+        case 'cwind':
+          e.pose = 'cwind'; e.t += dt; if (e.t < e.dur * 0.6) e.lock = ang; e.face = e.lock;
+          e.tele = { kind: 'line', x: e.x, y: e.y, ang: e.lock, len: 26, w: 1.9, t: e.t, T: e.dur };
+          if (e.t >= e.dur) { e.tele = null; e.state = 'charge'; e.t = 0; e.hit = false; DD.audio.play('charge'); }
+          break;
+        case 'charge': {
+          e.pose = 'charge'; e.t += dt;
+          let blocked = h.walk(e, e.lock, d.chargeSpeed, dt);
+          if (blocked && DD.world.smashNear(e.x + Math.cos(e.lock) * 0.4, e.y + Math.sin(e.lock) * 0.4, e.r + 0.35, 99)) blocked = false;
+          if (DD.props) DD.props.dashHits({ x: e.x, y: e.y, r: e.r, dashDir: e.lock }, new Set());
+          if (DD.rand() < 0.5) DD.fx.puff(e.x, e.y, '#8a7a6a', 1, 1.5, 0.3, 6);
+          if (!e.hit && h.hitCircle(e.x, e.y, e.r)) { e.hit = true; DD.combat.hurtPlayer(d.chargeDmg, e.x, e.y); }
+          if (blocked && e.t > 0.1) { e.state = 'stun'; e.t = 0; e.vuln = true; DD.fx.addShake(12); DD.fx.addHitstop(0.06); DD.audio.play('slam'); DD.fx.float(e.x, e.y, 'STUNNED', '#ffd35a', 18); }
+          else if (e.t > 1.3) { if (e.p2) { e.state = 'slam'; e.t = 0; e.dur = T(e, d.slamWind) * 0.8; } else { e.state = 'idle'; e.cd = d.cd; } }
+          break;
+        }
+        case 'stun':
+          e.pose = 'stun'; e.t += dt; if (e.t >= d.stun) { e.vuln = false; e.state = 'idle'; e.cd = 0.5; }
+          break;
+        case 'slam':
+          e.pose = 'slam'; e.t += dt; e.tele = { kind: 'circle', x: e.x, y: e.y, r: d.slamR, t: e.t, T: e.dur };
+          if (e.t >= e.dur) { e.tele = null; slamCircle(e, d.slamR, d.dmg, 16); if (e.p2) fan(e, ang, 6, Math.PI * 2 * 5 / 6, 7, '#f4f0e4', 0.2); e.state = 'idle'; e.cd = d.cd; }
+          break;
+        case 'spin': // briefcase whirlwind: chases you, hurts on a tick
+          e.pose = 'spin'; e.t += dt; e.tickT -= dt; e.face = ang;
+          h.chase(e, ang, d.spinSpeed, dt); e.tele = { kind: 'circle', x: e.x, y: e.y, r: d.spinR, t: 0.5, T: 1, soft: true };
+          if (DD.rand() < dt * 10) DD.fx.paper(e.x, e.y, 1, 30);
+          if (e.tickT <= 0 && h.hitCircle(e.x, e.y, d.spinR - DD.player.r)) { e.tickT = 0.6; DD.combat.hurtPlayer(d.dmg, e.x, e.y); }
+          if (e.t >= e.dur) { e.tele = null; e.state = 'idle'; e.cd = d.cd; }
+          break;
+      }
+    },
+  };
+
+  // ── runaway buffers + sound rings (sim) ──────────────────────────────────
+  B.update = function (dt) {
+    const P = DD.player, W = DD.world;
+    for (let i = B.buffers.length - 1; i >= 0; i--) {
+      const b = B.buffers[i]; b.t += dt; b.puddleT -= dt; b.hitT = Math.max(0, b.hitT - dt);
+      if (b.owner.dead) { DD.fx.puff(b.x, b.y, '#9aa2aa', 10, 3, 0.5, 8); B.buffers.splice(i, 1); continue; }
+      for (const ax of ['x', 'y']) {
+        const v = ax === 'x' ? b.vx : b.vy; b[ax] += v * dt;
+        if (W.hitsObstacle(b.x, b.y, b.r)) { b[ax] -= v * dt; if (ax === 'x') b.vx = -b.vx; else b.vy = -b.vy; DD.fx.spark(b.x, b.y, '#e8e4d6', 4, 4, 0.25, 10); DD.fx.addShake(1); }
+      }
+      const sp = Math.hypot(b.vx, b.vy), want = b.owner.def.gary.buffer.speed; if (sp > 0.01) { b.vx *= want / sp; b.vy *= want / sp; }
+      if (b.puddleT <= 0) { b.puddleT = 0.45; DD.hazards.add({ type: 'wet', x: b.x, y: b.y, r: 0.8, t: 0, life: 7, nocone: true, state: 'active' }); }
+      if (b.hitT === 0 && Math.hypot(P.x - b.x, P.y - b.y) < b.r + P.r) { b.hitT = 0.9; DD.combat.hurtPlayer(b.dmg, b.x, b.y); }
+      for (const e of DD.enemies.list) if (!e.dead && e !== b.owner && e.spawnT <= 0 && Math.hypot(e.x - b.x, e.y - b.y) < b.r + e.r && !(e.bufT > DD.game.time)) { e.bufT = DD.game.time + 0.8; DD.combat.damageEnemy(e, 1, { kb: 1, ang: Math.atan2(e.y - b.y, e.x - b.x), poise: 2 }); }
+    }
+    for (let i = B.rings.length - 1; i >= 0; i--) {
+      const r = B.rings[i]; r.r += r.speed * dt;
+      if (r.r > r.max) { B.rings.splice(i, 1); continue; }
+      const d = Math.hypot(P.x - r.x, P.y - r.y);
+      if (!r.hit && Math.abs(d - r.r) < r.w / 2 + P.r * 0.6 && P.iframe <= 0 && P.state !== 'dash') { r.hit = true; DD.combat.hurtPlayer(1, r.x, r.y); }
+    }
+    for (const c of B.corpses) c.t += dt;
+  };
+
+  // ── encounter hooks ──────────────────────────────────────────────────────
+  B.alive = () => DD.enemies.list.find((e) => !e.dead && e.def.role === 'Boss') || null;
+  B.spawn = function (id) {
+    const P = DD.player, W = DD.world; let best = null;
+    for (let i = 0; i < 50; i++) { const p = W.randomFreePoint(6, 3, P), d = Math.hypot(p.x - P.x, p.y - P.y); if (W.elevAt(p.x, p.y) > 0) continue; if (!best || Math.abs(d - 8) < Math.abs(best.d - 8)) best = { x: p.x, y: p.y, d }; }
+    if (!best) best = { x: W.w / 2, y: W.h / 2 - 5 };
+    const e = DD.enemies.spawn(id, best.x, best.y); e.hold = 2.4; e.face = Math.atan2(P.y - e.y, P.x - e.x);
+    DD.fx.ring(e.x, e.y, 0.3, 3, '#ffd35a', 0.6, 5); DD.fx.addShake(6);
+    return e;
+  };
+  B.onDeath = function (e) {
+    const G = DD.game, b = e.def.boss;
+    B.corpses.push({ key: b.frames.down, x: e.x, y: e.y, flip: Math.cos(e.face) - Math.sin(e.face) < 0, t: 0 });
+    B.buffers.length = 0; B.rings.length = 0;
+    G.runStats.bosses = (G.runStats.bosses || 0) + 1; G.slowT = 0.9;
+    DD.fx.addHitstop(0.14); DD.fx.addShake(10); DD.fx.ring(e.x, e.y, 0.4, 5, '#ffd35a', 0.6, 6); DD.fx.paper(e.x, e.y, 24, 50);
+    DD.ui.banner(e.def.name.toUpperCase() + ' HAS BEEN LET GO', 'Effective immediately. Collect your things.', 2400);
+    for (const a of DD.enemies.list) if (!a.dead && a !== e) { a.dead = true; DD.fx.puff(a.x, a.y, '#8a7a6a', 8, 3, 0.5, 8); DD.fx.float(a.x, a.y, 'CLOCKED OUT', '#cfd6dc', 13); } // the adds go home
+    DD.combat.projs.length = 0;
+  };
+})();

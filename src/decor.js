@@ -317,7 +317,7 @@
         prev = key;
         const flip = wall === 'b', fw = flip ? d.fh : d.fw, fh = flip ? d.fw : d.fh;
         const x = wall === 'a' ? t : 0.06, y = wall === 'a' ? 0.06 : t;
-        if (!W.obstacles.some((o) => x < o.x + o.w + 0.3 && x + fw > o.x - 0.3 && y < o.y + o.h + 0.3 && y + fh > o.y - 0.3)) list.push({ key, flip, x: x + fw, y: y + fh, z: W.elevAt(x + fw / 2, y + fh / 2) });
+        if (!W.obstacles.concat(W.reserved || []).some((o) => x < o.x + o.w + 0.3 && x + fw > o.x - 0.3 && y < o.y + o.h + 0.3 && y + fh > o.y - 0.3)) list.push({ key, flip, x: x + fw, y: y + fh, z: W.elevAt(x + fw / 2, y + fh / 2) });
         t += (wall === 'a' ? fw : fh) + 0.06 + (r() < 0.2 ? 0.6 + r() * 1.0 : r() * 0.25);
       }
     }

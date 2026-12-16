@@ -229,6 +229,7 @@
     F.puff(cx, cy, glass ? '#9fc4dc' : '#8a7a6a', 8, 4, 0.5, 8);
     DD.audio.play(glass ? 'crit' : 'slam');
     if (o.fx && DD.live) DD.live.propBreak(o, cx, cy);
+    if (DD.props) DD.props.onBreak(o, cx, cy); // wreck sprites, paper storm
     if (o.obj && DD.game.objectiveHit) DD.game.objectiveHit(cx, cy);
     if (DD.live) DD.live.blast(cx, cy, 2.6, 5);
     if (glass) { // the shatter bursts outward and cuts anything standing near
@@ -243,6 +244,7 @@
   W.hurtObstacle = function (o, dmg) {
     if (!o || !o.brk) return false;
     o.hp -= dmg; o.hitT = DD.game ? DD.game.time : 0;
+    if (DD.props && o.hp > 0) DD.props.onHurt(o);
     DD.fx.spark(o.x + o.w / 2, o.y + o.h / 2, isGlass(o) ? '#cfeaff' : '#e8e4d6', 4, 6, 0.3, (o.z || 40) * 0.5);
     DD.audio.play('hit');
     if (o.hp <= 0) W.breakObstacle(o);

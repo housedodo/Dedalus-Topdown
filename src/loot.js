@@ -11,6 +11,7 @@
   const D = () => DD.DATA;
 
   L.reset = function () { L.list.length = 0; };
+  const USE_R = 1.15; // [F] reach from a fixture's footprint edge; render.js draws the prompt only inside it
 
   // name / icon / blurb of a supply (kind 'weapon' | 'utility')
   L.info = function (kind, id) {
@@ -53,8 +54,9 @@
     for (const o of DD.world.obstacles) {
       if (!o.use) continue;
       const cx = DD.clamp(P.x, o.x, o.x + o.w), cy = DD.clamp(P.y, o.y, o.y + o.h), d = Math.hypot(P.x - cx, P.y - cy);
-      if (d < 1.15 && d < bd) { bd = d; best = { type: o.use, o }; }
+      if (d < USE_R && d < bd) { bd = d; best = { type: o.use, o }; }
     }
+    if (DD.sideroom && DD.game.phase === 'floor') { const dr = DD.sideroom.nearest(P); if (dr) { const d = Math.hypot(P.x - dr.x, P.y - dr.y); if (d < bd) { bd = d; best = { type: 'door', d: dr }; } } }
     return best;
   };
   L.prompt = function (P) {
@@ -63,6 +65,10 @@
     const c = D().lunch;
     if (n.type === 'vending') return { x: n.o.x + n.o.w / 2, y: n.o.y + n.o.h / 2, z: 104, text: '[F] BUY COFFEE $' + c.coffee.cost + ' (+' + c.coffee.heal + ' HP)', col: P.sev >= c.coffee.cost ? '#cfeaff' : '#ff8a7a' };
     if (n.type === 'counter') return { x: n.o.x + n.o.w / 2, y: n.o.y + n.o.h / 2, z: 18, text: '[F] ORDER AT THE COUNTER', col: '#ffd35a' };
+    if (n.type === 'door') { const q = DD.sideroom.prompt(n.d); return { x: n.d.x, y: n.d.y, z: 70, text: q.text, col: q.col }; }
+    if (n.type === 'chest') return { x: n.o.x + n.o.w / 2, y: n.o.y + n.o.h / 2, z: 40, text: DD.sideroom.used ? 'EMPTY CRATE' : '[F] PRY OPEN THE CRATE', col: DD.sideroom.used ? '#aab' : '#ffd35a' };
+    if (n.type === 'terminal') return { x: n.o.x + n.o.w / 2, y: n.o.y + n.o.h / 2, z: 90, text: DD.sideroom.used ? 'ACCESS REVOKED' : '[F] JACK INTO THE TERMINAL', col: DD.sideroom.used ? '#ff8a7a' : '#7fe8ff' };
+    if (DD.hub && ['severance', 'board', 'it', 'stevie'].indexOf(n.type) >= 0) { const q = DD.hub.prompt(n.o); return { x: n.o.x + n.o.w, y: n.o.y + n.o.h, z: -22, text: q.text, col: q.col }; } // under the feet: the speech bubble owns the space above
     return null;
   };
 
@@ -81,6 +87,10 @@
     }
     if (n.type === 'vending') { if (DD.breakroom) DD.breakroom.buyCoffee(n.o); return true; }
     if (n.type === 'counter') { if (DD.breakroom) DD.breakroom.openCounter(); return true; }
+    if (n.type === 'door') { DD.sideroom.useDoor(n.d); return true; }
+    if (n.type === 'chest') { DD.sideroom.useChest(n.o); return true; }
+    if (n.type === 'terminal') { DD.sideroom.useTerminal(n.o); return true; }
+    if (['severance', 'board', 'it', 'stevie'].indexOf(n.type) >= 0) { DD.hub.use(n.o); return true; }
     return false;
   };
 })();

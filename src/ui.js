@@ -6,7 +6,7 @@
   const $ = (id) => document.getElementById(id);
   // HUD icons cut from the level-builder sheet (tiles.js)
   for (const k in (DD.iconData || {})) document.documentElement.style.setProperty('--ic-' + k, 'url(' + DD.iconData[k] + ')');
-  const SCREENS = ['title', 'slots', 'handbook', 'files', 'clockout', 'reward', 'shop', 'blueprint', 'dead', 'pause', 'inventory', 'runreview', 'confirm'];
+  const SCREENS = ['title', 'slots', 'handbook', 'files', 'clockout', 'reward', 'shop', 'blueprint', 'dead', 'pause', 'inventory', 'runreview', 'confirm', 'desk'];
   let rewardPick = null, cache = {}, bannerTimer = 0;
 
   UI.show = (id) => { for (const s of SCREENS) $('screen-' + s).classList.toggle('on', s === id); if (id !== 'title' && id !== 'pause' && DD.menus) DD.menus.hideStamp(); };
@@ -28,7 +28,8 @@
     const D = DD.DATA, P = DD.player, G = DD.game, art = (k) => (DD.uiArt && DD.uiArt[k]) || '';
     let choices = ctx.choices;
     const render = () => {
-      $('review-sub').textContent = 'SERVICE ELEVATOR · FLOOR ' + ctx.from + ' → ' + (ctx.from + 1) + ' · SIGN ONE PACKAGE (1 / 2 / 3)';
+      $('review-sub').textContent = ctx.sub || ('SERVICE ELEVATOR · FLOOR ' + ctx.from + ' → ' + (ctx.from + 1) + ' · SIGN ONE PACKAGE (1 / 2 / 3)');
+      $('btn-reroll').style.display = ctx.noReroll ? 'none' : '';
       $('rv-sev').textContent = '$' + P.sev; $('rv-tix').textContent = (G.floorKills || 0) + '/' + (G.ticketGoal || 0);
       $('btn-reroll').disabled = P.sev < D.rerollCost;
       $('btn-reroll').lastChild.textContent = '[ RE-ROUTE REVIEW ] (Cost: $' + D.rerollCost + ')';
@@ -37,7 +38,8 @@
         const stat = b.desc.split('. ')[0].replace(/\.$/, ''), flav = b.desc.slice(stat.length).replace(/^\.\s*/, '') || 'Approved by Facilities.';
         return '<button class="bcard" data-i="' + i + '" style="--trim:' + L.trim + ';--face:' + L.face + ';--ink:' + L.ink + '">' +
           '<img class="emb" src="' + art(emb) + '" alt=""><span class="rar">' + b.rarity + '</span>' +
-          '<h3>' + esc(b.name) + '</h3><div class="sub">(' + esc((b.sub || b.slot)) + ')</div>' +
+          '<h3>' + esc(b.name) + '</h3><div class="sub">(' + esc((b.sub || b.slot || b.tag)) + ')</div>' +
+          (b.rt ? '<div class="flav" style="color:#a02828">RED TAPE: ' + esc(b.rt.name) + ' — ' + esc(b.rt.desc) + '</div>' : '') +
           '<div class="stat">' + esc(stat) + '</div><div class="flav">' + esc(flav) + '</div>' +
           '<div class="ben">BENEFIT: ' + L.label.toUpperCase() + '</div><span class="sbtn">[ SELECT BENEFIT ]</span></button>';
       }).join('');
@@ -47,7 +49,7 @@
       });
     };
     rewardPick = (i) => { if (choices[i]) { DD.audio.play('stamp'); UI.hide(); rewardPick = null; ctx.onPick(choices[i]); } };
-    $('btn-reroll').onclick = () => { const n = ctx.reroll(choices); if (n && n.length) { choices = n; DD.audio.play('pick'); render(); } };
+    $('btn-reroll').onclick = () => { if (!ctx.reroll) return; const n = ctx.reroll(choices); if (n && n.length) { choices = n; DD.audio.play('pick'); render(); } };
     render(); UI.show('reward'); DD.audio.play('ui');
   };
 
@@ -90,6 +92,32 @@
   };
   let shopBuy = null, shopLeave = null;
 
+  // ── Mailroom desk windows (hub.js builds ctx: title, face, line, note, cards[], buy(i), msg, cur, onLeave) ──
+  let deskCtx = null;
+  UI.showDesk = function (ctx) {
+    const art = (k) => (DD.uiArt && DD.uiArt[k]) || '';
+    deskCtx = ctx;
+    $('desk-title').textContent = ctx.title; $('desk-face').src = art(ctx.face); $('desk-line').textContent = ctx.line || '';
+    $('desk-note').textContent = ctx.note || ''; $('desk-sev').textContent = '$' + ctx.cur.severance; $('desk-com').textContent = ctx.cur.commend + ' ★';
+    $('desk-msg').textContent = ctx.msg || ''; $('desk-msg').className = 'lunch-delta' + (ctx.msg ? ' good' : '');
+    $('desk-cards').innerHTML = ctx.cards.map((c, i) => '<button class="lrow' + (c.sold ? ' sold' : '') + (c.on ? ' on' : '') + (c.poor ? ' poor' : '') + '" data-i="' + i + '"><img src="' + art(c.icon) + '" alt=""><span><b>' + esc(c.name) + '</b><small>' + esc(c.tag || '') + '</small><em>' + esc(c.desc) + '</em></span><i>' + esc(c.price) + '</i><kbd>' + (i + 1) + '</kbd></button>').join('');
+    $('desk-cards').querySelectorAll('[data-i]').forEach((el) => el.addEventListener('click', () => { const c = ctx.cards[+el.dataset.i]; if (c && c.poor) { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); } ctx.buy(+el.dataset.i); }));
+    if (UI.current() !== 'desk') { UI.show('desk'); DD.audio.play('ui'); }
+  };
+  function deskLeave() { if (!deskCtx) return; const c = deskCtx; deskCtx = null; DD.audio.play('ui'); UI.hide(); c.onLeave(); }
+  $('btn-desk-leave').onclick = deskLeave; $('btn-desk-x').onclick = deskLeave;
+
+  // ── Boss intro card + MANDATORY OVERTIME alert ───────────────────────────
+  let introT = 0;
+  UI.bossIntro = function (def, floorN) {
+    const art = (k) => (DD.uiArt && DD.uiArt[k]) || '', b = def.boss || {};
+    $('bi-face').src = art(b.face); $('bi-floor').textContent = 'FLOOR ' + floorN + ' · PERFORMANCE REVIEW';
+    $('bi-name').textContent = def.name; $('bi-title').textContent = def.title || ''; $('bi-line').textContent = b.line || '';
+    $('banner').classList.remove('on'); clearTimeout(bannerTimer); // the card replaces any banner
+    $('bossintro').classList.add('on'); clearTimeout(introT); introT = setTimeout(() => $('bossintro').classList.remove('on'), 2600);
+  };
+  UI.overtimeAlert = function (on) { if (cache.ota !== on) { cache.ota = on; $('ot-beacon').src = (DD.uiArt && DD.uiArt.beacon) || ''; $('otalert').classList.toggle('on', !!on); } };
+
   // ── Facilities desk ──────────────────────────────────────────────────────
   UI.showBlueprint = function (ctx) {
     const D = DD.DATA, G = DD.game;
@@ -126,11 +154,16 @@
       for (let i = 0; i < P.maxHp; i++) { const f = i / Math.max(1, P.maxHp - 1); h += '<i style="--segc:' + (f < 0.45 ? '#38a850' : f < 0.75 ? '#8cc040' : '#e0c030') + '" class="' + (i < Math.ceil(P.hp) ? (low ? 'on low' : 'on') : 'punched') + '"></i>'; }
       hp.querySelector('.slots').innerHTML = h; hp.querySelector('.num').textContent = Math.max(0, Math.ceil(P.hp)) + '/' + P.maxHp;
     }
-    { const t = Math.max(0, G.time - (G.floorStart || 0)), par = 120, ot = t > par, sh = ot ? t - par : t, mm = Math.floor(sh / 60), ss = Math.floor(sh % 60);
-      setIfChanged('clk', $('clock').querySelector('b'), (ot ? '+' : '') + String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0'));
-      if (cache.ot2 !== ot) { cache.ot2 = ot; $('clock').classList.toggle('ot', ot); $('clock').querySelector('small').textContent = ot ? 'OVERTIME' : 'TIME WORKED'; } }
-    // boss bar: shown while an Elite is alive
-    let boss = null; for (const e of DD.enemies.list) if (!e.dead && e.def.role === 'Elite' && e.spawnT <= 0) { boss = e; break; }
+    { // shift clock: counts down to the floor's par, then counts overtime up. Frozen while the exit is open / off the clock.
+      const par = G.par || 0, t = G.clockOff ? (G.clockAt || 0) : Math.max(0, G.time - (G.floorStart || 0)), ot = !!G.overtime, mode = G.clockOff && G.phase !== 'floor' ? 'off' : !par ? 'up' : ot ? 'ot' : 'par';
+      const sh = mode === 'par' ? Math.max(0, par - t) : mode === 'ot' ? t - par : t, mm = Math.floor(sh / 60), ss = Math.floor(sh % 60);
+      setIfChanged('clk', $('clock').querySelector('b'), mode === 'off' ? '--:--' : (mode === 'ot' ? '+' : '') + String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0'));
+      const lbl = mode === 'off' ? 'OFF THE CLOCK' : mode === 'ot' ? 'MANDATORY OVERTIME' : mode === 'par' ? (G.clockOff ? 'UNDER PAR' : 'PAR TIME') : 'TIME WORKED';
+      if (cache.ot2 !== lbl) { cache.ot2 = lbl; $('clock').classList.toggle('ot', mode === 'ot'); $('clock').classList.toggle('par', mode === 'par'); $('clock').querySelector('small').textContent = lbl; }
+      UI.overtimeAlert(mode === 'ot' && G.phase === 'floor' && G.state === 'run' && !G.clockOff); }
+    // boss bar: floor bosses first, then any Elite
+    let boss = null; for (const e of DD.enemies.list) if (!e.dead && e.def.role === 'Boss' && e.spawnT <= 0) { boss = e; break; }
+    if (!boss) for (const e of DD.enemies.list) if (!e.dead && e.def.role === 'Elite' && e.spawnT <= 0) { boss = e; break; }
     const bk = boss ? Math.round(boss.hp / boss.maxHp * 100) : -1;
     if (cache.boss !== bk) {
       cache.boss = bk; $('bossbar').classList.toggle('on', !!boss);
@@ -152,7 +185,10 @@
     { const dr = DD.director, n = dr.def ? dr.def.waves.length : 1, w = dr.state === 'clear' ? 100 : Math.round(Math.max(0, dr.wave) / n * 100 + (dr.state === 'fight' && dr.plan && dr.plan[dr.wave] ? (1 - (dr.queue.length + DD.enemies.aliveCount()) / Math.max(1, dr.plan[dr.wave].length)) * 100 / n : 0));
       if (cache.wf !== w) { cache.wf = w; $('wavefill').style.width = DD.clamp(w, 0, 100) + '%'; } }
     { const ob = G.objective; setIfChanged('obj', $('objective'), ob ? (ob.have >= ob.need ? 'DONE: ' : 'OBJECTIVE: ') + ob.label.toUpperCase() + ' ' + Math.min(ob.have, ob.need) + '/' + ob.need : ''); }
-    { const ot = P.overtime > 0 ? Math.ceil(P.overtime * 2) / 2 : 0; setIfChanged('ot', $('status'), ot ? '<span class="chip">Overtime ' + ot.toFixed(1) + 's<small>swings −20% · dashes slower</small></span>' : '', true); }
+    { const ot = P.overtime > 0 ? Math.ceil(P.overtime * 2) / 2 : 0;
+      const chips = (ot ? '<span class="chip">Soaked ' + ot.toFixed(1) + 's<small>swings −20% · dashes slower</small></span>' : '') +
+        (P.redTape || []).map((r) => '<span class="chip" style="--c:#a02828">Red tape: ' + esc(r.name) + '<small>' + esc(r.desc) + ' · ' + r.left + ' floor' + (r.left > 1 ? 's' : '') + '</small></span>').join('');
+      setIfChanged('ot', $('status'), chips, true); }
     setIfChanged('heat', $('heat'), G.heat ? 'HEAT ' + G.heat : '');
     setIfChanged('floor', $('floorName'), G.floorLabel || '');
     setIfChanged('wave', $('waveInfo'), (G.waveLabel || 'STAND BY').toUpperCase());
@@ -169,6 +205,8 @@
   window.addEventListener('keydown', (e) => {
     const cur = UI.current();
     if (cur === 'shop' && shopBuy && /^Digit[1-9]$/.test(e.code)) shopBuy(+e.code.slice(5) - 1);
+    if (cur === 'desk' && deskCtx && /^Digit[1-9]$/.test(e.code)) deskCtx.buy(+e.code.slice(5) - 1);
+    if (cur === 'desk' && (e.code === 'Escape' || e.code === 'KeyF')) { e.stopImmediatePropagation(); deskLeave(); }
     if (cur === 'shop' && shopLeave && (e.code === 'Escape' || e.code === 'KeyF')) shopLeave();
     if ((cur === 'reward' || cur === 'blueprint') && rewardPick && /^Digit[1-3]$/.test(e.code)) rewardPick(+e.code.slice(5) - 1);
   });

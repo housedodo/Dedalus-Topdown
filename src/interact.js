@@ -45,6 +45,7 @@
     } else if (fx === 'puddle') {
       F.puff(cx, cy, '#8fc4d8', 12, 4, 0.6, 9); F.ring(cx, cy, 0.3, 1.8, '#8fc4d8', 0.4, 3); F.float(cx, cy, 'FLOODED', '#8fc4d8', 13);
       H.add({ type: 'cloud', fx: 'puddle', x: cx, y: cy, r: 1.9, t: 0, life: 10, tickT: 0 });
+      H.add({ type: 'wet', x: cx, y: cy, r: 1.7, t: 0, life: 12, nocone: true, state: 'active' }); // slip zone: enemies lose their footing
       for (const q of W.obstacles.slice()) if (q.fx === 'shock' && Math.hypot(q.x + q.w / 2 - cx, q.y + q.h / 2 - cy) < 4.5) W.hurtObstacle(q, 4); // water finds the servers
     } else if (fx === 'fire') {
       F.ring(cx, cy, 0.3, 2.6, '#ffb347', 0.35, 6); F.puff(cx, cy, '#ff7a22', 18, 7, 0.6, 10); F.spark(cx, cy, '#ffd27a', 20, 9, 0.6, 24); F.flash(cx, cy, 70, '#ff9a3d', 24);

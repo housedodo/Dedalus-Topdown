@@ -44,28 +44,31 @@
     const owned = new Set(P.boons.map((b) => b.id)), pool = D().boons.filter((b) => !owned.has(b.id));
     for (let i = 0; i < 2 && pool.length; i++) {
       const b = DD.pick(pool); pool.splice(pool.indexOf(b), 1);
-      out.push({ id: 'b_' + b.id, group: 'special', name: b.name, icon: b.icon, desc: b.desc, rarity: b.rarity, cost: L.specialCost[b.rarity] || 40, buy: () => P.addBoon(b) });
+      out.push({ id: 'b_' + b.id, group: 'special', name: b.name, icon: b.icon, desc: b.desc, rarity: b.rarity, cost: price(L.specialCost[b.rarity] || 40), buy: () => P.addBoon(b) });
     }
     for (const kind of ['weapon', 'utility']) {
       const n = kind === 'weapon' ? L.weaponStock : L.utilityStock;
       for (let i = 0, ex = []; i < n; i++) {
         const id = DD.loot.rollSupply(kind, ex); if (!id) break; ex.push(id);
         const d = kind === 'weapon' ? D().weapons[id] : D().utilities[id];
-        out.push({ id: 'w_' + id, group: 'counter', kind, name: d.name, icon: d.icon, desc: d.desc, cost: d.cost || 50, buy: () => { const old = DD.loot.equipped(kind); DD.loot.equip(kind, id); return old; } });
+        out.push({ id: 'w_' + id, group: 'counter', kind, name: d.name, icon: d.icon, desc: d.desc, cost: price(d.cost || 50), buy: () => { const old = DD.loot.equipped(kind); DD.loot.equip(kind, id); return old; } });
       }
     }
     return out;
   }
+  // Stevie's permanent unlocks (bought in the Mailroom on his day off, hub.js)
+  const perk = (id) => !!(DD.hub && DD.hub.has('stevie', id));
+  const price = (c) => (perk('discount') ? Math.round(c * 0.8) : c);
   // the three menu-board items from the UI sheet
   function menuBoard() {
     const P = DD.player, L = LUNCH();
     return [
-      { id: 'coffee', group: 'menu', label: 'BUY COFFEE', name: 'Coffee', icon: 'i_coffee', cost: L.coffee.cost, sub: 'HEAL ' + L.coffee.heal + ' HP', repeat: true,
+      { id: 'coffee', group: 'menu', label: 'BUY COFFEE', name: 'Coffee', icon: 'i_coffee', get cost() { return perk('refill') && !B.refillUsed ? 0 : price(L.coffee.cost); }, get sub() { return (perk('refill') && !B.refillUsed ? 'FREE REFILL · ' : '') + 'HEAL ' + L.coffee.heal + ' HP'; }, repeat: true,
         block: () => (P.hp >= P.maxHp ? 'Already at full health.' : null),
-        buy: () => { P.hp = Math.min(P.maxHp, P.hp + L.coffee.heal); DD.fx.heal(P.x, P.y, true); } },
-      { id: 'lunch', group: 'menu', label: 'ORDER LUNCH', name: 'Lunch Combo', icon: 'i_burger', cost: L.lunch.cost, sub: 'MAX HP UP', repeat: true,
-        buy: () => { P.bonusHp = (P.bonusHp || 0) + L.lunch.maxHp; P.recompute(); P.hp = Math.min(P.maxHp, P.hp + L.lunch.heal); DD.fx.heal(P.x, P.y, false); } },
-      { id: 'donut', group: 'menu', label: 'BUY DONUT', name: 'Donut', icon: 'i_donut', cost: L.donut.cost, sub: 'SPEED BOOST', repeat: true,
+        buy: () => { if (perk('refill')) B.refillUsed = true; P.hp = Math.min(P.maxHp, P.hp + L.coffee.heal); DD.fx.heal(P.x, P.y, true); } },
+      { id: 'lunch', group: 'menu', label: 'ORDER LUNCH', name: 'Lunch Combo', icon: 'i_burger', cost: price(L.lunch.cost), sub: perk('combo') ? 'MAX HP UP · COMBO+' : 'MAX HP UP', repeat: true,
+        buy: () => { P.bonusHp = (P.bonusHp || 0) + L.lunch.maxHp; P.recompute(); P.hp = Math.min(P.maxHp, P.hp + L.lunch.heal + (perk('combo') ? 2 : 0)); DD.fx.heal(P.x, P.y, false); } },
+      { id: 'donut', group: 'menu', label: 'BUY DONUT', name: 'Donut', icon: 'i_donut', cost: price(L.donut.cost), sub: 'SPEED BOOST', repeat: true,
         block: () => ((P.donuts || 0) >= L.donut.max ? 'Stevie cut you off. ' + L.donut.max + ' donuts a shift.' : null),
         buy: () => { P.donuts = (P.donuts || 0) + 1; P.recompute(); DD.fx.sprite('i_donut', P.x, P.y, 50, { life: 0.6, vz: 40, scale: 0.8, rot: 0 }); } },
     ];
@@ -73,10 +76,12 @@
 
   // ── enter / leave ────────────────────────────────────────────────────────
   B.enter = function () {
+    B.refillUsed = false;
     const G = DD.game, def = D().breakroom, W = DD.world, P = DD.player, dir = DD.director;
     G.phase = 'breakroom'; G.exit = null; G.objective = null; G.floorKills = 0; G.ticketGoal = 0;
     W.load(def, G.floorN, D().blueprints[0]);
     DD.enemies.clear(); DD.combat.clear(); DD.hazards.reset(); DD.fx.reset(); DD.input.reset(); DD.loot.reset();
+    DD.props.reset(); DD.bosses.reset(); DD.sideroom.reset(); G.clockOff = true; G.overtime = false;
     P.x = W.w / 2 + 0.6; P.y = W.h / 2 + 4.2; P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.charges = P.maxCharges(); P.invuln = 1; P.iframe = 0; P.overtime = 0;
     W.resolve(P);
     DD.render.buildGround(); DD.live.reset(W);

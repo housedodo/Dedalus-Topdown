@@ -357,7 +357,7 @@
   #clock { background: #2a3446; border: 2px solid #1c2230; outline: 0; box-shadow: inset 0 0 0 2px #4a5668, 4px 4px 0 rgba(10,14,24,.5); grid-template-columns: auto auto; align-items: center; gap: 12px; padding: 8px 12px; }
   #clock small { font: 400 18px/1 var(--chi); color: #e8e4d6; }
   #clock b { font: 18px/1 var(--pix); color: #5fff8a; text-shadow: none; background: #101a14; padding: 4px 6px; border: 2px solid #1c2230; }
-  #bossbar { width: min(620px, 60vw); bottom: 88px; }
+  #bossbar { width: min(620px, 56vw); bottom: 112px; } /* clears the benefit chips row above the budget box */
   #bossname { font: 400 21px/1 var(--chi); color: #1c2230; letter-spacing: .06em; text-shadow: none; background: repeating-linear-gradient(-45deg, #d89028 0 10px, #a02828 10px 20px); border: 2px solid #1c2230; padding: 6px 10px; margin-bottom: -2px; }
   #bossname span { background: #e8d8b8; padding: 2px 10px; border: 2px solid #1c2230; }
   .bossrail { height: 14px; background: #2a2f3a; border: 2px solid #1c2230; box-shadow: none; } .bossrail i { background: #d83a2a; box-shadow: inset 0 3px 0 rgba(255,255,255,.3); } .bossrail u { background: #f0cf6a; }
@@ -399,6 +399,37 @@
   .nope { animation: nope .32s; }
   @keyframes nope { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
   @media (max-width: 640px) { .lunch-body { grid-template-columns: 1fr; } .lunch-cook { min-height: 0; flex-direction: row; align-items: flex-end; } .lunch-cook img { width: 110px; } .lunch-cook .neon { display: none; } .lunch-btns { grid-template-columns: 1fr; } }
+  /* ── exit interview, boss intro, overtime alert, desk windows ── */
+  .exitwin { text-align: center; padding-bottom: 14px; }
+  .exitwin #term-img { width: min(420px, 80%); transform: rotate(-4deg); margin: 14px auto 6px; display: block; image-rendering: auto; }
+  .ei-body { display: grid; grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 6px 16px 12px; align-items: stretch; text-align: left; }
+  #ei-face { width: 92px; border: 2px solid #1c2230; transform: rotate(-3deg); align-self: center; }
+  .ei-box { background: #fffaf0; border: 2px solid #9a927e; padding: 8px 10px; }
+  .exitwin #dead-stats { display: grid; grid-template-columns: 1fr; gap: 3px; margin: 6px 0 0; }
+  .exitwin #dead-stats div { background: transparent; border: 0; border-bottom: 1px dashed #b8ad96; padding: 3px 0; display: flex; justify-content: space-between; }
+  .exitwin #dead-stats b { font: 11px var(--pix); color: var(--navy); }
+  .exitwin #dead-stats span { font: 9px var(--micro); color: #4a4a52; }
+  .ei-pay { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; text-align: center; }
+  .ei-pay img { height: 46px; display: block; margin: 0 auto 4px; }
+  .ei-pay b { display: block; font: 13px var(--pix); color: #1f6a2c; }
+  .ei-pay span { font: 8px var(--micro); color: var(--navy); }
+  .exitwin .row-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding: 0 12px; }
+  #bossintro { position: absolute; left: 50%; top: 22%; transform: translate(-50%, -20px); display: flex; gap: 14px; align-items: center; background: #f6efdc; border: 2px solid #1c2230; box-shadow: 6px 6px 0 rgba(10,14,24,.55), inset 0 0 0 2px #fffaf0; padding: 10px 16px 10px 10px; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; max-width: 92vw; }
+  #bossintro.on { opacity: 1; transform: translate(-50%, 0); }
+  #bossintro img { width: 96px; height: 96px; object-fit: cover; object-position: top; border: 2px solid #1c2230; background: #c8ccd2; }
+  #bossintro small { display: block; font: 8px var(--pix); color: var(--crimson); letter-spacing: .12em; }
+  #bossintro b { display: block; font: 400 30px/1 var(--chi); color: var(--navy); margin: 4px 0 2px; }
+  #bossintro span { display: block; font: 9px var(--micro); color: #4a4a52; text-transform: uppercase; }
+  #bossintro q { display: block; font: 10px/1.5 var(--micro); color: #1c2230; margin-top: 6px; max-width: 320px; }
+  #otalert { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); display: none; gap: 10px; align-items: center; background: repeating-linear-gradient(-45deg, #2a0e0e 0 10px, #3a1212 10px 20px); border: 2px solid #ffb020; outline: 2px solid #1c2230; padding: 6px 12px 6px 6px; box-shadow: 0 0 18px rgba(255,60,40,.45); }
+  #otalert.on { display: flex; animation: otblink 1s steps(2) infinite; }
+  #otalert img { width: 34px; height: 34px; object-fit: contain; }
+  #otalert b { display: block; font: 12px var(--pix); color: #ffcf5a; letter-spacing: .06em; }
+  #otalert span { display: block; font: 8px var(--micro); color: #ffb0a0; margin-top: 4px; }
+  @keyframes otblink { 50% { border-color: #ff4a3a; } }
+  #clock.par small { color: #9be08a; }
+  .lrow.on { border-color: #1f6a2c; background: #e6f2d8; }
+  @media (max-width: 640px) { .ei-body { grid-template-columns: 1fr; } #ei-face { display: none; } }
 </style>
 </head>
 <body>
@@ -435,6 +466,8 @@
     <div id="hint"><b>WASD</b> move · <b>LMB</b> light chain · <b>RMB</b> hold: heavy · <b>SPACE</b> dash · <b>Q</b> utility · <b>E</b> escalate · <b>F</b> use / swap · <b>P</b> pause</div>
   </div>
   <div id="banner"><div id="banner-title"></div><div id="banner-sub"></div></div>
+  <div id="bossintro"><img id="bi-face" alt=""><div><small id="bi-floor"></small><b id="bi-name"></b><span id="bi-title"></span><q id="bi-line"></q></div></div>
+  <div id="otalert"><img id="ot-beacon" alt=""><div><b>MANDATORY OVERTIME</b><span>SURCHARGE ACTIVE · 2x BUDGET DROPS</span></div></div>
 
   <!-- ── TITLE SCREEN & MAIN MENU ── -->
   <section class="screen clear" id="screen-title">
@@ -481,6 +514,7 @@
       <div class="win-body hb">
         <h4>§1 AUDIO CHANNELS</h4>
         <label>MASTER <input type="range" min="0" max="100" data-set="master"><em></em></label>
+        <label>MUSIC <input type="range" min="0" max="100" data-set="music"><em></em></label>
         <label>EFFECTS <input type="range" min="0" max="100" data-set="sfx"><em></em></label>
         <label>INTERFACE <input type="range" min="0" max="100" data-set="ui"><em></em></label>
         <h4>§2 KEYBINDINGS <small>click, then press a key</small></h4>
@@ -498,7 +532,7 @@
     <div class="win wide">
       <div class="win-bar"><b>PERSONNEL FILES — COLLECTION</b><i></i><i></i><i class="x" data-back></i></div>
       <div class="win-body">
-        <div class="tabs" id="files-tabs"><button data-tab="perks" class="on">CORPORATE PERKS</button><button data-tab="staff">STAFF DOSSIERS</button><button data-tab="benefits">BENEFITS CATALOGUE</button><button data-tab="record">SERVICE RECORD</button></div>
+        <div class="tabs" id="files-tabs"><button data-tab="career" class="on">CAREER LEDGER</button><button data-tab="staff">STAFF DOSSIERS</button><button data-tab="benefits">BENEFITS CATALOGUE</button><button data-tab="record">SERVICE RECORD</button></div>
         <p class="micro" id="files-bank"></p>
         <div id="files-body"></div>
         <div class="row-btns"><button class="pbtn" data-back>BACK</button></div>
@@ -566,11 +600,27 @@
 
   <!-- game over -->
   <section class="screen" id="screen-dead">
-    <div class="notice">
-      <img id="term-img" alt="TERMINATED">
-      <div class="notice-h">SHIFT RESULTS</div>
-      <div id="dead-stats"></div>
-      <div class="row-btns"><button class="pbtn hot" id="btn-retry">CLOCK BACK IN</button><button class="pbtn" id="btn-dead-menu">MAIN MENU</button></div>
+    <div class="win wide exitwin">
+      <div class="win-bar"><span class="dots"><i></i><i></i><i></i></span><b><span id="ei-title">EXIT INTERVIEW — TERMINATED!</span></b><i></i><i></i><i class="x"></i></div>
+      <img id="term-img" alt="YOU'RE FIRED!">
+      <div class="ei-body">
+        <img id="ei-face" alt="">
+        <div class="ei-box"><div class="micro big">RUN STATISTICS</div><div id="dead-stats"></div></div>
+        <div class="ei-box"><div class="micro big">PERMANENT META-CURRENCIES AWARDED</div><div class="ei-pay"><div><img id="ei-cash" alt=""><b id="ei-sev"></b><span>SEVERANCE</span></div><div><img id="ei-medal" alt=""><b id="ei-com"></b><span>COMMENDATIONS</span></div></div><div class="micro" id="ei-bank"></div></div>
+      </div>
+      <div class="row-btns"><button class="pbtn hot" id="btn-retry">[ RETURN TO SUB-BASEMENT MAILROOM ]</button><button class="pbtn" id="btn-files">[ VIEW PERSONNEL FILE ]</button><button class="pbtn" id="btn-dead-menu">[ CLOCK OUT ]</button></div>
+    </div>
+  </section>
+
+  <!-- mailroom desk windows (hub.js) -->
+  <section class="screen lunchscreen" id="screen-desk">
+    <div class="win wide lunch">
+      <div class="win-bar"><span class="dots"><i></i><i></i><i></i></span><b><span id="desk-title"></span></b><i class="x" id="btn-desk-x" title="Back to the mailroom"></i></div>
+      <div class="lunch-body">
+        <div class="lunch-cook"><div class="bubble" id="desk-line"></div><img id="desk-face" alt=""></div>
+        <div class="lunch-menu"><div class="micro big" id="desk-note"></div><div class="lunch-list" id="desk-cards"></div><div class="lunch-delta" id="desk-msg"></div></div>
+      </div>
+      <div class="lunch-foot"><span>SEVERANCE <b id="desk-sev"></b></span><span>COMMENDATIONS <b id="desk-com"></b></span><button class="pbtn hot" id="btn-desk-leave">[ BACK TO THE MAILROOM ]</button></div>
     </div>
   </section>
 
@@ -626,9 +676,13 @@
 <script src="src/combat.js"></script>
 <script src="src/player.js"></script>
 <script src="src/enemies.js"></script>
+<script src="src/bosses.js"></script>
 <script src="src/interact.js"></script>
 <script src="src/loot.js"></script>
 <script src="src/breakroom.js"></script>
+<script src="src/props.js"></script>
+<script src="src/sideroom.js"></script>
+<script src="src/hub.js"></script>
 <script src="src/art.js"></script>
 <script src="src/decor.js"></script>
 <script src="src/sprites.js"></script>

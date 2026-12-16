@@ -70,6 +70,7 @@
     for (let i = H.list.length - 1; i >= 0; i--) {
       const h = H.list[i];
       h.t += dt;
+      if (h.type === 'wet' && h.life && h.t >= h.life) { H.list.splice(i, 1); continue; } // temporary puddles (coolers, Gary) dry up
       if (h.type === 'alarm') {
         if (h.state === 'tele') {
           if (h.t >= h.tele) { h.state = 'active'; h.t = 0; h.tickT = 0; DD.fx.addShake(3); DD.fx.puff(h.x, h.y, '#ff9a3d', 10, 4, 0.5, 7); if (h.theme === 'sonic') W.smashNear(h.x, h.y, h.r + 0.4, 4); }

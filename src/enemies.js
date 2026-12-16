@@ -33,12 +33,13 @@
     return d < range + P.r && (d < e.r + 0.3 || Math.abs(DD.angleDiff(ang, Math.atan2(P.y - e.y, P.x - e.x))) < arc / 2);
   };
 
+  E.h = { speedOf, walk, sameLevel, chase, hitCircle, inCone, tempo }; // shared with bosses.js
   E.clear = () => { E.list.length = 0; };
   E.aliveCount = () => { let n = 0; for (const e of E.list) if (!e.dead) n++; return n; };
 
   E.spawn = function (id, x, y, opts) {
     const def = DD.DATA.enemies[id];
-    const hpScale = 1 + 0.06 * (DD.game.floorN - 1); // gentle HP growth with depth
+    const hpScale = (1 + 0.06 * (DD.game.floorN - 1)) * (def.role === 'Boss' ? 1 + (DD.game.bossHpMul || 0) : 1); // gentle HP growth with depth (+ IT 'Escalated Ticket')
     const e = {
       id, def, x, y, r: def.r, hp: def.hp * hpScale, maxHp: def.hp * hpScale, kvx: 0, kvy: 0, state: 'chase', t: 0, dur: 0, cd: 0, face: 0, lock: 0,
       flash: 0, poise: def.poise, stagger: 0, shield: 0, shieldSrc: null, burnT: 0, burnDps: 0, burnAcc: 0, slowT: 0, slowAmt: 0, hasteT: 0, hasteMul: 1,
@@ -73,8 +74,12 @@
             DD.combat.damageEnemy(e, 2, {}); if (!e.dead) { e.stagger = Math.max(e.stagger || 0, 1); e.state = 'staggered'; }
           }
         }
-        const f = 1 - Math.min(1, dt * 9); e.kvx *= f; e.kvy *= f;
+        const f = 1 - Math.min(1, dt * (DD.hazards.at('wet', e.x, e.y) ? 2.5 : 9)); e.kvx *= f; e.kvy *= f; // wet floor: knockback glides
         if (Math.abs(e.kvx) + Math.abs(e.kvy) < 0.05) e.kvx = e.kvy = 0;
+      }
+      if (e.def.role !== 'Boss' && e.def.poise < 10 && e.stagger <= 0 && (e.state === 'chase' || e.state === 'move' || e.state === 'lunge') && DD.hazards.at('wet', e.x, e.y) && DD.rand() < dt * (e.state === 'lunge' ? 6 : 0.9)) {
+        DD.combat.stagger(e, 0.9); e.kvx += Math.cos(e.face) * 4; e.kvy += Math.sin(e.face) * 4; // slipped on the wet floor
+        DD.fx.float(e.x, e.y, 'SLIP!', '#8fc4d8', 15); DD.fx.puff(e.x, e.y, '#8fc4d8', 6, 3, 0.4, 6); DD.audio.play('block');
       }
       if (e.stagger > 0) {
         e.stagger -= dt;

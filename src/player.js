@@ -10,7 +10,7 @@
   const AIM_OFF = 16; // px: aim at chest height, not at the feet
 
   function blankStats() {
-    return { lightDmg: 0, heavyDmg: 0, dashStrike: 0, dashCharges: 0, dashRecharge: 0, dashDamage: 0, burnDps: 0, burnTime: 0, slowOnHit: 0, crit: 0, maxHp: 0, healOnClear: 0, sev: 0, escCd: 0, escRadius: 0, staples: 0, pierce: 0, killExplode: 0, moveSpeed: 0, attackSpeed: 0, kb: 0, resist: 0, waveShield: 0, coffeeBonus: 0 };
+    return { lightDmg: 0, heavyDmg: 0, dashStrike: 0, dashCharges: 0, dashRecharge: 0, dashDamage: 0, burnDps: 0, burnTime: 0, slowOnHit: 0, crit: 0, maxHp: 0, healOnClear: 0, sev: 0, escCd: 0, escRadius: 0, staples: 0, pierce: 0, killExplode: 0, moveSpeed: 0, attackSpeed: 0, kb: 0, resist: 0, waveShield: 0, coffeeBonus: 0, maxHpPct: 0 };
   }
   P.blankStats = blankStats;
   const addMods = (S, mods) => { for (const k in mods) S[k] = (S[k] || 0) + mods[k]; };
@@ -31,13 +31,14 @@
     if (P.perkMods) addMods(S, P.perkMods); // permanent Corporate Perks (Personnel Files)
     if (P.donuts) S.moveSpeed += P.donuts * DD.DATA.lunch.donut.speed; // breakroom donuts
     for (const b of P.boons) { addMods(S, b.mods); counts[b.tag] = (counts[b.tag] || 0) + 1; }
+    for (const r of P.redTape || []) addMods(S, r.mods); // Server Room red tape (temporary)
     for (const tag in counts) {
       const tb = DD.DATA.tagBonuses[tag];
       if (tb) for (const n in tb) if (counts[tag] >= +n) addMods(S, tb[n].mods);
     }
     P.stats = S; P.tagCounts = counts;
     const old = P.maxHp;
-    P.maxHp = DD.DATA.player.hp + S.maxHp + (P.bonusHp || 0);
+    P.maxHp = Math.max(1, Math.round((DD.DATA.player.hp + S.maxHp + (P.bonusHp || 0)) * (1 + S.maxHpPct)));
     if (P.maxHp > old) P.hp += P.maxHp - old;
     P.hp = Math.min(P.hp, P.maxHp);
   };
@@ -148,6 +149,7 @@
       if (a.sweet && d >= a.range * a.sweet.from) { dmg *= a.sweet.mul; o.callout = 'whack'; o.sweet = a.sweet.text; } // whip tip
       if (DD.combat.playerHit(e, dmg, o) && a.recoil) W_.move(P, -Math.cos(P.atkAng) * a.recoil, -Math.sin(P.atkAng) * a.recoil); // stapler kick-back
     }
+    DD.props.swingHits(P, a, P.hitSet); // swivel chairs: a swing kicks them rolling
     for (const o of DD.world.obstacles.slice()) { // glass pods and desks can be smashed
       if (!o.brk || P.hitSet.has(o)) continue;
       const px = DD.clamp(P.x, o.x, o.x + o.w), py = DD.clamp(P.y, o.y, o.y + o.h), dx = px - P.x, dy = py - P.y, d = Math.hypot(dx, dy);
@@ -170,7 +172,7 @@
     // aim (ground point under the cursor, at chest height)
     // Overtime: wading through the flooded zone clocks you in. Slower swings, slower dashes, heavier feet, for a few seconds after you climb out.
     if (DD.hazards.styxAt(P.x, P.y)) {
-      if (P.overtime <= 0) { DD.fx.float(P.x, P.y - 0.4, 'OVERTIME', '#7fe0d0', 17); DD.fx.ring(P.x, P.y, 0.3, 1.4, '#7fe0d0', 0.4, 3); }
+      if (P.overtime <= 0) { DD.fx.float(P.x, P.y - 0.4, 'SOAKED', '#7fe0d0', 17); DD.fx.ring(P.x, P.y, 0.3, 1.4, '#7fe0d0', 0.4, 3); }
       P.overtime = 5;
     } else P.overtime = Math.max(0, P.overtime - dt);
 
@@ -194,7 +196,7 @@
     if (I.buffered('f', 0.25) && !P.dead && DD.loot && DD.loot.interact(P)) I.consume('f'); // pickups, vending machine, counter
     if (I.buffered('f', 0.25) && !P.dead) {
       for (const o of W.obstacles) { // water coolers: one cup each, +1 HP
-        if (o.kind !== 'sprite' || !/^cooler/.test(o.spr) || o.drunk || Math.hypot(P.x - (o.x + o.w / 2), P.y - (o.y + o.h / 2)) > 1.5) continue;
+        if (o.kind !== 'sprite' || !/cooler/.test(o.spr) || o.drunk || Math.hypot(P.x - (o.x + o.w / 2), P.y - (o.y + o.h / 2)) > 1.5) continue;
         I.consume('f');
         if (P.hp < P.maxHp) { o.drunk = true; const h = Math.min(1 + P.stats.coffeeBonus, P.maxHp - P.hp); P.hp += h; DD.fx.float(P.x, P.y - 0.4, '+' + h + ' HP', '#9be08a', 20); DD.fx.float(o.x + o.w / 2, o.y + o.h / 2, 'Glug glug', '#8fc4d8', 14); DD.fx.heal(P.x, P.y, false); DD.audio.play('ui'); }
         else DD.fx.float(o.x + o.w / 2, o.y + o.h / 2, 'Not thirsty', '#aab', 14);
@@ -273,6 +275,7 @@
         W.move(P, Math.cos(P.dashDir) * sp * dt, Math.sin(P.dashDir) * sp * dt);
         P.trailT -= dt;
         if (P.trailT <= 0) { P.trailT = 0.025; P.trail.push({ x: P.x, y: P.y, t: 0 }); }
+        DD.props.dashHits(P, P.hitSet); // dashing into a swivel chair sends it rolling
         if (S.dashDamage > 0) {
           for (const e of DD.enemies.list) {
             if (e.dead || e.spawnT > 0 || P.hitSet.has(e)) continue;

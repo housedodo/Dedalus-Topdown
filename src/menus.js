@@ -7,7 +7,8 @@
  *     ├─RESUME WORK─▶ slots ─pick─▶ run (restored at the start of the saved floor)
  *     ├─HANDBOOK / PERSONNEL FILES─▶ back to title
  *     └─CLOCK OUT─▶ clockout ─CLOCK BACK IN─▶ title
- *   run ─death─▶ dead(TERMINATED) ─▶ run (same slot) | title
+ *   START SHIFT / CLOCK BACK IN ─▶ Sub-Basement Mailroom (hub.js, G.phase 'hub') ─freight elevator─▶ floor 1
+ *   run ─death─▶ dead (EXIT INTERVIEW: severance + commendations banked) ─▶ Mailroom (same slot) | Personnel File | title
  * Everything persistent lives in localStorage (guarded: private windows just lose it).
  */
 (function () {
@@ -26,29 +27,27 @@
   const mmss = (t) => pad(t / 60, 2) + ':' + pad(t % 60, 2);
 
   // ── Settings (Employee Handbook) ─────────────────────────────────────────
-  const DEFAULTS = { master: 0.8, sfx: 1, ui: 0.8, scale: 'auto', crt: true, keys: null };
+  const DEFAULTS = { master: 0.8, music: 0.55, sfx: 1, ui: 0.8, scale: 'auto', crt: true, keys: null };
   const S = (DD.settings = Object.assign({}, DEFAULTS, store.get('dyscorp.settings', {})));
   S.keys = Object.assign({}, DD.input.defaultKeys, S.keys || {});
   function saveSettings() { store.set('dyscorp.settings', S); applySettings(); }
   function applySettings() { $('stage').classList.toggle('crt', !!S.crt); if (DD.render.resize) DD.render.resize(); }
 
   // ── Meta progression (Personnel Files) ───────────────────────────────────
-  const PERKS = [
-    { id: 'chair', name: 'Ergonomic Chair', desc: '+1 max HP on every shift.', cost: 20, max: 3, mods: { maxHp: 1 } },
-    { id: 'card', name: 'Coffee Club Card', desc: 'Coffee machines and coolers heal +1 more.', cost: 15, max: 2, mods: { coffeeBonus: 1 } },
-    { id: 'sneakers', name: 'Casual Friday Sneakers', desc: '+6% move speed.', cost: 20, max: 2, mods: { moveSpeed: 0.06 } },
-    { id: 'expense', name: 'Expense Account', desc: 'Start each shift with $30 budget.', cost: 25, max: 2, start: 30 },
-  ];
-  const meta = Object.assign({ bank: 0, perks: {}, seen: {}, picked: {}, record: { shifts: 0, best: 0, tickets: 0, budget: 0, vp: 0 } }, store.get('dyscorp.meta', {}));
+  // career ledger: severance + commendations are the persistent currencies (hub.js spends them)
+  const meta = Object.assign({ bank: 0, perks: {}, seen: {}, picked: {}, severance: 0, commend: 0, upg: {}, starters: {}, starter: 'posterClub', stevie: {}, itOwned: {}, itOn: {}, record: { shifts: 0, best: 0, tickets: 0, budget: 0, vp: 0, bosses: 0 } }, store.get('dyscorp.meta', {}));
+  if (!meta.migrated) { // old ticket bank → severance, old perks → the matching Severance Desk upgrades
+    meta.severance += meta.bank * 2; meta.bank = 0;
+    const map = { chair: 'dental', sneakers: 'shoes', expense: 'expense', card: 'cards' };
+    for (const k in meta.perks) if (map[k]) meta.upg[map[k]] = Math.max(meta.upg[map[k]] || 0, meta.perks[k]);
+    meta.perks = {}; meta.migrated = 1;
+  }
+  meta.record.bosses = meta.record.bosses || 0;
   const saveMeta = () => store.set('dyscorp.meta', meta);
-  M.meta = meta;
+  saveMeta();
+  M.meta = meta; M.saveMeta = saveMeta;
   M.noteSeen = (id) => { if (!meta.seen[id]) { meta.seen[id] = 1; saveMeta(); } };
   M.notePicked = (id) => { meta.picked[id] = (meta.picked[id] || 0) + 1; saveMeta(); };
-  function perkMods() {
-    const m = {}; let start = 0;
-    for (const p of PERKS) { const n = meta.perks[p.id] || 0; if (!n) continue; for (const k in p.mods || {}) m[k] = (m[k] || 0) + p.mods[k] * n; start += (p.start || 0) * n; }
-    return { mods: m, start };
-  }
 
   // ── Save slots (punch-card time cards) ───────────────────────────────────
   const slots = store.get('dyscorp.slots', [null, null, null]).slice(0, 3);
@@ -57,14 +56,15 @@
   const saveSlots = () => store.set('dyscorp.slots', slots);
   M.autosave = function () { // called at the start of every floor
     const g = G(), p = P(); if (g.state === 'title' || p.dead) return;
-    slots[curSlot] = { run: { floorN: g.floorN, heat: g.heat, bp: g.bp.id, boons: p.boons.map((b) => b.id), hp: p.hp, bonusHp: p.bonusHp || 0, donuts: p.donuts || 0, phase: g.phase || 'floor', sev: p.sev, weapon: D().weapon, utility: D().utility, kills: g.runStats.kills, sevTotal: g.runStats.sev, time: g.time }, stamp: Date.now() };
+    slots[curSlot] = { run: { floorN: g.floorN, heat: g.heat, bp: g.bp.id, boons: p.boons.map((b) => b.id), hp: p.hp, bonusHp: p.bonusHp || 0, donuts: p.donuts || 0, phase: g.phase === 'breakroom' ? 'breakroom' : 'floor', sev: p.sev, weapon: D().weapon, utility: D().utility, kills: g.runStats.kills, sevTotal: g.runStats.sev, bosses: g.runStats.bosses || 0, underPar: g.runStats.underPar || 0, time: g.time,
+      redTape: (p.redTape || []).map((r) => ({ id: r.id, left: r.left })), mods: g.mods || [] }, stamp: Date.now() };
     saveSlots();
   };
   function slotLabel(i) {
     const s = slots[i];
     if (!s || !s.run) return { name: 'SHIFT ' + (i + 1), sub: 'NEW WORKER', empty: true };
     const fl = D().floors[(s.run.floorN - 1) % D().floors.length];
-    return { name: 'SHIFT ' + (i + 1), sub: 'FLOOR ' + s.run.floorN + ' · ' + fl.name.toUpperCase() + ' · $' + s.run.sev + ' · ' + mmss(s.run.time) };
+    return { name: 'SHIFT ' + (i + 1), sub: (s.run.phase === 'breakroom' ? 'LUNCH · ' : '') + 'FLOOR ' + s.run.floorN + ' · ' + fl.name.toUpperCase() + ' · $' + s.run.sev + ' · ' + mmss(s.run.time) };
   }
   function slotHtml(i, big) {
     const L = slotLabel(i);
@@ -93,22 +93,27 @@
       stampAt(el, () => (has && mode === 'resume' ? resume(i) : startNew(i)));
     }));
   }
-  function applyPerks() { const pm = perkMods(); P().perkMods = pm.mods; P().recompute(); P().hp = P().maxHp; return pm; }
+  // a new shift starts in the Mailroom; the freight elevator there calls hub.leave → newRun → applyCareer → onShiftStart
   function startNew(i) {
-    curSlot = i; stack.length = 0;
-    G().newRun(); const pm = applyPerks(); P().sev += pm.start;
-    meta.record.shifts++; saveMeta(); M.autosave();
+    curSlot = i; stack.length = 0; slots[i] = null; saveSlots();
+    DD.input.reset(); DD.hub.enter(); DD.audio.unlock(); DD.audio.play('ui');
   }
+  M.onShiftStart = function () { meta.record.shifts++; saveMeta(); M.autosave(); };
   function resume(i) {
     const r = slots[i].run; curSlot = i; stack.length = 0;
     const g = G(), p = P(), Dd = D();
     p.bonusHp = r.bonusHp; p.donuts = r.donuts || 0; p.reset(); DD.fx.reset(); DD.input.reset();
-    p.perkMods = perkMods().mods;
-    for (const id of r.boons) { const b = Dd.boons.find((x) => x.id === id); if (b) p.boons.push(b); }
+    p.perkMods = DD.hub.careerMods().mods;
+    const extra = DD.sideroom.allPerks();
+    for (const id of r.boons) { const b = Dd.boons.find((x) => x.id === id) || extra.find((x) => x.id === id); if (b) p.boons.push(b); }
+    const rts = Dd.sideRooms.server.redTape; p.redTape = (r.redTape || []).map((x) => { const t = rts.find((y) => y.id === x.id); return t && Object.assign({}, t, { left: x.left }); }).filter(Boolean);
+    const its = Dd.career.it.filter((x) => (r.mods || []).indexOf(x.id) >= 0);
+    g.modThreat = its.reduce((a, x) => a + (x.threat || 0), 0); g.parMul = its.reduce((a, x) => a * (x.par || 1), 1);
+    g.bossHpMul = its.reduce((a, x) => a + (x.bossHp || 0), 0); g.modSev = its.reduce((a, x) => a + (x.sev || 0), 0); g.mods = its.map((x) => x.id);
     p.recompute(); p.hp = Math.min(p.maxHp, r.hp); p.sev = r.sev;
     Dd.weapon = Dd.weaponAlias[r.weapon] || (Dd.weapons[r.weapon] ? r.weapon : 'posterClub'); Dd.utility = Dd.utilities[r.utility] ? r.utility : 'stapler'; g.floorN = r.floorN; g.heat = r.heat; g.bp = Dd.blueprints.find((b) => b.id === r.bp) || Dd.blueprints[0];
-    g.time = r.time; g.timeScale = 1; g.runStats = { kills: r.kills, sev: r.sevTotal };
-    if (r.phase === 'breakroom' && DD.breakroom) DD.breakroom.enter(); else g.loadFloor();
+    g.time = r.time; g.timeScale = 1; g.runStats = { kills: r.kills, sev: r.sevTotal, bosses: r.bosses || 0, underPar: r.underPar || 0 };
+    if (r.phase === 'breakroom' && DD.breakroom) DD.breakroom.enter(); else g.loadFloor(true);
     DD.audio.unlock(); DD.audio.play('ui');
   }
 
@@ -160,7 +165,7 @@
     start: () => openSlots('start'),
     resume: () => openSlots('resume'),
     handbook: () => openHandbook(),
-    files: () => openFiles('perks'),
+    files: () => openFiles('career'),
     clockout: () => clockOut(),
   };
   M.showTitle = function () {
@@ -207,19 +212,23 @@
     talos: 'Building security. Slow, heavy, plants a stomp that scalds the carpet. Ignores most shoves.',
     siren: 'HR. Keeps her distance and buffs colleagues with shields and haste. Take her out first.',
     vp: 'Executive floor. Charges through desks, swings wide, and radios Security when it goes badly.',
+    linda: 'Floor 1 manager. Head of Reception. Throws visitor badges in fans, rings the front-desk alarm for interns, slams the guest book.',
+    gary: 'Floor 2 manager. Regional Facilities. Rides a floor buffer that leaves wet floor behind, swings a pipe wrench, throws caution signs.',
+    kane: 'Floor 3 manager. Director of HR. Megaphone shoves, points the HR staff at you, drops binders that ripple outward.',
+    sterling: 'Floor 4 manager. VP of Hunting. Shoulder-charges into walls, ground-slams, spins. Calls Security when it turns against him.',
   };
-  let filesTab = 'perks';
+  let filesTab = 'career';
   function openFiles(tab) { filesTab = tab; renderFiles(); push('files'); }
   function renderFiles() {
     $('files-tabs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === filesTab));
-    $('files-bank').textContent = 'TICKET BANK: ' + meta.bank + ' · Every ticket solved on a shift is banked when the shift ends.';
+    $('files-bank').textContent = 'SEVERANCE: $' + meta.severance + ' · COMMENDATIONS: ' + meta.commend + ' ★ · Spend them at the desks in the Sub-Basement Mailroom.';
     const Dd = D(); let h = '';
-    if (filesTab === 'perks') {
-      h = '<div class="filegrid">' + PERKS.map((p) => {
-        const n = meta.perks[p.id] || 0, maxed = n >= p.max, cost = p.cost * (n + 1);
-        return '<div class="fcard"><h5>' + esc(p.name) + ' <span class="tag-lvl">' + n + '/' + p.max + '</span></h5>' + esc(p.desc) +
-          '<button class="pbtn" data-perk="' + p.id + '"' + (maxed || meta.bank < cost ? ' disabled' : '') + '>' + (maxed ? 'FULLY VESTED' : 'REQUISITION · ' + cost + ' TIX') + '</button></div>';
-      }).join('') + '</div>';
+    if (filesTab === 'career') { // read-only: the Mailroom desks are where it is spent
+      const C = Dd.career, row = (icon, name, desc, tag, on) => '<div class="fcard' + (on ? '' : ' locked') + '">' + (icon ? '<img src="' + art(icon) + '" alt="">' : '') + '<h5>' + esc(name) + ' <span class="tag-lvl">' + tag + '</span></h5>' + esc(desc) + '</div>';
+      h = '<div class="filegrid">' + C.upgrades.map((u) => row(u.icon, u.name, u.desc, (meta.upg[u.id] || 0) + '/' + u.max, meta.upg[u.id])).join('') +
+        C.starters.map((s) => { const w = Dd.weapons[s.id]; return w ? row(w.icon, w.name, 'Starting primary (Commendation Board).', meta.starter === s.id ? 'EQUIPPED' : s.cost === 0 || meta.starters[s.id] ? 'OWNED' : s.cost + ' ★', s.cost === 0 || meta.starters[s.id]) : ''; }).join('') +
+        C.stevie.map((s) => row(s.icon, s.name, s.desc, meta.stevie[s.id] ? 'ON MENU' : '$' + s.cost, meta.stevie[s.id])).join('') +
+        C.it.map((x) => row('keycard', x.name, x.desc, meta.itOwned[x.id] ? (meta.itOn[x.id] ? 'ACTIVE' : 'OFF') : x.cost + ' ★', meta.itOwned[x.id])).join('') + '</div>';
     } else if (filesTab === 'staff') {
       h = '<div class="filegrid">' + Object.keys(DOSSIER).map((id) => {
         const e = Dd.enemies[id], seen = meta.seen[id];
@@ -233,14 +242,9 @@
       }).join('') + '</div>';
     } else {
       const r = meta.record;
-      h = '<div class="ledger">' + [['Shifts worked', r.shifts], ['Highest floor reached', r.best], ['Tickets solved (all time)', r.tickets], ['Budget earned (all time)', '$' + r.budget], ['VPs reviewed', r.vp], ['Ticket bank', meta.bank]].map((x) => '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') + '</div>';
+      h = '<div class="ledger">' + [['Shifts worked', r.shifts], ['Highest floor reached', r.best], ['Tickets solved (all time)', r.tickets], ['Budget earned (all time)', '$' + r.budget], ['Managers let go', r.bosses], ['Severance on file', '$' + meta.severance], ['Commendations', meta.commend + ' ★']].map((x) => '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') + '</div>';
     }
     $('files-body').innerHTML = h;
-    $('files-body').querySelectorAll('[data-perk]').forEach((b) => b.addEventListener('click', () => {
-      const p = PERKS.find((x) => x.id === b.dataset.perk), n = meta.perks[p.id] || 0, cost = p.cost * (n + 1);
-      if (n >= p.max || meta.bank < cost) return;
-      meta.bank -= cost; meta.perks[p.id] = n + 1; saveMeta(); DD.audio.play('stamp'); renderFiles();
-    }));
   }
   $('files-tabs').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { filesTab = b.dataset.tab; DD.audio.play('ui'); renderFiles(); }));
 
@@ -260,7 +264,7 @@
     inventory: () => { renderSupplies(); push('inventory'); },
     review: () => { renderLedger(); push('runreview'); },
     settings: () => openHandbook(),
-    resign: () => confirm('RESIGN', 'Resign and return to the main menu? This shift ends and its tickets are banked.', () => { endShift(false); M.showTitle(); }),
+    resign: () => confirm('RESIGN', 'Resign and return to the main menu? The shift ends and its severance is banked.', () => { endShift(false); M.showTitle(); }),
   };
   M.showPause = function () { stack.length = 0; DD.ui.show('pause'); focusFirst('pause'); };
   function renderSupplies() {
@@ -279,20 +283,26 @@
   }
 
   // ── Shift end: Terminated / resign ───────────────────────────────────────
-  function endShift(died) {
+  function endShift() { // pays the Exit Interview into the ledger; returns the payout
     const g = G(), r = meta.record;
-    meta.bank += g.runStats.kills; r.tickets += g.runStats.kills; r.budget += g.runStats.sev; r.best = Math.max(r.best, g.floorN); saveMeta();
+    if (g.phase === 'hub') return { severance: 0, commend: 0, floors: 0, bosses: 0 }; // quitting from the mailroom pays nothing
+    const pay = DD.hub.payout(); DD.hub.bank(pay);
+    r.tickets += g.runStats.kills; r.budget += g.runStats.sev; r.best = Math.max(r.best, g.floorN); r.bosses += g.runStats.bosses || 0; saveMeta();
     slots[curSlot] = null; saveSlots();
-    return died;
+    return pay;
   }
   M.onVpDown = () => { meta.record.vp++; saveMeta(); };
   M.onDeath = function () {
-    const g = G(); endShift(true);
-    $('term-img').src = art('terminated');
-    $('dead-stats').innerHTML = [['FLOORS CLEARED', g.floorN - 1], ['REACHED', 'FLOOR ' + g.floorN], ['BUDGET', '$' + g.runStats.sev], ['TICKETS', g.runStats.kills], ['TIME WORKED', mmss(g.time)], ['BANKED', '+' + g.runStats.kills + ' TIX']].map((x) => '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('');
+    const g = G(), pay = endShift();
+    $('term-img').src = art('fired'); $('ei-face').src = art('severed'); $('ei-cash').src = art('cash'); $('ei-medal').src = art('medal');
+    const fl = D().floors[(g.floorN - 1) % D().floors.length];
+    $('dead-stats').innerHTML = [['FLOOR REACHED', String(g.floorN)], ['LAST FLOOR', fl.name.toUpperCase()], ['TICKETS SOLVED', g.runStats.kills], ['MANAGERS LET GO', g.runStats.bosses || 0], ['FLOORS UNDER PAR', g.runStats.underPar || 0], ['BUDGET EARNED', '$' + g.runStats.sev], ['TIME WORKED', mmss(g.time)]].map((x) => '<div><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>').join('');
+    $('ei-sev').textContent = '+$' + pay.severance; $('ei-com').textContent = '+' + pay.commend + ' ★';
+    $('ei-bank').textContent = 'ON FILE: $' + meta.severance + ' SEVERANCE · ' + meta.commend + ' ★ COMMENDATIONS';
     stack.length = 0; DD.ui.show('dead'); DD.audio.play('stamp'); focusFirst('dead');
   };
   $('btn-retry').addEventListener('click', () => startNew(curSlot));
+  $('btn-files').addEventListener('click', () => openFiles('career'));
   $('btn-dead-menu').addEventListener('click', () => M.showTitle());
 
   // ── Wiring ───────────────────────────────────────────────────────────────

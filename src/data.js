@@ -174,6 +174,36 @@
         hp: 46, r: 0.95, speed: 3.1, cost: 8, sev: 30, poise: 12, kbResist: 0.9, hgt: 84, gore: '#7a1c24', title: 'VP of Hunting — Overtime Review',
         elite: { cd: 1.0, chargeWindup: 1.0, chargeSpeed: 16, stunTime: 1.5, swingWindup: 0.45, swingRange: 3.0, swingArc: deg(130), dmg: 1, chargeDmg: 2 },
       },
+      // ── FLOOR BOSSES (bosses.js). role 'Boss' = boss bar + intro card + defeat pose; boss.frames maps AI poses → DD.uiArt keys.
+      //    Two phases each: the second starts at boss.phase2 (fraction of HP) with a banner. All attacks telegraph on the floor.
+      linda: {
+        name: 'Linda', role: 'Boss', ai: 'linda', shape: 'boss', color: '#9a4a5e', title: 'Head of Reception — Linda',
+        hp: 64, r: 0.85, speed: 2.5, cost: 10, sev: 45, poise: 14, kbResist: 0.95, hgt: 86, gore: '#8a1f2a', paper: true,
+        boss: { floor: 1, face: 'linda_face', line: 'Do you have an appointment? You do not have an appointment.', phase2: 0.5, p2: 'LINDA LEAVES THE DESK', p2sub: 'Visitor badges are now mandatory',
+                frames: { desk: 'linda_desk', alarm: 'linda_alarm', idle: 'linda_throw', throw: 'linda_throw', slam: 'linda_slam', down: 'linda_down' } },
+        linda: { throwCd: 2.0, throwWind: 0.7, badges: 5, spread: 0.95, speed: 7.5, alarmEvery: 3, alarmWind: 1.1, adds: ['intern', 'intern'], slamWind: 0.9, slamLen: 7, slamW: 1.3, dmg: 1 },
+      },
+      gary: {
+        name: 'Gary', role: 'Boss', ai: 'gary', shape: 'boss', color: '#7a6a4a', title: 'Regional Facilities Manager — Gary',
+        hp: 78, r: 0.95, speed: 2.4, cost: 10, sev: 50, poise: 16, kbResist: 0.95, hgt: 86, gore: '#8a1f2a',
+        boss: { floor: 2, face: 'gary_face', line: 'Who tracked toner across MY carpet?', phase2: 0.5, p2: 'THE BUFFER GOT AWAY FROM HIM', p2sub: 'Runaway floor buffer — watch the puddles',
+                frames: { ride: 'gary_ride', idle: 'gary_ride', rush: 'gary_rush', wrench: 'gary_wrench', foot: 'gary_wrench', stun: 'gary_down', down: 'gary_down' } },
+        gary: { rushWind: 0.9, rushSpeed: 11, rushTime: 1.1, rushW: 1.7, puddleEvery: 0.55, puddleLife: 9, wrenchRange: 2.7, wrenchArc: deg(120), wrenchWind: 0.6, signCd: 3.2, stun: 1.3, buffer: { speed: 6.5, r: 0.9, dmg: 1 }, dmg: 1, rushDmg: 2 },
+      },
+      kane: {
+        name: 'Mrs. Kane', role: 'Boss', ai: 'kane', shape: 'boss', color: '#5a3a7a', title: 'Director of Human Resources — Mrs. Kane',
+        hp: 72, r: 0.8, speed: 2.9, cost: 10, sev: 55, poise: 15, kbResist: 0.95, hgt: 84, gore: '#a98be0', paper: true,
+        boss: { floor: 3, face: 'kane_face', line: 'This conversation is being documented.', phase2: 0.5, p2: 'MANDATORY TRAINING', p2sub: 'Dash through the sound waves',
+                frames: { idle: 'kane_point', mega: 'kane_mega', point: 'kane_point', binder: 'kane_binder', double: 'kane_double', down: 'kane_down' } },
+        kane: { keepD: 6.5, megaWind: 0.9, megaRange: 7.5, megaArc: deg(55), push: 3.2, pointWind: 0.8, adds: ['siren', 'intern'], maxAdds: 4, binderR: 2.5, binderWind: 0.8, ringEvery: 7, ringSpeed: 6, ringW: 0.7, ringR: 13, dmg: 1 },
+      },
+      sterling: {
+        name: 'Mr. Sterling', role: 'Boss', ai: 'sterling', shape: 'boss', color: '#2a3a5a', title: 'VP of Hunting — Mr. Sterling',
+        hp: 90, r: 0.95, speed: 3.1, cost: 12, sev: 70, poise: 18, kbResist: 0.95, hgt: 88, gore: '#7a1c24', paper: true,
+        boss: { floor: 4, face: 'sterl_face', line: 'Let\'s circle back. Then let\'s circle you.', phase2: 0.5, p2: 'HOSTILE TAKEOVER', p2sub: 'Security is on the way up',
+                frames: { idle: 'sterl_stand', cwind: 'sterl_charge', charge: 'sterl_charge', slam: 'sterl_slam', spin: 'sterl_spin', stun: 'sterl_stand', down: 'sterl_down' } },
+        sterling: { cd: 1.0, chargeWind: 1.0, chargeSpeed: 16, stun: 1.5, slamWind: 0.75, slamR: 2.7, spinTime: 2.2, spinR: 1.7, spinSpeed: 3.4, dmg: 1, chargeDmg: 2 },
+      },
     },
 
     // ───────────────────────── FLOORS ─────────────────────────
@@ -218,6 +248,7 @@
         hazards: [{ type: 'wet', cx: -5.5, cy: 4.4, r: 1.2 }, { type: 'wet', cx: 6.5, cy: -3.8, r: 1.1 }],
         rules: [],
         objective: { type: 'checkpoints', need: 3, label: 'Clock past turnstile checkpoints' }, // walk through 3 different open gates
+        boss: 'linda', par: 150, props: { chairs: [3, 4], coolers: [1, 2], cabinets: [2, 3] },
         waves: [
           { budget: 6, pool: { intern: 3, talos: 1 } },
           { budget: 10, pool: { intern: 3, harpy: 1, talos: 1 } },
@@ -255,6 +286,7 @@
         hazards: [{ type: 'cord', cx: 0.2, cy: -6.8, r: 1.0 }, { type: 'cord', cx: -4.4, cy: 4.4, r: 0.9 }, { type: 'cord', cx: 4.4, cy: 10, r: 0.9 }],
         rules: [{ type: 'shredder', every: 5.5 }, { type: 'alarm', every: 9, theme: 'steam' }],
         objective: { type: 'jammed', need: 3, label: 'Clear jammed Xerox stations' }, // smash the three jammed copiers
+        boss: 'gary', par: 180, props: { chairs: [4, 6], coolers: [1, 2], cabinets: [2, 3] },
         waves: [
           { budget: 9, pool: { intern: 3, harpy: 2 } },
           { budget: 12, pool: { intern: 3, harpy: 2, talos: 1 } },
@@ -297,6 +329,7 @@
         hazards: [],
         rules: [{ type: 'ceiling', every: 4.5 }],
         objective: { type: 'arrays', need: 3, label: 'Deactivate broadcasting arrays' },
+        boss: 'kane', par: 200, props: { chairs: [3, 5], coolers: [1, 2], cabinets: [3, 4] },
         waves: [
           { budget: 9, pool: { intern: 3, harpy: 1, siren: 1 } },
           { budget: 11, pool: { intern: 3, harpy: 2, siren: 1 } },
@@ -336,10 +369,11 @@
         ],
         hazards: [],
         rules: [{ type: 'cable', every: 4.5 }, { type: 'ceiling', every: 6 }, { type: 'alarm', every: 8, theme: 'fire' }],
+        boss: 'sterling', par: 220, props: { chairs: [4, 6], coolers: [1, 1], cabinets: [2, 4] },
         waves: [
           { budget: 10, pool: { intern: 3, harpy: 2, talos: 1, siren: 1 } },
           { budget: 13, pool: { intern: 3, harpy: 2, talos: 2, siren: 1 } },
-          { fixed: ['vp'], budget: 6, pool: { intern: 2, harpy: 1 } },
+          { budget: 12, pool: { intern: 2, harpy: 2, talos: 1, siren: 1 } },
         ],
       },
     ],
@@ -376,6 +410,119 @@
       ],
       elevator: { cx: 3.4, cy: 4.4 },                 // the lift down to the next floor
       hazards: [], rules: [], waves: [],
+    },
+
+    // ───────────────────────── CAREER: META PROGRESSION (Sub-Basement Mailroom, see hub.js) ─────────────────────────
+    // A shift ends in the Exit Interview ("YOU'RE FIRED"). It pays two persistent currencies:
+    //   SEVERANCE_PAY ($)   → the Severance Desk (permanent stat upgrades) and Stevie (permanent lunch buffs)
+    //   COMMENDATIONS (*)   → the Commendation Board (starter weapons) and the IT Guy (run modifiers)
+    career: {
+      payout: { perFloor: 25, perKill: 1, budgetPct: 0.2, perBoss: 40 },        // Severance = sum x (1 + active IT modifiers' sev)
+      commend: { perFloor: 1, perBoss: 2, underPar: 1 },
+      upgrades: [ // Severance Desk. cost = base x (rank + 1)
+        { id: 'dental',  name: 'Dental Plan',      icon: 'lanyard', desc: '+1 max HP per rank.', base: 40, max: 5, mods: { maxHp: 1 } },
+        { id: 'shoes',   name: 'Ergonomic Shoes',  icon: 'thermos', desc: '+4% move speed per rank.', base: 50, max: 3, mods: { moveSpeed: 0.04 } },
+        { id: 'union',   name: 'Union Card',       icon: 'tie',     desc: '+8% damage per rank.', base: 60, max: 3, mods: { lightDmg: 0.08, heavyDmg: 0.08 } },
+        { id: 'expense', name: 'Expense Account',  icon: 'cash',    desc: 'Start every shift with +$20 Budget per rank.', base: 35, max: 3, start: 20 },
+        { id: 'cards',   name: 'Coffee Club Card', icon: 'mug',     desc: 'Coffee machines and coolers heal +1 more per rank.', base: 45, max: 2, mods: { coffeeBonus: 1 } },
+        { id: 'thermos', name: 'Company Thermos',  icon: 'coffeepot', desc: '+1 dash charge.', base: 220, max: 1, mods: { dashCharges: 1 } },
+      ],
+      starters: [ // Commendation Board: starting primary for the next shift
+        { id: 'posterClub', cost: 0 }, { id: 'heavyStapler', cost: 3 }, { id: 'phoneCord', cost: 6 },
+      ],
+      stevie: [ // Stevie off the clock: permanent lunch buffs (Severance)
+        { id: 'refill',   name: 'Free Refill',       icon: 'i_coffee', desc: 'The first coffee of every lunch break is on the house.', cost: 80 },
+        { id: 'combo',    name: 'Combo Upgrade',     icon: 'i_burger', desc: 'Lunch Combo heals 2 more HP.', cost: 110 },
+        { id: 'bagged',   name: 'Bagged Lunch',      icon: 'i_soda',   desc: 'Start every shift with +1 max HP.', cost: 140 },
+        { id: 'discount', name: 'Employee Discount', icon: 'i_donut',  desc: 'Everything at the counter costs 20% less.', cost: 160 },
+      ],
+      it: [ // IT Guy: run modifiers. Unlock with Commendations, toggle before a shift. sev = Severance bonus while active
+        { id: 'firewall', name: 'Firewall Down',    desc: '+30% enemies on every floor.', cost: 2, sev: 0.25, threat: 0.3 },
+        { id: 'legacy',   name: 'Legacy Hardware',  desc: 'Dash charges recover 40% slower.', cost: 3, sev: 0.2, mods: { dashRecharge: 0.4 } },
+        { id: 'audit',    name: 'Surprise Audit',   desc: 'Shift par times are 25% shorter.', cost: 3, sev: 0.2, par: 0.75 },
+        { id: 'admin',    name: 'Admin Rights',     desc: 'Start with a random benefit. -2 max HP.', cost: 4, sev: 0, startBoon: true, mods: { maxHp: -2 } },
+        { id: 'escalate', name: 'Escalated Ticket', desc: 'Floor bosses have +40% HP.', cost: 5, sev: 0.35, bossHp: 0.4 },
+      ],
+      lines: {
+        clerk:  ['Sign here. And here. And here. Severance is processed in the order it was not received.', 'Your file says "promising". It was crossed out.', 'Pay stub, final notice, parking validation. Not in that order.'],
+        it:     ['Did you try turning the company off and on again?', 'I can disable the safety limits. I am not supposed to tell you that.', 'Every ticket you close opens two. That is not a bug.'],
+        stevie: ['Day off. Do not tell Corporate where I keep the good mustard.', 'Bring me severance and I can bring you real lunch.', 'They fired you too? Sit. Have a pickle.'],
+        board:  ['COMMENDATION BOARD: requisition a starting primary.'],
+      },
+    },
+
+    // ───────────────────────── OVERTIME CLOCK ─────────────────────────
+    // Each floor has a par (floors[].par seconds, stopped when the exit opens). Under par: Budget bonus.
+    // Over par: MANDATORY OVERTIME — red emergency lighting, faster/denser spawns, reinforcements, x2 Budget drops.
+    overtime: { bonusBase: 10, bonusPerSec: 0.3, spawnGap: 0.08, extraAlive: 4, markerTime: 0.6, budgetMul: 2, reinforceEvery: 7, reinforce: ['intern', 'harpy', 'intern'] },
+
+    // ───────────────────────── SIDE ROOMS (sideroom.js) ─────────────────────────
+    // When a floor clears, a door may appear on a back wall next to the exit. Going in replaces the walk to the exit:
+    // the side room's own exit leads to the Performance Review.
+    sideRooms: {
+      chance: { supply: 0.5, server: 0.35 },   // floor 1 always has a Supply Closet
+      supply: { cost: 15, ambush: 0.35, ambushBudget: 7, cash: [30, 70], lines: ['Fifteen bucks and I never saw you. — Jimmy'],
+        perks: [
+          { id: 'sc_caffeine', name: 'Caffeine Stash',  icon: 'coffeepot', benefit: 'mobility', tag: 'Perk', rarity: 'rare', desc: '+25% movement speed. Hot breakroom brew, jittery footwork.', mods: { moveSpeed: 0.25 } },
+          { id: 'sc_toner',    name: 'Spare Toner',     icon: 'stapler',   benefit: 'defense',  tag: 'Perk', rarity: 'rare', desc: '+2 max HP and a full heal.', mods: { maxHp: 2 }, heal: 99 },
+          { id: 'sc_staples',  name: 'Bulk Staples',    icon: 'w_staplerf', benefit: 'offense', tag: 'Perk', rarity: 'rare', desc: 'Stapler fires +3 staples.', mods: { staples: 3 } },
+          { id: 'sc_bands',    name: 'Rubber Band Ball', icon: 'tie',      benefit: 'offense',  tag: 'Perk', rarity: 'rare', desc: '+30% knockback and heavy attacks +20% damage.', mods: { kb: 0.3, heavyDmg: 0.2 } },
+        ] },
+      server: { floors: 2, // Red Tape lasts this many floors
+        exploits: [
+          { id: 'sx_overclock', name: 'Overclocked Hardware', icon: 'postertube', benefit: 'offense', tag: 'Network', rarity: 'epic', desc: '+50% attack damage.', mods: { lightDmg: 0.5, heavyDmg: 0.5 } },
+          { id: 'sx_root',      name: 'Root Access',          icon: 'thermos',    benefit: 'mobility', tag: 'Network', rarity: 'epic', desc: '+2 dash charges.', mods: { dashCharges: 2 } },
+          { id: 'sx_flood',     name: 'Packet Flood',         icon: 'w_staplerf', benefit: 'offense', tag: 'Network', rarity: 'epic', desc: 'Stapler fires +4 staples that pierce 2.', mods: { staples: 4, pierce: 2 } },
+          { id: 'sx_priv',      name: 'Privilege Escalation', icon: 'badge',      benefit: 'offense', tag: 'Network', rarity: 'epic', desc: '+35% crit chance.', mods: { crit: 0.35 } },
+        ],
+        redTape: [
+          { id: 'rt_audit',  name: 'Compliance Audit',   desc: '-20% max HP.', mods: { maxHpPct: -0.2 } },
+          { id: 'rt_freeze', name: 'Expense Freeze',     desc: '-50% Budget from tickets.', mods: { sev: -0.5 } },
+          { id: 'rt_train',  name: 'Mandatory Training', desc: 'Dash recharges 50% slower.', mods: { dashRecharge: 0.5 } },
+          { id: 'rt_micro',  name: 'Micromanagement',    desc: '-15% move speed.', mods: { moveSpeed: -0.15 } },
+        ] },
+    },
+    supplyRoom: {
+      id: 'supply', name: 'Supply Closet', tag: 'Side room', blurb: 'Fifteen bucks to Jimmy. No questions.', size: { w: 9, h: 9 }, mirror: false, noCoffee: true,
+      palette: { carpet: '#6a6458', runner: '#4a4438', trim: '#a08a5a', wall: '#d8cdb0', wallB: '#c8bc9c', edge: '#c9bf9f', base: '#2a2620', wood: '#7a5a34', leather: '#5a3a20', sun: '255,226,170' },
+      decor: { carpet: 'plain', contrast: 0.7, wall: ['plain', 'cork', 'plain'], wallB: ['plain', 'sign'], sign: 'SUPPLIES', litter: 3 },
+      obstacles: [
+        { spr: 'pigeonhole', cx: -2.6, cy: -3.2 }, { spr: 'pigeonhole', cx: -1.3, cy: -3.2 }, { spr: 'mailbins', cx: 3.2, cy: -3.0 },
+        { spr: 'parcels', cx: -3.2, cy: 2.6 }, { spr: 'pallet', use: 'chest', cx: 0.4, cy: -0.6 },
+      ],
+      elevator: { cx: 2.6, cy: 2.8 }, hazards: [], rules: [], waves: [],
+    },
+    serverRoom: {
+      id: 'server', name: 'Server Room', tag: 'Side room', blurb: 'Authorized personnel only. You are not authorized.', size: { w: 9, h: 9 }, mirror: false, noCoffee: true,
+      palette: { carpet: '#3a4048', runner: '#2a3038', trim: '#5fd0ff', wall: '#b8c0c8', wallB: '#a8b0b8', edge: '#9aa2aa', base: '#1a1e24', wood: '#4a5058', leather: '#2a3038', sun: '160,220,255' },
+      decor: { carpet: 'check', contrast: 0.5, wall: ['plain'], wallB: ['plain', 'sign'], sign: 'SERVERS', litter: 1 },
+      obstacles: [
+        { spr: 'rack', cx: -3.2, cy: -3.2 }, { spr: 'rack', cx: -2.2, cy: -3.2 }, { spr: 'rack', cx: -1.2, cy: -3.2 }, { spr: 'rack', cx: 1.8, cy: -3.2 },
+        { spr: 'rack', cx: -3.2, cy: -0.6, flip: true }, { spr: 'rack', cx: -3.2, cy: 0.6, flip: true },
+        { spr: 'rack', use: 'terminal', cx: 0.6, cy: -0.6 },
+      ],
+      elevator: { cx: 2.6, cy: 2.8 }, hazards: [], rules: [], waves: [],
+    },
+
+    // ───────────────────────── THE MAILROOM (hub.js) ─────────────────────────
+    mailroom: {
+      id: 'mailroom', name: 'Sub-Basement Mailroom', tag: 'Hub', blurb: 'Everybody ends up in the mailroom eventually.', size: { w: 15, h: 15 }, mirror: false, noCoffee: true,
+      palette: { carpet: '#8a8a84', runner: '#6a6a64', trim: '#e0b030', wall: '#c8c4b8', wallB: '#b8b4a8', edge: '#a8a498', base: '#2a2a28', wood: '#7a5a34', leather: '#5a3a20', sun: '255,236,200' },
+      decor: { carpet: 'plain', contrast: 0.9, wall: ['plain', 'cork', 'plain', 'clock'], wallB: ['plain', 'sign', 'plain'], sign: 'MAILROOM', litter: 6 },
+      obstacles: [
+        { spr: 'pigeonhole', use: 'board', cx: -4.4, cy: -6.2 }, { spr: 'pigeonhole', cx: -3.2, cy: -6.2 }, { spr: 'pigeonhole', cx: -2.0, cy: -6.2 },
+        { spr: 'conveyor', cx: 2.4, cy: -5.6 }, { spr: 'conveyor_l', cx: 5.2, cy: -4.4 },
+        { spr: 'mailcart', cx: -0.4, cy: -2.2 }, { spr: 'wirecart', cx: 1.2, cy: 0.6 },
+        { spr: 'pallet', cx: 5.8, cy: 2.0 }, { spr: 'palletjack', cx: 6.0, cy: 4.0 }, { spr: 'parcels', cx: 3.8, cy: 5.8 },
+        { spr: 'rack', cx: -6.2, cy: 2.2, flip: true }, { spr: 'mailbins', cx: -6.0, cy: 6.0 },
+        { spr: 'pillar', cx: -2.4, cy: 2.6 }, { spr: 'pillar', cx: 2.6, cy: -1.8 },
+      ],
+      npcs: [ // NPCs: drawn from DD.uiArt, solid footprint w x h, [F] opens their desk panel
+        { id: 'clerk',  use: 'severance', art: ['clerk_desk', 'clerk_stamp'], cx: 0.6, cy: -4.2, w: 1.7, h: 0.9 },
+        { id: 'it',     use: 'it',        art: ['it_desk', 'it_desk', 'it_yell'], cx: -5.6, cy: -1.6, w: 0.9, h: 1.5 },
+        { id: 'stevie', use: 'stevie',    art: ['stv_sit', 'stv_drink', 'stv_shrug'], cx: 3.4, cy: 2.8, w: 0.8, h: 0.8 },
+      ],
+      elevator: { cx: 0, cy: 5.4 }, hazards: [], rules: [], waves: [],
     },
 
     // ───────────────────────── SYSTEM UPDATES (boons) ─────────────────────────
