@@ -39,7 +39,10 @@
   const IMG = {}, CARPET = {};
   let pending = 0, bakedEarly = false;
   function loaded() { if (--pending === 0 && bakedEarly && DD.render && DD.world.def) { bakedEarly = false; DD.render.buildGround(); } }
-  for (const k in (DD.propData || {})) { const d = DD.propData[k], img = new Image(); pending++; img.onload = loaded; img.onerror = loaded; img.src = d.src; IMG[k] = { d, img, white: null }; }
+  for (const k in (DD.propData || {})) { // each prop gets the art-cohesion pass (DD.crisp: full outer outline) once it decodes
+    const d = DD.propData[k], img = new Image(), o = (IMG[k] = { d, img, white: null }); pending++;
+    img.onload = () => { try { o.img = DD.crisp(img); } catch (e) { o.img = img; } o.ok = true; loaded(); }; img.onerror = loaded; img.src = d.src;
+  }
   for (const k in (DD.carpetData || {})) { const img = new Image(); pending++; img.onload = () => { const c = mk(img.width, img.height), g = c.getContext('2d'); g.drawImage(img, 0, 0); CARPET[k] = g.getImageData(0, 0, img.width, img.height); loaded(); }; img.onerror = loaded; img.src = DD.carpetData[k].src; }
   D.ready = () => pending === 0;
   D.sprite = (k) => IMG[k];
@@ -51,7 +54,7 @@
   }
   // draw a sheet sprite so its footprint's front corner sits on world (fx, fy) at the current elevation
   function drawSprite(g, key, flip, fx, fy, z, flashK, scale) {
-    const o = IMG[key]; if (!o || !o.img.complete || !o.img.width) return false;
+    const o = IMG[key]; if (!o || !o.ok || !o.img.width) return false;
     const s = scale || 1, p = P(fx, fy, z || 0);
     g.save(); g.translate(Math.round(p[0]), Math.round(p[1])); if (flip) g.scale(-1, 1); if (s !== 1) g.scale(s, s);
     g.drawImage(o.img, -Math.round(o.d.ax), -o.d.ay);

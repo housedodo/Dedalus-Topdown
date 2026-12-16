@@ -5,6 +5,7 @@ const OUTDIR = process.env.QA_OUT || path.join(os.tmpdir(), 'dyscorp-qa'); fs.mk
 const { chromium } = require('playwright');
 const OUT = OUTDIR;
 require('fs').mkdirSync(OUT, { recursive: true });
+let dbg = null;
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
@@ -13,6 +14,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g|ERR_|Failed to load resource/.test(m.text())) errors.push('CONSOLE ' + m.text()); });
   await page.goto(GAME, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(600);
+  dbg = async () => { try { return JSON.stringify(await page.evaluate(() => ({ f: DD.game.floorN, ph: DD.game.phase, gs: DD.game.state, d: DD.director.state, ex: !!DD.game.exit, on: [...document.querySelectorAll('.screen.on, [id^=screen-].on')].map((e) => e.id) }))) + ' ' + errors.join(' | '); } catch (e) { return ''; } };
   const shot = (n) => page.screenshot({ path: OUT + '/' + n + '.png' });
   const log = (...a) => console.log(...a);
   await page.evaluate(() => { const m = DD.menus.meta; m.severance = 600; m.commend = 20; DD.menus.saveMeta(); });
@@ -81,13 +83,15 @@ require('fs').mkdirSync(OUT, { recursive: true });
       if (await page.evaluate(() => DD.sideroom.ambush)) { log('ambush!'); await page.waitForTimeout(1500); await shot('14-ambush'); await page.evaluate(() => DD.game.skipFloor()); }
       await page.waitForSelector('#screen-reward.on', { timeout: 8000 }); await shot('14-side-pick-' + kind);
       await page.keyboard.press('Digit1'); await page.waitForTimeout(300);
+      for (let k = 0; k < 4 && await page.$('#screen-reward.on'); k++) { await page.keyboard.press('Digit1'); await page.waitForTimeout(300); } // chained bonus picks
       log('after side', JSON.stringify(await page.evaluate(() => ({ boons: DD.player.boons.map((b) => b.id), red: DD.player.redTape, hp: DD.player.maxHp }))));
       viaSide = true;
     }
     await page.waitForFunction(() => DD.game.exit && DD.game.state === 'run', null, { timeout: 4000 });
     await page.evaluate(() => { const X = DD.game.exit; DD.player.x = X.x; DD.player.y = X.y; });
     await page.waitForSelector('#screen-reward.on', { timeout: 8000 });
-    await page.keyboard.press('Digit1');
+    await page.keyboard.press('Digit1'); await page.waitForTimeout(300);
+    for (let k = 0; k < 4 && await page.$('#screen-reward.on'); k++) { await page.keyboard.press('Digit1'); await page.waitForTimeout(300); } // chained bonus picks
     await page.waitForFunction(() => DD.game.phase === 'breakroom' && DD.game.state === 'run', null, { timeout: 4000 });
     if (f === 0) { await page.evaluate(() => DD.breakroom.openCounter()); await page.waitForSelector('#screen-shop.on'); await shot('15-lunch-perks'); await page.click('#btn-shop-leave'); }
     await page.evaluate(() => { const X = DD.game.exit; DD.player.x = X.x; DD.player.y = X.y; });
@@ -105,4 +109,4 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await page.waitForFunction(() => DD.game.phase === 'hub' && DD.game.state === 'run', null, { timeout: 4000 }); log('back in the mailroom');
   console.log(errors.length ? errors.join('\n') : 'NO ERRORS');
   await browser.close();
-})().catch((e) => { console.error('FAIL', e.message); process.exit(1); });
+})().catch(async (e) => { console.error('FAIL', e.message, dbg ? await dbg() : ''); process.exit(1); });

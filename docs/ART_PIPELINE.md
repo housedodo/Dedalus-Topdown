@@ -142,3 +142,15 @@ Tested: renamed, resized (1024x1060) and JPEG'd sheets are recognised and round-
 `python3 tools/build_logo.py [WORD]` draws the title word (default `DEADALUS`) in the base logo's style (chrome-over-red
 faces, slate extrusion, ink outline) over the original OVERTIME ribbon, and saves it as the `ui/logo` override. Glyphs
 exist for D, E, A, L, U and S; add one to `glyph()` for other words.
+
+## Load-time cohesion pass (`DD.crisp`, src/util.js)
+
+Every world sprite goes through one pass when it decodes, so art from different sources ends up with the same edge:
+- **Characters** (player and enemy atlases, per cell) and **Mailroom NPCs**: soft alpha edges are made hard (alpha >= 110
+  kept), then the outline is completed.
+- **Props**: the 1 px `#111b24` outline is completed around the outer silhouette where the art has gaps (old keying left
+  only scattered dots on pillars, carts and pallets). Holes inside a sprite (cart mesh, chair backs) stay open, and
+  edges that are already ink are not doubled.
+- **Held weapon**: the icon is shrunk to its in-hand size once (smoothly), hardened and outlined, then drawn at 1:1, so
+  its pixels are the same size as the character's instead of three times finer.
+Nothing is written back to the files: a redesign dropped into `assets/overrides/` gets the same treatment automatically.

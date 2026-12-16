@@ -90,6 +90,18 @@
   const UIM = {};
   const uim = (k) => { let i = UIM[k]; if (!i) { i = UIM[k] = new Image(); i.src = (DD.uiArt && DD.uiArt[k]) || ''; } return i.complete && i.width ? i : null; };
   R.uim = uim;
+  // world NPC art (Mailroom staff, Stevie) from the UI sheets: same cohesion pass as props and characters
+  const UIC = {};
+  R.uimc = (k) => { if (UIC[k]) return UIC[k]; const i = uim(k); if (!i) return null; try { return (UIC[k] = DD.crisp(i, { hard: true })); } catch (e) { return i; } };
+  // a held weapon icon pre-shrunk to its in-hand size, so its pixels are as big as the character's (drawing the
+  // full-size icon scaled down by 0.3 gave it three times finer pixels than everything around it)
+  const HELD = {};
+  function heldIcon(key, s) {
+    const id = key + '@' + s; if (HELD[id]) return HELD[id]; const im = uim(key); if (!im) return null;
+    const w = Math.max(1, Math.round(im.width * s)), h = Math.max(1, Math.round(im.height * s)), c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, h);
+    try { return (HELD[id] = DD.crisp(c, { hard: true })); } catch (e) { return (HELD[id] = c); }
+  }
   R.h = { P3: (x, y, z) => P3(x, y, z), groundCircle: (g, x, y, r) => groundCircle(g, x, y, r), INK, EX }; // for systems.js
   function blit(key, x, y, scale, rot, alpha, ax, ay) { // draw a UI-art image centred (or anchored at ax/ay 0..1) on a screen point
     const im = uim(key); if (!im) return;
@@ -165,8 +177,9 @@
       const ov = DD.overrides || {}, d0 = DD.spriteData[k], d = ov.characters && ov.characters[k] ? Object.assign({}, d0, { src: ov.characters[k] }) : d0; // redesigned atlas (src/overrides.js) wins
       const img = new Image(), o = (SP[k] = { d, img, white: null, ready: false, hand: (ov.hand && ov.hand[k]) || d0.hand || null });
       img.onload = () => {
+        try { o.img = DD.crisp(img, { hard: true, cw: d.cw, ch: d.ch }); } catch (e) { o.img = img; } // hard edges + full outline, like the props
         o.ready = true; const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-        const g = c.getContext('2d'); g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); o.white = c; // hit-flash silhouette
+        const g = c.getContext('2d'); g.drawImage(o.img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); o.white = c; // hit-flash silhouette
       };
       img.src = d.src;
     }
@@ -193,7 +206,9 @@
     if (!hd || !a || !w || !w.icon) return;
     const h = hd[((Math.floor(frame) % a.n) + a.n) % a.n]; if (!h) return;
     const k = Object.assign({ s: 0.3, ax: 0.5, ay: 0.5, r: 45 }, HOLD[w.icon], w.hold);
-    blit(w.icon, h[0] - o.d.cw / 2, h[1] - o.d.ch + 1, k.s, (h[2] + k.r) * Math.PI / 180, undefined, k.ax, k.ay);
+    const im = heldIcon(w.icon, k.s); if (!im) return;
+    ctx.save(); ctx.translate(Math.round(h[0] - o.d.cw / 2), Math.round(h[1] - o.d.ch + 1)); ctx.rotate((h[2] + k.r) * Math.PI / 180);
+    ctx.drawImage(im, -Math.round(im.width * k.ax), -Math.round(im.height * k.ay)); ctx.restore();
   }
   R.held = () => { const o = SP.player; return { hand: !!(o && o.hand), weapon: DD.player && DD.player.weapon && DD.player.weapon().icon }; };
   const c01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);

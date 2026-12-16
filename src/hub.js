@@ -158,7 +158,7 @@
 
   // ── drawing (render.js calls o.draw) ─────────────────────────────────────
   function drawNpc(g, o) {
-    const im = DD.render.uim(o.npc.art[o.frame]) || DD.render.uim(o.npc.art[0]); if (!im) return;
+    const im = DD.render.uimc(o.npc.art[o.frame]) || DD.render.uimc(o.npc.art[0]); if (!im) return;
     const iso = DD.iso, cx = o.x + o.w / 2, cy = o.y + o.h / 2, x = iso.sx(cx, cy), y = iso.sy(o.x + o.w, o.y + o.h);
     g.save(); g.globalAlpha = 0.3; g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, y - 4, im.width * 0.42, 7, 0, 0, Math.PI * 2); g.fill(); g.restore();
     g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height + 2));

@@ -504,7 +504,7 @@
         <div class="slot-row" id="title-slots"></div>
       </div>
     </div>
-    <div class="title-foot">↑ ↓ SELECT · ENTER CONFIRM · © 1994 DYS-CORP HOLDINGS · FORM 7-B</div>
+    <div class="title-foot">↑ ↓ SELECT · ENTER CONFIRM · © 1994 DEADALUS HOLDINGS · FORM 7-B</div>
     <p class="narrow-note">This build needs a keyboard and mouse. Open it on a desktop browser.</p>
   </section>
 
@@ -556,7 +556,7 @@
   <!-- exit -->
   <section class="screen" id="screen-clockout">
     <div class="timecard" id="timecard">
-      <div class="tc-head">DYS-CORP HOLDINGS · TIME CARD</div>
+      <div class="tc-head">DEADALUS HOLDINGS · TIME CARD</div>
       <div class="tc-rows" id="tc-rows"></div>
       <div class="tc-stamp">CLOCKED OUT</div>
       <p class="micro">Shift ended. You can close this tab now.</p>
@@ -730,6 +730,49 @@
   };
 
   DD.now = () => performance.now() / 1000; // real time (input buffering)
+
+  // Art cohesion pass, run once when a world sprite loads (characters, props, NPCs). Returns a canvas.
+  //  hard:    soft alpha edges become hard (alpha >= 110 kept opaque), so every sprite has the same crisp edge
+  //  outline: completes the 1 px ink outline (#111b24) around the OUTER silhouette where the art has gaps in it
+  //           (old keying left only scattered dots on some props). Holes enclosed by the sprite (a cart's mesh,
+  //           a chair back) stay open, and edges that are already ink are not doubled.
+  //  cw/ch:   cell size for atlases, so the outline never bleeds into the neighbouring frame.
+  DD.crisp = function (img, o) {
+    o = o || {};
+    const W = img.width, H = img.height, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0); if (!W || !H) return c;
+    const id = g.getImageData(0, 0, W, H), d = id.data, cw = o.cw || W, ch = o.ch || H;
+    if (o.hard) for (let i = 3; i < d.length; i += 4) d[i] = d[i] >= 110 ? 255 : 0;
+    if (o.outline !== false) {
+      const op = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) op[i] = d[i * 4 + 3] > 0 ? 1 : 0;
+      const out = new Uint8Array(W * H), q = new Int32Array(W * H); let qh = 0, qt = 0;     // exterior: flood from cell borders
+      const cell = (x, y) => ((y / ch) | 0) * 4096 + ((x / cw) | 0);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x; if (op[i]) continue;
+        if (x % cw === 0 || y % ch === 0 || x % cw === cw - 1 || y % ch === ch - 1 || x === W - 1 || y === H - 1) { out[i] = 1; q[qt++] = i; }
+      }
+      while (qh < qt) {
+        const i = q[qh++], x = i % W, y = (i / W) | 0, k = cell(x, y);
+        for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const j = ny * W + nx;
+          if (out[j] || op[j] || cell(nx, ny) !== k) continue; out[j] = 1; q[qt++] = j;
+        }
+      }
+      const ink = (j) => { const p = j * 4; return Math.max(d[p], d[p + 1], d[p + 2]) < 78; };
+      const add = [];
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x; if (!out[i]) continue; const k = cell(x, y); let need = false, any = false;
+        for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const j = ny * W + nx;
+          if (!op[j] || cell(nx, ny) !== k) continue; any = true; if (!ink(j)) need = true;
+        }
+        if (any && need) add.push(i);
+      }
+      for (const i of add) { const p = i * 4; d[p] = 17; d[p + 1] = 27; d[p + 2] = 36; d[p + 3] = 255; }
+    }
+    g.putImageData(id, 0, 0);
+    return c;
+  };
 
   // Dev/tuning switches (the dev panel edits these live).
   DD.dev = { god: false, hitboxes: false, hitstopMul: 1, threatMul: 1, timeScale: 1, visible: false };
@@ -4937,7 +4980,7 @@
 
   // ── drawing (render.js calls o.draw) ─────────────────────────────────────
   function drawNpc(g, o) {
-    const im = DD.render.uim(o.npc.art[o.frame]) || DD.render.uim(o.npc.art[0]); if (!im) return;
+    const im = DD.render.uimc(o.npc.art[o.frame]) || DD.render.uimc(o.npc.art[0]); if (!im) return;
     const iso = DD.iso, cx = o.x + o.w / 2, cy = o.y + o.h / 2, x = iso.sx(cx, cy), y = iso.sy(o.x + o.w, o.y + o.h);
     g.save(); g.globalAlpha = 0.3; g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, y - 4, im.width * 0.42, 7, 0, 0, Math.PI * 2); g.fill(); g.restore();
     g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height + 2));
@@ -5246,7 +5289,10 @@
   const IMG = {}, CARPET = {};
   let pending = 0, bakedEarly = false;
   function loaded() { if (--pending === 0 && bakedEarly && DD.render && DD.world.def) { bakedEarly = false; DD.render.buildGround(); } }
-  for (const k in (DD.propData || {})) { const d = DD.propData[k], img = new Image(); pending++; img.onload = loaded; img.onerror = loaded; img.src = d.src; IMG[k] = { d, img, white: null }; }
+  for (const k in (DD.propData || {})) { // each prop gets the art-cohesion pass (DD.crisp: full outer outline) once it decodes
+    const d = DD.propData[k], img = new Image(), o = (IMG[k] = { d, img, white: null }); pending++;
+    img.onload = () => { try { o.img = DD.crisp(img); } catch (e) { o.img = img; } o.ok = true; loaded(); }; img.onerror = loaded; img.src = d.src;
+  }
   for (const k in (DD.carpetData || {})) { const img = new Image(); pending++; img.onload = () => { const c = mk(img.width, img.height), g = c.getContext('2d'); g.drawImage(img, 0, 0); CARPET[k] = g.getImageData(0, 0, img.width, img.height); loaded(); }; img.onerror = loaded; img.src = DD.carpetData[k].src; }
   D.ready = () => pending === 0;
   D.sprite = (k) => IMG[k];
@@ -5258,7 +5304,7 @@
   }
   // draw a sheet sprite so its footprint's front corner sits on world (fx, fy) at the current elevation
   function drawSprite(g, key, flip, fx, fy, z, flashK, scale) {
-    const o = IMG[key]; if (!o || !o.img.complete || !o.img.width) return false;
+    const o = IMG[key]; if (!o || !o.ok || !o.img.width) return false;
     const s = scale || 1, p = P(fx, fy, z || 0);
     g.save(); g.translate(Math.round(p[0]), Math.round(p[1])); if (flip) g.scale(-1, 1); if (s !== 1) g.scale(s, s);
     g.drawImage(o.img, -Math.round(o.d.ax), -o.d.ay);
@@ -5921,6 +5967,18 @@
   const UIM = {};
   const uim = (k) => { let i = UIM[k]; if (!i) { i = UIM[k] = new Image(); i.src = (DD.uiArt && DD.uiArt[k]) || ''; } return i.complete && i.width ? i : null; };
   R.uim = uim;
+  // world NPC art (Mailroom staff, Stevie) from the UI sheets: same cohesion pass as props and characters
+  const UIC = {};
+  R.uimc = (k) => { if (UIC[k]) return UIC[k]; const i = uim(k); if (!i) return null; try { return (UIC[k] = DD.crisp(i, { hard: true })); } catch (e) { return i; } };
+  // a held weapon icon pre-shrunk to its in-hand size, so its pixels are as big as the character's (drawing the
+  // full-size icon scaled down by 0.3 gave it three times finer pixels than everything around it)
+  const HELD = {};
+  function heldIcon(key, s) {
+    const id = key + '@' + s; if (HELD[id]) return HELD[id]; const im = uim(key); if (!im) return null;
+    const w = Math.max(1, Math.round(im.width * s)), h = Math.max(1, Math.round(im.height * s)), c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, h);
+    try { return (HELD[id] = DD.crisp(c, { hard: true })); } catch (e) { return (HELD[id] = c); }
+  }
   R.h = { P3: (x, y, z) => P3(x, y, z), groundCircle: (g, x, y, r) => groundCircle(g, x, y, r), INK, EX }; // for systems.js
   function blit(key, x, y, scale, rot, alpha, ax, ay) { // draw a UI-art image centred (or anchored at ax/ay 0..1) on a screen point
     const im = uim(key); if (!im) return;
@@ -5996,8 +6054,9 @@
       const ov = DD.overrides || {}, d0 = DD.spriteData[k], d = ov.characters && ov.characters[k] ? Object.assign({}, d0, { src: ov.characters[k] }) : d0; // redesigned atlas (src/overrides.js) wins
       const img = new Image(), o = (SP[k] = { d, img, white: null, ready: false, hand: (ov.hand && ov.hand[k]) || d0.hand || null });
       img.onload = () => {
+        try { o.img = DD.crisp(img, { hard: true, cw: d.cw, ch: d.ch }); } catch (e) { o.img = img; } // hard edges + full outline, like the props
         o.ready = true; const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-        const g = c.getContext('2d'); g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); o.white = c; // hit-flash silhouette
+        const g = c.getContext('2d'); g.drawImage(o.img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); o.white = c; // hit-flash silhouette
       };
       img.src = d.src;
     }
@@ -6024,7 +6083,9 @@
     if (!hd || !a || !w || !w.icon) return;
     const h = hd[((Math.floor(frame) % a.n) + a.n) % a.n]; if (!h) return;
     const k = Object.assign({ s: 0.3, ax: 0.5, ay: 0.5, r: 45 }, HOLD[w.icon], w.hold);
-    blit(w.icon, h[0] - o.d.cw / 2, h[1] - o.d.ch + 1, k.s, (h[2] + k.r) * Math.PI / 180, undefined, k.ax, k.ay);
+    const im = heldIcon(w.icon, k.s); if (!im) return;
+    ctx.save(); ctx.translate(Math.round(h[0] - o.d.cw / 2), Math.round(h[1] - o.d.ch + 1)); ctx.rotate((h[2] + k.r) * Math.PI / 180);
+    ctx.drawImage(im, -Math.round(im.width * k.ax), -Math.round(im.height * k.ay)); ctx.restore();
   }
   R.held = () => { const o = SP.player; return { hand: !!(o && o.hand), weapon: DD.player && DD.player.weapon && DD.player.weapon().icon }; };
   const c01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
