@@ -62,6 +62,8 @@
       if (Math.hypot(r.x + r.w / 2 - spawn.x, r.y + r.h / 2 - spawn.y) < 1.6) continue; // never build into the spawn point
       W.obstacles.push(r);
     }
+    // the Burger Joint booth is open at the side: keep the wall strip props out of the corner behind it
+    for (const o of W.obstacles) if (o.use === 'counter') W.reserved.push({ x: 0, y: 0, w: o.x + o.w, h: o.y + o.h });
     if (bp.walls === 'more') { // "Partitioned Wing": a few extra cubicle panels
       for (let i = 0, tries = 0; i < 4 && tries < 80; tries++) {
         const along = DD.rand() < 0.5, w = along ? 2.4 : 0.22, h = along ? 0.22 : 2.4, x = DD.rr(3, W.w - 3 - w), y = DD.rr(3, W.h - 3 - h);

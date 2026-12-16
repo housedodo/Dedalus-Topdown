@@ -23,13 +23,18 @@
   const AMBIENT = ['idle', 'wipe', 'idle', 'grill', 'grill', 'idle', 'wipe'];
 
   B.counter = () => DD.world.obstacles.find((o) => o.use === 'counter');
-  // where Stevie stands: behind the counter, in its middle (world tiles)
-  B.cookSpot = function () { const o = B.counter(); return o ? { x: o.x + o.w - 0.85, y: o.y + o.h * 0.5, o } : null; };
+  // where Stevie stands, in world tiles: behind the counter's long front face (for the grill steam and the greeting range).
+  // He is drawn from the booth art's own mark (render.js drawCook), so this only needs to be close.
+  B.cookSpot = function () {
+    const o = B.counter(); if (!o) return null;
+    return o.w >= o.h ? { x: o.x + o.w * 0.45, y: o.y + o.h - 1.1, o } : { x: o.x + o.w - 1.1, y: o.y + o.h * 0.45, o };
+  };
+  const toCounter = (o, x, y) => Math.hypot(x - DD.clamp(x, o.x, o.x + o.w), y - DD.clamp(y, o.y, o.y + o.h));
 
   B.update = function (dt) {
     const c = B.cook, G = DD.game; if (!c || G.phase !== 'breakroom') return;
     c.t += dt; c.lineT = Math.max(0, c.lineT - dt);
-    const spot = B.cookSpot(), P = DD.player, near = spot && Math.hypot(P.x - (spot.o.x + spot.o.w), P.y - spot.y) < 3.2;
+    const spot = B.cookSpot(), P = DD.player, near = spot && toCounter(spot.o, P.x, P.y) < 2.4;
     if (near && !c.greeted) { c.greeted = true; B.act('idle', 1.5); B.say('hello', 3.6); }
     if (c.hold > 0) { c.hold -= dt; if (c.hold <= 0) B.act(c.state === 'serve' ? 'thumb' : 'idle', c.state === 'serve' ? 1.2 : 0); return; }
     // ambient loop: wipe the counter, flip a patty, stare into the middle distance

@@ -399,18 +399,20 @@
       id: 'breakroom', name: 'Breakroom', tag: 'Lunch', blurb: 'Stevie\'s Burger Joint. Thirty minutes. Clock is running.', size: { w: 13, h: 13 }, mirror: false, noCoffee: true,
       // QA: dithered navy/teal office carpet (was a 1-tile black/cream checkerboard), a burgundy rug at the counter, a worn lane from the lift
       palette: { carpet: '#2f4a5c', runner: '#7a2a36', trim: '#c9a24a', wall: '#f0e6cc', wallB: '#ddd0b0', edge: '#d9cfb3', base: '#3a3f48', partition: '#507878', wood: '#8a5a34', leather: '#8a4a2c', sun: '255,232,176' },
-      decor: { carpet: 'pattern', contrast: 0.55, wall: ['window', 'picture', 'clock', 'cork'], wallB: ['plain', 'sign', 'picture'], sign: 'LUNCH', litter: 2, strip: { plant: 2, bin: 1, cooler_a: 1 },
-        runners: [{ cx0: -3.3, cx1: -1.7, cy0: -4.2, cy1: 1.6, tex: 'pattern' }, { cx0: -4.4, cx1: -2.6, cy0: 1.6, cy1: 5.2, worn: true }, { cx0: -2.6, cx1: 3.0, cy0: 3.0, cy1: 4.4, worn: true }] },
-      // a small diner: the counter against the left back wall facing into the room, Stevie behind it
+      decor: { carpet: 'pattern', contrast: 0.55, wall: ['plain', 'picture', 'plain'], wallB: ['window', 'picture', 'clock', 'cork'], sign: 'LUNCH', litter: 2, strip: { plant: 2, bin: 1, cooler_a: 1 },
+        runners: [{ cx0: -4.2, cx1: 1.6, cy0: -2.3, cy1: -0.7, tex: 'pattern' }, { cx0: 1.6, cx1: 5.2, cy0: -4.4, cy1: -2.6, worn: true }, { cx0: 3.0, cx1: 4.4, cy0: -2.6, cy1: 3.0, worn: true }] },
+      // a small diner: Stevie's Burger Joint against the right back wall (wall a) facing into the room, the lift beside it,
+      // the vending machines and stacked chairs along the left wall. The booth art faces down-left, so this room is laid
+      // out along wall a; the other sprites are flipped to face into the room from wall b.
       obstacles: [
-        { spr: 'burgerjoint', use: 'counter', cx: -4.9, cy: -1.2 },
-        { spr: 'vending', use: 'vending', cx: 0.2, cy: -5.1 },
-        { spr: 'vending', use: 'vending', cx: 1.5, cy: -5.1 },
-        { spr: 'dinerset', cx: 0.4, cy: -1.6 }, { spr: 'dinerset', cx: 3.6, cy: -3.0 }, { spr: 'dinerset', cx: 3.4, cy: 0.8 }, { spr: 'dinerset', cx: -1.6, cy: 2.2 },
-        { spr: 'chairstack', cx: 4.6, cy: -5.4 }, { spr: 'chairstack', cx: 5.2, cy: -5.4 },
-        { spr: 'diner_bin', cx: -0.6, cy: 5.3 }, { spr: 'palm', cx: 5.3, cy: 3.0 },
+        { spr: 'burgerjoint', use: 'counter', cx: -3.0, cy: -3.95 },
+        { spr: 'vending', use: 'vending', cx: -5.1, cy: 0.2, flip: true },
+        { spr: 'vending', use: 'vending', cx: -5.1, cy: 1.5, flip: true },
+        { spr: 'dinerset', cx: -1.6, cy: 0.9, flip: true }, { spr: 'dinerset', cx: -3.0, cy: 3.6, flip: true }, { spr: 'dinerset', cx: 1.4, cy: 3.4, flip: true }, { spr: 'dinerset', cx: 2.2, cy: -0.6, flip: true },
+        { spr: 'chairstack', cx: -5.4, cy: 4.6, flip: true }, { spr: 'chairstack', cx: -5.4, cy: 5.2, flip: true },
+        { spr: 'diner_bin', cx: 5.3, cy: -0.6, flip: true }, { spr: 'palm', cx: 3.0, cy: 5.3, flip: true },
       ],
-      elevator: { wall: 'b', t: 10.4 },               // the lift down to the next floor: doors in the left back wall
+      elevator: { wall: 'a', t: 10.4 },               // the lift down to the next floor: doors in the right back wall, past the booth
       hazards: [], rules: [], waves: [],
     },
 

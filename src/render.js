@@ -799,18 +799,20 @@
       groundCircle(ctx, l.x1, l.y1, l.u.radius); ctx.stroke(); ctx.restore();
     }
   }
-  const COOK_CROP = 0.7; // cook frames include a strip of counter at the bottom: keep the top 70%
-  // Stevie is placed on the floor tile he stands on (behind the counter), not on the counter sprite: his head sits at
-  // a full person's height above that point, like the player's, and the crop line (his waist) lands on the counter top.
+  // Stevie stands inside the booth art. The booth sprite carries his mark (propData.burgerjoint.cook, from build_ui.py):
+  // [head x, head top y, counter line y, full height] in sprite pixels. His frames are full-body, aligned on the head;
+  // he is scaled to that full height and cut at the counter line, so the booth's counter hides his legs.
   function drawCook() {
     const B = DD.breakroom, c = B.cook, spot = B.cookSpot(); if (!c || !spot) return;
-    const key = c.state === 'idle' ? 'cook_idle' : 'cook_' + c.state, im = uim(key); if (!im) return;
-    const T = DD.game.time, o = spot.o, S = DD.decor.sprite(o.spr), at = S && S.d.cook; // booth art marks where its cook stands (head top)
-    const fx = at ? sx(o.x + o.w, o.y + o.h) + (o.flip ? -1 : 1) * (at[0] - Math.round(S.d.ax)) : sx(spot.x, spot.y);
-    const fy = at ? sy(o.x + o.w, o.y + o.h) + at[1] - S.d.ay + R.personH : sy(spot.x, spot.y);
-    const sc = R.cookScale, w = im.width * sc, h = im.height * COOK_CROP * sc;
-    const bx = fx + (c.state === 'wipe' ? Math.sin(T * 6) * 2 : 0), headY = fy - R.personH + (c.state === 'idle' ? Math.sin(T * 2) * 0.6 : 0);
-    ctx.drawImage(im, 0, 0, im.width, im.height * COOK_CROP, Math.round(bx - w / 2), Math.round(headY), w, h);
+    const im = uim('cook_' + c.state) || uim('cook_idle'); if (!im) return;
+    const o = spot.o, S = DD.decor.sprite(o.spr), at = S && S.d.cook; if (!at) return;
+    const T = DD.game.time, fx = sx(o.x + o.w, o.y + o.h), fy = sy(o.x + o.w, o.y + o.h);
+    const sc = at[3] / im.height, w = im.width * sc, cropH = Math.min(im.height, (at[2] - at[1]) / sc);
+    const bx = fx + (o.flip ? -1 : 1) * (at[0] - Math.round(S.d.ax)) + (c.state === 'wipe' ? Math.sin(T * 6) * 1.5 : 0);
+    const headY = fy + at[1] - S.d.ay + (c.state === 'idle' ? Math.sin(T * 2) * 0.6 : 0);
+    ctx.save(); if (o.flip) { ctx.translate(Math.round(bx), 0); ctx.scale(-1, 1); ctx.translate(-Math.round(bx), 0); }
+    ctx.drawImage(im, 0, 0, im.width, cropH, Math.round(bx - w / 2), Math.round(headY), w, cropH * sc);
+    ctx.restore();
     c.head = [bx, headY]; // speech bubble anchor
   }
   function bubble(text, x, y) {
@@ -912,7 +914,7 @@
     const x = sx(pr.x, pr.y), y = sy(pr.x, pr.y) - pr.z - Math.sin(G.time * 4) * 2;
     ctx.font = '9px "Press Start 2P", monospace'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#0b0e14'; ctx.strokeText(pr.text, x, y); ctx.fillStyle = pr.col; ctx.fillText(pr.text, x, y);
   }
-  R.cookScale = 0.46; R.personH = 74; // player sprite is ~74 px tall at zoom 1; 0.46 puts Stevie's waist on the ~42 px counter top
+  R.personH = 74; // player sprite is ~74 px tall at zoom 1 (the booth art is scaled so Stevie stands ~69 px)
 
   // ── frame ────────────────────────────────────────────────────────────────
   R.draw = function () {

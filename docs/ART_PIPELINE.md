@@ -67,6 +67,15 @@ Frames: [e.g. idle ×4, serve ×4, wipe ×4].
 From those I cut the art (`tools/build_ui.py` / `tools/build_tiles.py`), straighten any remaining slope to 2:1,
 remove edge fringes, scale it to the 74 px person and wire it into the game.
 
+## Worked example: the Burger Joint
+
+- `assets/burgerjoint.jpg`: the booth on magenta, already true 2:1. It faces down-left, so the breakroom is laid out
+  with the booth against wall a (the right back wall) and the lift beside it, instead of mirroring the art (that would reverse the text).
+- `assets/stevie-sheet.jpg`: four full-body frames (idle, wipe, grill, serve). `stevie()` aligns them on the head.
+- `BOOTH_COOK` in `tools/build_ui.py` marks where Stevie stands in the booth art: head top, the counter line that hides
+  his legs, and his full height. The game draws him from that mark, so he always lands behind the counter.
+- JPEG is fine on magenta: the pink rim from compression is despilled. Lossless PNG is still slightly cleaner.
+
 ## Reference palette (sampled from the game)
 
 | Role | Hex |

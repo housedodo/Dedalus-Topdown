@@ -6,7 +6,8 @@ stamp, the re-route dice, the ID-badge portrait, the HUD coffee cup, the TERMINA
 FX (sparks, WHACK!/THUD! callouts, paper sheets, coffee splash, heal sparkles), lunch items and the cook's frames.
 It also merges the breakroom props (vending machine, Burger Joint counter, dining set, chair stack, bin) into
 DD.propData so world.js / decor.js place and draw them like any other sheet prop (footprint from the silhouette).
-Background is removed by flood-filling the sheet colour in from the crop border.
+Background is removed by flood-filling the sheet colour in from the crop border. Art generated on flat magenta
+(assets/burgerjoint.jpg, assets/stevie-sheet.jpg, see docs/ART_PIPELINE.md) is keyed instead: keyed(), booth(), stevie().
 
 Usage: python3 tools/build_ui.py   (needs Pillow, numpy, scipy)
 """
@@ -90,29 +91,45 @@ def isofix(im, pt=None):  # pt: an anchor (x, y) in im, carried through the shea
     defringe(a); defringe(a.transpose(1, 0, 2)); defringe(a.transpose(1, 0, 2)[::-1])
     im = Image.fromarray(a, 'RGBA'); bb = im.getbbox()
     print('    isofix slopes %.2f / %.2f -> 0.50, %d fringe px' % (sl, sr, n))
-    if pt is not None: pt = (round(pt[0] - bb[0], 1), round(pt[1] + pad + d[int(round(pt[0]))] - bb[1], 1))
+    if pt is not None: pt = (round(pt[0] - bb[0], 1), round(pt[1] + pad + d[int(round(pt[0]))] - bb[1], 1)) + tuple(pt[2:])
     return im.crop(bb), pt
 
-def booth():  # Burger Joint booth, cut from the user's redesign (assets/burgerjoint-ref.webp, an in-game mock-up) by an outline traced on it
-    from PIL import ImageDraw
-    src = np.array(Image.open(os.path.join(ROOT, 'assets', 'burgerjoint-ref.webp')).convert('RGB')).astype(float)
-    X0, Y0, X1, Y1 = 560, -40, 920, 340          # reference coords; the roof's back runs above the screenshot's top edge
-    H, W = Y1 - Y0, X1 - X0
-    a = np.zeros((H, W, 3)); a[-Y0:, :] = src[0:Y1, X0:X1]
-    def poly(pts):
-        m = Image.new('L', (W, H), 0); ImageDraw.Draw(m).polygon([(x - X0, y - Y0) for x, y in pts], fill=255); return np.array(m) > 0
-    roof = poly([(572, 80), (660, 122), (906, 13), (817, -28)])
-    a[roof & (np.arange(H)[:, None] + Y0 < 4)] = np.median(src[30:60, 640:700].reshape(-1, 3), axis=0)  # complete the flat roof
-    mask = (poly([(817, -28), (906, 13), (904, 61), (885, 68), (885, 155), (903, 157), (903, 169), (894, 174), (894, 231), (681, 322),
-                  (573, 270), (571, 125), (571, 80)]) | roof) & ~poly([(885, 66), (920, 66), (920, 155), (885, 155)])
-    for y, x in zip(*np.where(poly([(640, 300), (700, 300), (700, 340), (640, 340)]) & mask)):  # the mock-up's player hides the front corner:
-        dx = -26 if x + X0 < 681 else 26; a[y, x] = a[y - 12, x + dx]                          # rebuild it from the tiles one module along
-    cook = poly([(741, 123), (779, 123), (783, 150), (774, 192), (764, 206), (734, 206), (729, 160)])  # Stevie is drawn live: paint him out
-    b = a.copy()
-    for _ in range(400):
-        b = np.where(cook[:, :, None], (np.roll(b, 1, 0) + np.roll(b, -1, 0) + np.roll(b, 1, 1) + np.roll(b, -1, 1)) / 4, a)
-    im = Image.fromarray(np.dstack([b, mask * 255]).astype(np.uint8), 'RGBA'); bb = im.getbbox()
-    return im.crop(bb), (760 - X0 - bb[0], 124 - Y0 - bb[1])   # + where the mock-up's cook stands: head top-centre
+def keyed(name):  # art generated on flat magenta (#FF00FF): key every magenta pixel out (enclosed gaps too) and despill the edge
+    a = np.array(Image.open(os.path.join(ROOT, 'assets', name)).convert('RGB')).astype(int)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    fg = ndimage.binary_opening(~((r > 140) & (b > 140) & (np.minimum(r, b) - g > 70)), iterations=1)
+    edge = fg & ndimage.binary_dilation(~fg, iterations=2)   # JPEG blends the background into the outline: take the magenta back out
+    spill = np.clip(np.minimum(r, b) - g, 0, None) * edge
+    a[..., 0] -= spill; a[..., 2] -= spill
+    return np.dstack([np.clip(a, 0, 255), fg * 255]).astype(np.uint8)
+
+# Where Stevie stands in assets/burgerjoint.jpg (its pixels): head top-centre, the counter line that hides his lower body,
+# and his full height at that scale (from the version of the art that had him painted in).
+BOOTH_COOK = (478, 500, 655, 230)
+
+def booth():  # Stevie's Burger Joint (assets/burgerjoint.jpg, generated on magenta). Returns the image and its cook marks.
+    im = Image.fromarray(keyed('burgerjoint.jpg'), 'RGBA'); bb = im.getbbox()
+    x, yh, yc, h = BOOTH_COOK
+    return im.crop(bb), (x - bb[0], yh - bb[1], yc - bb[1], h)
+
+def stevie():  # Stevie's frames (assets/stevie-sheet.jpg): one figure each, aligned on the head so the body does not jump between frames
+    a = keyed('stevie-sheet.jpg'); fg = a[..., 3] > 0
+    lab, n = ndimage.label(ndimage.binary_closing(fg, iterations=3))
+    figs = sorted([s for s in ndimage.find_objects(lab) if (s[0].stop - s[0].start) * (s[1].stop - s[1].start) > 5000], key=lambda s: s[1].start)
+    cut = []
+    for sl in figs:
+        m = (lab[sl] > 0) & fg[sl]; top = np.where(m.any(1))[0][0]
+        hx = sl[1].start + np.where(m[top:top + 50].any(0))[0].mean()        # beanie centre
+        cut.append((sl, sl[0].start + top, hx))
+    T = min(c[1] for c in cut); Bt = max(c[0][0].stop for c in cut)
+    L = max(c[2] - c[0][1].start for c in cut); R = max(c[0][1].stop - c[2] for c in cut)
+    out = []
+    for sl, top, hx in cut:
+        x0 = int(round(hx - L)); fr = np.zeros((Bt - T, int(L + R) + 2, 4), np.uint8)
+        sub = a[T:Bt, sl[1].start:sl[1].stop].copy(); sub[..., 3] *= (lab[T:Bt, sl[1].start:sl[1].stop] > 0)
+        fr[:, sl[1].start - x0:sl[1].start - x0 + sub.shape[1]] = sub
+        out.append(Image.fromarray(fr, 'RGBA'))
+    return out   # left to right: idle (spatula), wipe, grill, serve (tray + thumbs up)
 
 def scaled(im, scale):  # premultiplied resize + hard alpha (same as cut())
     w, h = max(1, round(im.width * scale)), max(1, round(im.height * scale))
@@ -167,12 +184,6 @@ CUTS = {
     'i_coffee':   ('b', (630, 508, 670, 577), 22, False),
     'i_donut':    ('b', (672, 510, 735, 575), 22, False),
     # ── the cook: portrait + five counter frames (idle, wiping, grilling, serving, thumbs up) ──
-    'cook_big':   ('b', (773, 483, 874, 604), 22, False),
-    'cook_idle':  ('b', (889, 503, 964, 601), 22, False),
-    'cook_wipe':  ('b', (970, 505, 1047, 601), 22, False),
-    'cook_grill': ('b', (1052, 500, 1138, 603), 22, False),
-    'cook_serve': ('b', (1144, 503, 1219, 601), 22, False),
-    'cook_thumb': ('b', (1227, 503, 1303, 601), 22, False),
     # ── sheet 4 (hub): mailroom NPCs. Stevie off-shift, the IT guy, the severance clerk (scaled to stand next to the player) ──
     'stv_sit':    ('h', (305, 420, 390, 540), 24, False, 0.58),
     'stv_drink':  ('h', (186, 404, 282, 540), 24, False, 0.58),
@@ -231,7 +242,7 @@ CUTS = {
 # world props: (sheet, box, tol, scale[, isofix]); scale puts the sheet art at character size next to the player
 PROPS = {
     'vending':    ('b', (48, 508, 184, 718), 22, 0.46),
-    'burgerjoint':('ref', None, 0, 0.54, True),   # the user's redesigned booth (booth()); True: isofix the base to the floor slope
+    'burgerjoint':('ref', None, 0, 0.3),   # Stevie's Burger Joint (booth()); 0.3 makes Stevie ~69 px next to the 74 px player
     'dinerset':   ('b', (556, 603, 682, 717), 22, 0.62),
     'chairstack': ('b', (500, 618, 555, 705), 22, 0.6),
     'diner_bin':  ('b', (673, 633, 732, 717), 22, 0.5),
@@ -265,16 +276,19 @@ for k, v in CUTS.items():
     im = cut(s, box, tol or 30, keep, v[4] if len(v) > 4 else 1.0)
     print('  %-11s %dx%d' % (k, im.width, im.height))
     lines.append("  %s: '%s'," % (k, uri(im)))
+frames = stevie()
+for k, i, sc in (('cook_idle', 0, 0.3), ('cook_wipe', 1, 0.3), ('cook_grill', 2, 0.3), ('cook_serve', 3, 0.3), ('cook_thumb', 3, 0.3), ('cook_big', 0, 0.5)):
+    im = scaled(frames[i], sc); print('  %-11s %dx%d' % (k, im.width, im.height)); lines.append("  %s: '%s'," % (k, uri(im)))
 lines.append('};')
 lines.append('  Object.assign(DD.propData || (DD.propData = {}), {')
 for k, v in PROPS.items():
     sh, box, tol, sc = v[:4]; pt = None
-    if sh == 'ref': im, pt = booth(); im = scaled(im, sc); pt = (pt[0] * sc, pt[1] * sc)
+    if sh == 'ref': im, pt = booth(); im = scaled(im, sc); pt = tuple(round(v * sc, 1) for v in pt)
     else: im = cut(sh, box, tol, False, sc)
     if len(v) > 4 and v[4]: im, pt = isofix(im, pt)
     ax, ay, fw, fh = footprint(im)
     print('  %-11s %dx%d  foot %.2f x %.2f%s' % (k, im.width, im.height, fw, fh, '  cook %s' % (pt,) if pt else ''))
-    extra = ', cook: [%s, %s]' % (float(pt[0]), float(pt[1])) if pt else ''
+    extra = ', cook: [%s]' % ', '.join(str(float(v)) for v in pt) if pt else ''   # head x, head top y, counter line y, full height
     lines.append("    %s: { src: '%s', w: %d, h: %d, ax: %s, ay: %d, fw: %s, fh: %s%s }," % (k, uri(im), im.width, im.height, ax, ay, fw, fh, extra))
 lines.append('  });')
 lines.append('})();')
