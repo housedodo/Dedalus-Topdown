@@ -128,8 +128,11 @@ a dark label band (`07 w_stapler`) over a magenta field with the sprite at the s
 `PROMPTS.md` (one prompt per sheet plus the character-sheet prompt) and the layout to `assets/sheets/layout.json`.
 
 `python3 tools/batch_sheets.py import <images>` resizes each returned sheet to 1536x1536 (x and y separately),
-recognises it by its label bands (or `--sheet NN`), keys each slot and cuts the sprite's original box out of it; a
-redesign that spills out of its box grows the box at the same proportions and bottom-centre, so nothing is clipped.
+recognises it by its label bands (or `--sheet NN`), keys each slot and takes everything drawn in it (a
+redesign may spill out of its old box). The magenta cast that WebP/JPEG leaves on edges is despilled, then the sprite is
+refitted to the old sprite's silhouette: scaled so its height matches the old one (capped by the canvas width), centred
+on the old centre and standing on the old baseline. Canvas size, hitboxes and placement in game therefore stay the same;
+the importer prints a note when a redesign was drawn much larger or smaller than its slot.
 Each cut goes through the same `convert()` as `import_sprites.py`. `--only key,key` imports selected slots.
 Re-running `make` changes the layout file, so only re-make the sheets when you are not waiting on redesigns.
 Tested: renamed, resized (1024x1060) and JPEG'd sheets are recognised and round-trip with a median shape match of 0.99.

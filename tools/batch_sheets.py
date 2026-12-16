@@ -13,9 +13,10 @@ same scale, so the model sees their real relative sizes.
 
 Import: the returned image is resized to the sheet's original size (x and y separately, so a model that changed the
 aspect ratio slightly still lines up), recognised by its label bands if --sheet is not given, then each slot's
-magenta field is keyed. The sprite's original box inside the slot is cut out and handed to import_sprites.convert
-(scale to the game size, outline clean-up). If the redesign spills out of that box, the box grows around it
-(keeping its proportions and its bottom-centre), so nothing is clipped; the sprite then comes out a little smaller.
+magenta field is keyed and de-spilled (lossy sheets leave a magenta cast in the art). The redesign is then refitted
+to the OLD sprite's silhouette: scaled to the old visible height (narrower only if it would leave the canvas), same bottom-centre, on the
+old canvas. However large or small the model drew it, the sprite keeps its in-game size and footprint. Then
+import_sprites.convert scales it to the game size and cleans the outline.
 Character animation sheets are not packed here: their grid is the layout (send them one by one, see PROMPTS.md).
 """
 import json, math, os, re, sys
@@ -167,6 +168,41 @@ def sheet_image(sh, S):
     return _cache[sh['id']]
 
 
+def despill(a):
+    """Lossy sheets (WebP/JPEG) leave a magenta cast in the art next to the keyed field: pull r and b back to g where
+    both sit above it. Real pink/purple art is rare in this office and a cast is always r ~ b > g."""
+    a = a.copy(); r, g, b = (a[..., i].astype(int) for i in range(3))
+    lo = np.minimum(r, b); cast = (a[..., 3] > 0) & (lo - g > 18) & (np.abs(r - b) < 70)
+    d = np.where(cast, lo - g, 0)
+    a[..., 0] = np.clip(r - d, 0, 255); a[..., 2] = np.clip(b - d, 0, 255)
+    return a
+
+
+def fit_silhouette(keyed, m, orig):
+    """Scale the redesign to the old sprite's visible height (narrower if it would not fit the width; same bottom-centre), on a canvas
+    with the old sprite's proportions. However large the model drew it, the sprite keeps its in-game footprint.
+    Returns (image at sheet resolution, old px per sheet px)."""
+    oa = np.array(orig.convert('RGBA'))[..., 3] > 0
+    oys, oxs = np.where(oa)
+    ox0, ox1, oy0, oy1 = oxs.min(), oxs.max() + 1, oys.min(), oys.max() + 1
+    ys, xs = np.where(m)
+    nx0, nx1, ny0, ny1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    W, H = orig.size
+    # height decides (props and people stand on the floor at a set height); width only if it would leave the canvas
+    sc = min((oy1 - oy0) / (ny1 - ny0), W / (nx1 - nx0))                  # old px per sheet px
+    cw, ch = max(1, round(W / sc)), max(1, round(H / sc))
+    out = np.zeros((ch, cw, 4), np.uint8)
+    dx = round((ox0 + ox1) / 2 / sc - (nx0 + nx1) / 2)                 # sheet px -> canvas px offset
+    dy = round(oy1 / sc - ny1)
+    src = keyed
+    for y in range(max(0, ny0), ny1):
+        ty = y + dy
+        if 0 <= ty < ch:
+            x0, x1 = max(nx0, -dx), min(nx1, cw - dx)
+            if x1 > x0: out[ty, x0 + dx:x1 + dx] = src[y, x0:x1]
+    return Image.fromarray(out, 'RGBA'), sc
+
+
 def cut(img, sh, S, only):
     a = np.array(img.resize((SIZE, SIZE), Image.LANCZOS).convert('RGBA'))
     done = []
@@ -183,21 +219,12 @@ def cut(img, sh, S, only):
             m = keyed[..., 3] > 0
             if not m.any():
                 print('empty %-10s %-22s slot %02d: nothing left after the magenta key, skipped' % (s['cat'], s['key'], s['n'])); continue
-            ys, xs = np.where(m)
-            bx0, by0, bx1, by1 = [v - o for v, o in zip(s['box'], (ox, oy, ox, oy))]
-            cx, bw, bh = (bx0 + bx1) / 2, bx1 - bx0, by1 - by0
-            # grow the box (same proportions, same bottom-centre) until the redesign fits in it
-            g = max(1.0, (cx - xs.min()) / (bw / 2), (xs.max() + 1 - cx) / (bw / 2), (by1 - ys.min()) / bh, (ys.max() + 1 - by1 + bh) / bh)
-            W2, H2 = bw * g, bh * g
-            X0, Y0 = round(cx - W2 / 2), round(by1 - H2 + max(0, ys.max() + 1 - by1))
-            out = np.zeros((round(H2), round(W2), 4), np.uint8)
-            sx0, sy0 = max(0, X0), max(0, Y0)
-            sx1, sy1 = min(keyed.shape[1], X0 + out.shape[1]), min(keyed.shape[0], Y0 + out.shape[0])
-            out[sy0 - Y0:sy1 - Y0, sx0 - X0:sx1 - X0] = keyed[sy0:sy1, sx0:sx1]
-            crop = Image.fromarray(out, 'RGBA')
-            if g > 1.02:
-                print('note  %-10s %-22s slot %02d: redesign spills out of its box, shrunk to %.0f%% to fit' % (s['cat'], s['key'], s['n'], 100 / g))
-        orig = IS.decode(S[s['cat']][s['key']]['src'])
+            orig = IS.decode(S[s['cat']][s['key']]['src'])
+            crop, sc = fit_silhouette(despill(keyed), m, orig)
+            g = (s['box'][2] - s['box'][0]) / orig.size[0] * sc  # drawn size vs the old sprite at the sheet's scale
+            if abs(g - 1) > 0.15:
+                print('note  %-10s %-22s slot %02d: redesign drawn at %.0f%% of the old size, refitted to the old silhouette' % (s['cat'], s['key'], s['n'], 100 * g))
+        if s['cat'] == 'carpets': orig = IS.decode(S[s['cat']][s['key']]['src'])
         res, note = IS.convert(crop, s['cat'], orig)
         os.makedirs(os.path.join(IS.OVR, s['cat']), exist_ok=True)
         res.save(os.path.join(IS.OVR, s['cat'], s['key'] + '.png'))
