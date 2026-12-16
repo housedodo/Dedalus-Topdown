@@ -278,10 +278,10 @@
           ...wall(6.4, -14.3, 6.4, -7, [[-10.8, -8.8]]),
           ...wall(6.4, -7, 14.3, -7, [[9.4, 11.4]], { z: 26, extra: { glazed: 62 } }),
           { spr: 'copier', brk: true, obj: true, jammed: true, cx: 9.2, cy: -13 },
-          { spr: 'copier', brk: true, obj: true, jammed: true, cx: -3.6, cy: 4.4 }, { spr: 'copier', brk: true, obj: true, jammed: true, cx: 2.8, cy: -8.6 }, { spr: 'printer', brk: true, cx: 11.6, cy: -13.4 }, { spr: 'shredder', brk: true, cx: 13.4, cy: -11.2, flip: true },
-          { spr: 'cooler_b', brk: true, cx: 7.4, cy: -13.4 }, { spr: 'plant', cx: 13.6, cy: -8.2 },
+          { spr: 'copier', brk: true, obj: true, jammed: true, cx: -3.6, cy: 4.4 }, { spr: 'copier', brk: true, obj: true, jammed: true, cx: 3.4, cy: -8.6 }, { spr: 'printer', brk: true, cx: 11.6, cy: -13.4 }, { spr: 'shredder', brk: true, cx: 13.4, cy: -11.2, flip: true },
+          { spr: 'cooler_b', brk: true, cx: 6.95, cy: -13.4 }, { spr: 'plant', cx: 13.6, cy: -8.2 },
           // break corner by the aisle
-          { spr: 'cooler_a', brk: true, cx: -3.6, cy: 13.4 }, { spr: 'plant', cx: -5.2, cy: 13.6 }, { spr: 'cabinet_grey', cx: 2.4, cy: 13.8 },
+          { spr: 'cooler_a', brk: true, cx: -3.6, cy: 13.4 }, { spr: 'plant', cx: -5.2, cy: 13.6 }, { spr: 'cabinet_grey', cx: 1.6, cy: 13.8 },
         ],
         hazards: [{ type: 'cord', cx: 0.2, cy: -6.8, r: 1.0 }, { type: 'cord', cx: -4.4, cy: 4.4, r: 0.9 }, { type: 'cord', cx: 4.4, cy: 10, r: 0.9 }],
         rules: [{ type: 'shredder', every: 5.5 }, { type: 'alarm', every: 9, theme: 'steam' }],
@@ -406,8 +406,8 @@
       // out along wall a; the other sprites are flipped to face into the room from wall b.
       obstacles: [
         { spr: 'burgerjoint', use: 'counter', cx: -3.0, cy: -3.95 },
-        { spr: 'vending', use: 'vending', cx: -5.1, cy: 0.2, flip: true },
-        { spr: 'vending', use: 'vending', cx: -5.1, cy: 1.5, flip: true },
+        { spr: 'vending', use: 'vending', cx: -5.165, cy: 0.2 },
+        { spr: 'vending', use: 'vending', cx: -5.165, cy: 1.5 },
         { spr: 'dinerset', cx: -1.6, cy: 0.9, flip: true }, { spr: 'dinerset', cx: -3.0, cy: 3.6, flip: true }, { spr: 'dinerset', cx: 1.4, cy: 3.4, flip: true }, { spr: 'dinerset', cx: 2.2, cy: -0.6, flip: true },
         { spr: 'chairstack', cx: -5.4, cy: 4.6, flip: true }, { spr: 'chairstack', cx: -5.4, cy: 5.2, flip: true },
         { spr: 'diner_bin', cx: 5.3, cy: -0.6, flip: true }, { spr: 'palm', cx: 3.0, cy: 5.3, flip: true },

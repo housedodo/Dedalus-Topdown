@@ -566,14 +566,14 @@
       case 'coffee': {
         const brew = Math.max(0, 1 - (tNow - (o.brewT || -9)) / 1.4);
         box(g, x - 0.05, y - 0.05, w + 0.1, h + 0.1, 30, pal.wood || '#8a5a34', { top: '#efe6d2' }); // little counter
-        drawSprite(g, 'coffeemaker', false, x + w * 0.7, y + h * 0.75, 30, 0, 1.4);
+        drawSprite(g, 'coffeemaker', false, x + w * 0.7, y + h * 0.75, 30, 0, 1.15); // ~2 px art pixels like the office sheet
         const on = o.charges > 0, c = P(x + w / 2, y + h / 2, 30);
         g.save(); g.translate(c[0], c[1]);
         if (brew > 0 || on) { g.globalAlpha = 0.5; for (let i = 0; i < 3; i++) { const ph = (tNow * 0.8 + i / 3) % 1; g.fillStyle = '#f4f6f8'; g.beginPath(); g.arc(Math.sin(tNow * 2 + i * 2) * 4, -40 - ph * 22, 2.5 + ph * 3.5, 0, TAU); g.fill(); } g.globalAlpha = 1; }
-        for (let i = 0; i < 2; i++) { g.fillStyle = INK; g.fillRect(-11 + i * 12, 6, 9, 6); g.fillStyle = i < o.charges ? '#ffd35a' : '#59606a'; g.fillRect(-10 + i * 12, 7, 7, 4); }
+        // charges live in the prompt (a pip strip under the machine read as a broken health bar); steam = still has beans
         const pl = DD.player; if (pl && Math.hypot(pl.x - (x + w / 2), pl.y - (y + h / 2)) < 2.1 && !pl.dead && !fPrompted(pl) && !coolerInReach(pl)) {
           g.font = '10px "Press Start 2P", monospace'; g.textAlign = 'center'; g.strokeStyle = '#0b0e14'; g.lineWidth = 4;
-          const msg = o.charges <= 0 ? 'OUT OF BEANS' : pl.hp >= pl.maxHp ? 'FULLY CAFFEINATED' : '[F] BREW +3 HP'; g.strokeText(msg, 0, -66); g.fillStyle = '#ffe9b0'; g.fillText(msg, 0, -66);
+          const msg = o.charges <= 0 ? 'OUT OF BEANS' : pl.hp >= pl.maxHp ? 'FULLY CAFFEINATED' : '[F] BREW +3 HP  (' + o.charges + ' LEFT)'; g.strokeText(msg, 0, -66); g.fillStyle = '#ffe9b0'; g.fillText(msg, 0, -66);
         }
         g.restore();
         break;

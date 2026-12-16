@@ -15,6 +15,7 @@ const CHECKS = [
   ['exits',     'exitqa.js',   ['3'],  /after walking in: reward[\s\S]*NO ERRORS/, /"reach":false/],
   ['onepress',  'onepress.js', [],     /"coffeeUsed":0[\s\S]*NO ERRORS/,    /"coffeeUsed":[1-9]/],
   ['smoke',     'smoke.js',    [],     /NO ERRORS/,                         /FAIL/],
+  ['layout',    'layout.js',   [],     /LAYOUT OK[\s\S]*|NO ERRORS[\s\S]*LAYOUT OK/, /LAYOUT ISSUES|ERRORS /],
   ['career',    'pillars.js',  [],     /back in the mailroom[\s\S]*NO ERRORS/, /FAIL|NO BOSS|NO EXIT/],
 ];
 

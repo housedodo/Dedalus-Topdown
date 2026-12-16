@@ -6,6 +6,21 @@
 (function () {
   'use strict';
   const DD = (window.DD = window.DD || {});
+  // art cohesion: carpets above ~0.38 HSL saturation out-shout the sprites standing on them; cap them (the hue stays)
+  const CARPET_SAT = 0.38;
+  function calmHex(hex) {
+    const n = parseInt(hex.slice(1), 16); let r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    if (s <= CARPET_SAT) return hex;
+    const k = CARPET_SAT / s, to = (c) => Math.round(Math.max(0, Math.min(1, l + (c - l) * k)) * 255);
+    return '#' + ((1 << 24) | (to(r) << 16) | (to(g) << 8) | to(b)).toString(16).slice(1);
+  }
+  function calmCarpet(p) {
+    const o = Object.assign({}, p);
+    for (const k of ['carpet', 'runner', 'tierCarpet']) if (typeof o[k] === 'string' && o[k][0] === '#') o[k] = calmHex(o[k]);
+    return o;
+  }
   const W = (DD.world = { w: 26, h: 26, edge: 1, obstacles: [], staticHazards: [], rules: [], palette: null, def: null, tiers: [], mirrored: false }); // edge = unwalkable baseboard strip
 
   const BRK_HP = { pod: 4, glasswall: 5, desk: 6, sprite: 5, array: 6 };
@@ -34,7 +49,7 @@
     const D = DD.DATA.run, base = def.size || D.baseArena, shrink = D.shrinkPerFloor * (n - 1);
     W.w = Math.max(D.minArena, base.w - shrink);
     W.h = Math.max(D.minArena, base.h - shrink);
-    W.def = def; W.palette = def.palette;
+    W.def = def; W.palette = calmCarpet(def.palette);
     W.reserved = []; // wall stretches the baked decor must leave bare (wall elevators, side doors)
     if (def.elevator && def.elevator.wall) W.reserved.push(W.wallSpot(def.elevator.wall, def.elevator.t).rect);
     W.mirrored = def.mirror !== false && DD.rand() < 0.5;
@@ -106,6 +121,7 @@
       if (d < 3.5 || d > 9 || W.elevAt(x, y) > 0 || W.elevAt(x + w, y + h) > 0 || !clear(x, y, w, h, 1.3)) continue;
       W.obstacles.push({ kind: 'coffee', x, y, w, h, z: 58, brk: false, hp: 0, maxHp: 0, hitT: -9, charges: 2, v: DD.rand(), zb: 0 }); break;
     }
+    tidy();
     W.staticHazards = (def.hazards || []).map(mir);
     W.rules = (def.rules || []).map((r) => Object.assign({ timer: 0 }, r));
     W.gateT = 0; W.gatesOpen = false;
@@ -306,6 +322,37 @@
     }
     return false;
   };
+  // ── placement tidy (tools/qa/layout.js checks the result) ──────────────────────────────────────────────
+  // 1. wall furniture within half a tile of a back wall sits flush against it (a sliver gap reads as floating in iso).
+  // 2. squeeze lanes: a gap between two fixtures that the player body just fits through (2r .. 2r+0.45) jams crowds
+  //    and snags the player on diagonals. The smaller movable piece is nudged to open the lane to 2r+0.55, or, if
+  //    that would collide, pushed flush to close it.
+  const WALL_FURN = /cabinet|vending|cooler|server|rack|pigeonhole|shelf|bookcase|copier|printer|counter|burgerjoint|conveyor|board|filer/;
+  const MOVABLE = /plant|palm|swivel|chair|filer|cooler|bin|box|parcel|pallet|cart|cabinet|printer|copier|sofa|npc|stack|diner|shredder/;
+  function tidy() {
+    const m = W.edge, r = (DD.DATA.player && DD.DATA.player.radius) || 0.4, d = 2 * r;
+    const nm = (o) => o.spr || o.kind || '', solid = (o) => o.kind !== 'rug' && !o.gate;
+    const fits = (o, x, y) => x >= m && y >= m && x + o.w <= W.w - m && y + o.h <= W.h - m && !W.obstacles.some((q) => q !== o && solid(q) && x < q.x + q.w + 0.05 && x + o.w > q.x - 0.05 && y < q.y + q.h + 0.05 && y + o.h > q.y - 0.05);
+    for (const o of W.obstacles) {
+      if (!solid(o) || !WALL_FURN.test(nm(o))) continue;
+      const gb = o.x - m, ga = o.y - m;
+      if (gb > 0.02 && gb < 0.5 && gb <= ga && fits(o, m, o.y)) o.x = m;
+      else if (ga > 0.02 && ga < 0.5 && fits(o, o.x, m)) o.y = m;
+    }
+    for (let pass = 0; pass < 2; pass++) for (const o of W.obstacles) for (const q of W.obstacles) {
+      if (o === q || !solid(o) || !solid(q)) continue;
+      const gx = Math.max(q.x - (o.x + o.w), o.x - (q.x + q.w)), gy = Math.max(q.y - (o.y + o.h), o.y - (q.y + q.h));
+      if (gx > 0 && gy > 0) continue;                               // diagonal neighbours: no lane between them
+      const g = Math.max(gx, gy); if (g < d || g >= d + 0.45) continue;
+      const mv = MOVABLE.test(nm(q)) && (!MOVABLE.test(nm(o)) || q.w * q.h <= o.w * o.h) ? q : MOVABLE.test(nm(o)) ? o : null;
+      if (!mv) continue;
+      const other = mv === o ? q : o, onX = gx >= gy, sgn = onX ? Math.sign(mv.x - other.x) : Math.sign(mv.y - other.y), push = d + 0.55 - g, pull = -(g - 0.07); // pull stops 0.07 short: fits() keeps a 0.05 clearance, so a true flush pull never fit
+      for (const dlt of [push, pull]) {
+        const nx = onX ? mv.x + sgn * dlt : mv.x, ny = onX ? mv.y : mv.y + sgn * dlt;
+        if (fits(mv, nx, ny)) { mv.x = nx; mv.y = ny; break; }
+      }
+    }
+  }
   W.hitsObstacle = function (x, y, r) {
     const m = W.edge;
     if (x < r + m || y < r + m || x > W.w - r - m || y > W.h - r - m) return true;

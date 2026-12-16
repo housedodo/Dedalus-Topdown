@@ -47,5 +47,12 @@
   };
 
   window.addEventListener('keydown', (e) => { if (e.code === 'Backquote') dev.visible = !dev.visible; });
+  // Read-only snapshot for browser playtests (web-game-playtest's expectState): milestones, never mutated by the test.
+  window.render_game_to_text = () => {
+    const G = DD.game || {}, P = DD.player || {}, E = (DD.enemies && DD.enemies.list) || [];
+    return JSON.stringify({ state: G.state || null, phase: G.phase || null, floor: G.floorN || 0, director: (DD.director && DD.director.state) || null,
+      hp: P.hp != null ? P.hp : null, dead: !!P.dead, enemies: E.filter((e) => !e.dead).length, kills: (G.runStats && G.runStats.kills) || 0,
+      exitOpen: !!G.exit, budget: P.sev != null ? P.sev : null });
+  };
   if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', build); else build();
 })();

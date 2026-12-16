@@ -100,6 +100,7 @@ node tools/qa/run.js
 | floors | `tools/qa/floorqa.js` | Floors 1–4 load without errors. Saves front-corner (apron), cooler and cabinet shots for scale, and walks the cooler prompt edge. |
 | exits | `tools/qa/exitqa.js` | 24 floor loads: exit door on a back wall, reachable, side doors never on top of it. Walking into the open door leads to the Performance Review. |
 | onepress | `tools/qa/onepress.js` | One [F] between a cooler and the coffee machine uses exactly one of them. |
+| layout | `tools/qa/layout.js` | Placement audit (built on the playtest ideas of the web-game-playtest skill: drive the game through `window.render_game_to_text()`, assert on state, never on pixels). Floors 1–4 in both mirror states plus breakroom, side rooms and mailroom: open-floor ratio, walk-lane connectivity at player radius + 0.45, sealed pockets, unreachable interactables or exit, tight gaps a player snags on, furniture floating off a wall, F-prompt clashes, and the share of the floor hidden behind props. |
 | smoke | `tools/qa/smoke.js` | Title → five floors with combat, rewards, breakroom and shop, then death: no errors. |
 | career | `tools/qa/pillars.js` | Mailroom purchases → four floors with bosses, overtime, props, both side rooms and lunch perks → Exit Interview payout → back in the Mailroom. |
 
@@ -110,3 +111,15 @@ Manual pass for each release (2 minutes):
 3. Each [F] prompt appears only when F does something, and only one prompt at a time.
 4. Floor 3: the exit door and any side doors stand on the mezzanine with their full height and the wall above intact.
 5. Shrink the window to 1024×576: no HUD text is cut off.
+
+## Layout and cohesion pass
+
+Run after the art-cohesion request. What changed and why:
+
+- **Layout audit (`layout.js`).** Reports per room; limits are 0 sealed pockets, 0 unreachable interactables, ≤6 tight gaps, 0 off-wall furniture, 0 prompt clashes. Strip props are scattered at random, so about one load in ten can land one tight gap over the limit; rerun before treating that as a regression.
+- **Placement tidy (`world.js` `tidy()`).** Wall furniture within 0.5 tiles of a wall snaps flush. Movable props that leave a 1–1.5 player-width gap (a snag, not a lane) are either opened to a clean lane or closed flush.
+- **Occluder fade (`render.js`).** Any prop in front of the player whose sprite covers ≥30 % of the player's box fades to 42 % opacity. The audit measured 20–32 % of the walkable floor hidden behind props on the big floors before this.
+- **Art cohesion (`tools/artfx.py`).** Every sprite sheet goes through one finish: light cut-out fringes become the outline ink `#111b24`. The finer-grained UI-sheet props, the Burger Joint and Stevie are re-gridded to the office sheet's 2 px art pixel and flattened to an adaptive palette (no dither), so they stop reading as a second, smoother style.
+- **Shared grade (`index.html`).** `#game { filter: saturate(.86) contrast(.94) sepia(.07) brightness(1.02) }` sits over the world canvas only; the DOM HUD stays crisp. Carpets are capped at 0.38 HSL saturation (`world.js` `calmCarpet`). The CRT lines are fainter and at a 4 px pitch so they don't beat against the zoom.
+- **Pixel grid.** On HiDPI screens auto zoom snaps to whole device pixels per art pixel, and the camera moves in whole device pixels. At 1× DPR the quarter-step zoom stays (1.25 at 1280×720), so some art pixels are 1 px and some 2 px: the cost of keeping the framing.
+- **Fixes from the review.** Breakroom vending machines unflipped (their text was mirrored). No floating second EXIT over side-room doors that already have a lit sign. No TICKETS counter in rooms without tickets. Coffee-machine charges moved into its prompt (the pip strip read as a broken health bar). The lunch-menu LUNCH BREAK sign no longer sits under Stevie's bubble.

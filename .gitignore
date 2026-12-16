@@ -1,3 +1,4 @@
 # test screenshots written by local scripts
 /*.png
 undefined/
+tools/__pycache__/

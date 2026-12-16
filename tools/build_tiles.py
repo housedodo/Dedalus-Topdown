@@ -9,6 +9,9 @@ Writes src/tiles.js with
 
 Usage: python3 tools/build_tiles.py   (needs Pillow, numpy, scipy)
 """
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from artfx import clean_edge
 import base64, io, json, os
 import numpy as np
 from PIL import Image
@@ -124,7 +127,7 @@ PROPS = {
 prop_data = {}
 for key, (rect, s, opt) in PROPS.items():
     im = cut(rect, keep='one' if opt.get('one') else 'all', drop_shadow=opt.get('shadow', False))
-    im = scale(im, s)
+    im = clean_edge(scale(im, s))   # artfx: fringe -> outline colour
     ax, ay, fw, fh = footprint(im)
     prop_data[key] = {'src': png_uri(im), 'w': im.width, 'h': im.height, 'ax': ax, 'ay': ay, 'fw': fw, 'fh': fh}
 

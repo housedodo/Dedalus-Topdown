@@ -25,6 +25,9 @@
     iso.vw = vw; iso.vh = vh;
     const raw = Math.min(vw / 1300, vh / 720) * 1.3, pick = DD.settings && DD.settings.scale; // Employee Handbook: pixel scale (auto = close camera like the reference shots)
     iso.zoom = pick && pick !== 'auto' ? +pick : Math.max(0.5, Math.min(2.5, Math.floor(raw * 4) / 4)); // snapped to quarter steps
+    // art cohesion: on HiDPI screens snap to a whole number of device pixels per art pixel, so every sprite pixel is the
+    // same size (a 1.25 zoom draws some art pixels 1 px wide and others 2, which makes clean pixel art look smeared)
+    if ((!pick || pick === 'auto') && dpr >= 1.5) iso.zoom = Math.max(1, Math.round(raw * dpr)) / dpr;
     vig = null;
   };
 
@@ -52,6 +55,37 @@
     if (front && !behind) return Math.min(pd - 0.02, DD.clamp(px, x0, x1) + DD.clamp(py, y0, y1)); // every slice behind
     return DD.clamp(px, x0, x1) + DD.clamp(py, y0, y1); // diagonal neighbours: closest point
   };
+  // ── occluder fade ─────────────────────────────────────────────────────────
+  // Anything drawn in front of the player that covers a good part of their sprite fades to OCC_ALPHA, so the player is
+  // never lost behind cubicle partitions, glass walls or tall cabinets (tools/qa/layout.js measures how much floor that is).
+  // A faded fixture is drawn to an offscreen layer first, so its own globalAlpha changes cannot undo the fade.
+  const OCC_ALPHA = 0.42;
+  const isoX = (x, y) => (x - y) * 32, isoY = (x, y) => (x + y) * 16;
+  R.occludes = function (o, px, py) {
+    if (o.broken || o.open || o.kind === 'rug') return false;
+    if (!(px < o.x + o.w + 0.25 && py < o.y + o.h + 0.25) || px + py > o.x + o.w + o.y + o.h - 0.1) return false; // only things in front
+    const S = o.spr && DD.propData && DD.propData[o.spr], hgt = S ? S.h - (S.fw + S.fh) * 16 : (o.z || 30);
+    const L = isoX(o.x, o.y + o.h), Rr = isoX(o.x + o.w, o.y), top = isoY(o.x, o.y) - hgt - (o.zb || 0), bot = isoY(o.x + o.w, o.y + o.h);
+    const cx = isoX(px, py), cy = isoY(px, py) - (W0().tiers.length ? W0().elevAt(px, py) : 0);
+    const ox = Math.max(0, Math.min(cx + 11, Rr) - Math.max(cx - 11, L)) / 22, oy = Math.max(0, Math.min(cy - 8, bot) - Math.max(cy - 70, top)) / 62;
+    return ox * oy > 0.3;
+  };
+  const W0 = () => DD.world;
+  function fadeStep(o, P) {
+    const want = !P.dead && DD.game.state !== 'title' && R.occludes(o, P.x, P.y) ? OCC_ALPHA : 1;
+    o.fadeK = o.fadeK === undefined ? want : o.fadeK + (want - o.fadeK) * 0.18;
+    if (Math.abs(o.fadeK - want) < 0.01) o.fadeK = want;
+  }
+  let layer = null, lctx = null;
+  function faded(o, f) {
+    return () => {
+      if (!(o.fadeK < 0.995)) return f();
+      if (!layer || layer.width !== cv.width || layer.height !== cv.height) { layer = document.createElement('canvas'); layer.width = cv.width; layer.height = cv.height; lctx = layer.getContext('2d'); }
+      lctx.setTransform(1, 0, 0, 1, 0, 0); lctx.clearRect(0, 0, layer.width, layer.height); lctx.setTransform(ctx.getTransform()); lctx.imageSmoothingEnabled = false;
+      const main = ctx; ctx = lctx; try { f(); } finally { ctx = main; }
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = o.fadeK; ctx.drawImage(layer, 0, 0); ctx.restore();
+    };
+  }
   // UI-sheet art (DD.uiArt) as images: weapon icons, hit FX, the cook
   const UIM = {};
   const uim = (k) => { let i = UIM[k]; if (!i) { i = UIM[k] = new Image(); i.src = (DD.uiArt && DD.uiArt[k]) || ''; } return i.complete && i.width ? i : null; };
@@ -867,6 +901,8 @@
     if (op > 0) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, 26, 13, 0, 0, TAU * op); ctx.stroke(); }
     ctx.restore();
     const lx = o[0], ly = o[1] - H - 30 - p * 3;
+    // a plain exit door already carries its lit EXIT sign; a floating second "EXIT" over it read as a glitch
+    if (X.door === 'exit' && (!X.label || X.label === 'EXIT')) return;
     ctx.save(); ctx.font = '700 18px Oswald, "Arial Narrow", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.strokeText(X.label || 'EXIT', lx, ly); ctx.fillStyle = '#ffe9a0'; ctx.fillText(X.label || 'EXIT', lx, ly); ctx.restore();
   }
   function drawDoors() {
@@ -925,7 +961,9 @@
     const W = DD.world, P = DD.player;
     for (const d of DD.fx.decals) stamp(d); DD.fx.decals.length = 0;
     ctx.save();
-    ctx.translate(vw / 2, vh / 2); ctx.scale(iso.zoom, iso.zoom); ctx.translate(-iso.camSX, -iso.camSY);
+    { const zd = iso.zoom * dpr; // pixel-snapped camera: the world moves in whole device pixels, so sprites don't shimmer
+      ctx.translate(Math.round(vw / 2 * dpr) / dpr, Math.round(vh / 2 * dpr) / dpr); ctx.scale(iso.zoom, iso.zoom);
+      ctx.translate(-Math.round(iso.camSX * zd) / zd, -Math.round(iso.camSY * zd) / zd); }
     ctx.drawImage(ground.c, ground.ox, ground.oy);
     ctx.drawImage(dcv, ground.ox, ground.oy);
     drawDoors(); drawObstacleShadows(); drawLitter();
@@ -935,10 +973,11 @@
 
     const items = [];
     for (const o of W.obstacles) {
-      if (o.draw) { items.push({ d: R.obstacleKey(o, 0, 1, P.x, P.y), f: () => o.draw(ctx, o) }); continue; } // chairs, mailroom NPCs
+      fadeStep(o, P);
+      if (o.draw) { items.push({ d: R.obstacleKey(o, 0, 1, P.x, P.y), f: faded(o, () => o.draw(ctx, o)) }); continue; } // chairs, mailroom NPCs
       const n = DD.decor.segments(o);
-      if (n === 1) { items.push({ d: R.obstacleKey(o, 0, 1, P.x, P.y), f: () => DD.decor.drawObstacle(ctx, o, W.palette) }); continue; }
-      for (let i = 0; i < n; i++) items.push({ d: R.obstacleKey(o, i / n, (i + 1) / n, P.x, P.y), f: () => DD.decor.drawObstacle(ctx, o, W.palette, i / n, (i + 1) / n) });
+      if (n === 1) { items.push({ d: R.obstacleKey(o, 0, 1, P.x, P.y), f: faded(o, () => DD.decor.drawObstacle(ctx, o, W.palette)) }); continue; }
+      for (let i = 0; i < n; i++) items.push({ d: R.obstacleKey(o, i / n, (i + 1) / n, P.x, P.y), f: faded(o, () => DD.decor.drawObstacle(ctx, o, W.palette, i / n, (i + 1) / n)) });
     }
     const lift = (x, y, f) => () => { const z = W.tiers.length ? W.elevAt(x, y) : 0; if (!z) return f(); ctx.save(); ctx.translate(0, -z); f(); ctx.restore(); };
     if (DD.game.exit && !DD.game.exit.wall) { const X = DD.game.exit; items.push({ d: X.x + X.y - 0.5, f: () => drawExit(X) }); } // wall exits draw with the walls (drawDoors)

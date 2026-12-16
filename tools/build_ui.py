@@ -11,7 +11,9 @@ Background is removed by flood-filling the sheet colour in from the crop border.
 
 Usage: python3 tools/build_ui.py   (needs Pillow, numpy, scipy)
 """
-import base64, io, os
+import base64, io, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from artfx import unify
 import numpy as np
 from PIL import Image
 from scipy import ndimage
@@ -278,7 +280,8 @@ for k, v in CUTS.items():
     lines.append("  %s: '%s'," % (k, uri(im)))
 frames = stevie()
 for k, i, sc in (('cook_idle', 0, 0.3), ('cook_wipe', 1, 0.3), ('cook_grill', 2, 0.3), ('cook_serve', 3, 0.3), ('cook_thumb', 3, 0.3), ('cook_big', 0, 0.5)):
-    im = scaled(frames[i], sc); print('  %-11s %dx%d' % (k, im.width, im.height)); lines.append("  %s: '%s'," % (k, uri(im)))
+    im = scaled(frames[i], sc); im = unify(im, chunk=4 if sc < 0.4 else 1, colors=32)   # in game 1 frame px = 0.46 world px
+    print('  %-11s %dx%d' % (k, im.width, im.height)); lines.append("  %s: '%s'," % (k, uri(im)))
 lines.append('};')
 lines.append('  Object.assign(DD.propData || (DD.propData = {}), {')
 for k, v in PROPS.items():
@@ -286,6 +289,7 @@ for k, v in PROPS.items():
     if sh == 'ref': im, pt = booth(); im = scaled(im, sc); pt = tuple(round(v * sc, 1) for v in pt)
     else: im = cut(sh, box, tol, False, sc)
     if len(v) > 4 and v[4]: im, pt = isofix(im, pt)
+    im = unify(im, chunk=2, colors=40)   # artfx: same pixel grid, flat tones and outline as the office sheet
     ax, ay, fw, fh = footprint(im)
     print('  %-11s %dx%d  foot %.2f x %.2f%s' % (k, im.width, im.height, fw, fh, '  cook %s' % (pt,) if pt else ''))
     extra = ', cook: [%s]' % ', '.join(str(float(v)) for v in pt) if pt else ''   # head x, head top y, counter line y, full height

@@ -76,6 +76,15 @@ remove edge fringes, scale it to the 74 px person and wire it into the game.
   his legs, and his full height. The game draws him from that mark, so he always lands behind the counter.
 - JPEG is fine on magenta: the pink rim from compression is despilled. Lossless PNG is still slightly cleaner.
 
+## What the build does to your art
+
+`tools/artfx.py` runs on every sprite, so you don't need to hand-match these:
+
+- light pixels on the cut-out edge become the outline ink `#111b24`;
+- UI-sheet props, the booth and Stevie are snapped to a 2 px art-pixel grid and flattened to about 32–40 colours with no dither.
+
+Fine detail smaller than 2 game pixels (thin text, 1 px highlights) will not survive. Paint signage letters at least 3 art pixels tall.
+
 ## Reference palette (sampled from the game)
 
 | Role | Hex |

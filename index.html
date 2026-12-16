@@ -54,7 +54,10 @@
   #clock.ot small { color: #ff8a7a; } #clock.ot b { color: #ff5a4c; }
   #floorName, #waveInfo { font-family: var(--pix) !important; font-size: 10px !important; letter-spacing: .06em !important; color: #fff !important; text-shadow: 2px 2px 0 #141a2e !important; }
   #waveInfo { font-size: 8px !important; }
-  #stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 50; background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.08) 2px 3px); }
+  #stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 50; background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 3px, rgba(0,0,0,.05) 3px 4px); }
+  /* art cohesion grade: one shared colour finish over the whole world (sprite sheets, procedural fixtures, FX) so the
+     sources read as one palette: a touch less saturation and contrast, a warm fluorescent-office cast. The HUD is DOM and stays crisp. */
+  #game { filter: saturate(0.86) contrast(0.94) sepia(0.07) brightness(1.02); }
   .hud-bl { position: absolute; bottom: 18px; left: max(16px, env(safe-area-inset-left, 0px)); display: flex; align-items: flex-end; gap: 14px; }
   .hud-br { position: absolute; bottom: 18px; right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 8px; justify-items: end; max-width: 46vw; }
   .vitals { display: grid; gap: 7px; }
@@ -194,7 +197,7 @@
     --chi: 'Jersey 10', 'Press Start 2P', ui-monospace, monospace; --micro: 'Silkscreen', 'Press Start 2P', ui-monospace, monospace;
   }
   #stage:not(.crt)::after { display: none; }
-  #stage.crt::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 51; background: repeating-linear-gradient(90deg, rgba(255,60,60,.035) 0 1px, rgba(60,255,60,.03) 1px 2px, rgba(60,60,255,.035) 2px 3px); }
+  #stage.crt::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 51; background: repeating-linear-gradient(90deg, rgba(255,60,60,.02) 0 1px, rgba(60,255,60,.015) 1px 2px, rgba(60,60,255,.02) 2px 3px); }
   img { image-rendering: pixelated; }
   .screen.clear { background: none; }
   .screen { background: rgba(16, 22, 34, .78); }
@@ -348,6 +351,7 @@
   .skill { background: #2a3446; }
   .cbox { display: grid; grid-template-columns: 22px auto 78px; align-items: center; gap: 8px; background: var(--beige); border: 2px solid #1c2230; box-shadow: inset 0 0 0 2px #ece6d8, 4px 4px 0 rgba(10,14,24,.5); padding: 6px 10px; }
   .cbox span { font: 400 18px/1 var(--chi); color: var(--navy); }
+  .cbox[hidden] { display: none; }
   .cbox b { font: 13px/1 var(--pix); color: var(--navy); text-align: right; }
   .wavebox { background: var(--beige); border: 2px solid #1c2230; box-shadow: inset 0 0 0 2px #ece6d8, 3px 3px 0 rgba(10,14,24,.5); padding: 6px 10px 7px; min-width: 240px; width: max-content; max-width: 46vw; display: grid; gap: 5px; }
   .wavebox #waveInfo { color: var(--navy) !important; text-shadow: none !important; font: 8px/1.2 var(--pix) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* box grows to fit its label; never clips mid-word */
@@ -369,7 +373,7 @@
   .lunch-body { display: grid; grid-template-columns: minmax(150px, 230px) minmax(0, 1fr); gap: 14px; padding: 14px 16px 6px; }
   .lunch-cook { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: linear-gradient(#e9dfc6 0 88%, #b8ad96 88% 89%, #d8cdb2 89%); border: 2px solid #1c2230; padding: 8px 6px 0; min-height: 260px; overflow: hidden; }
   .lunch-cook img { width: 100%; max-width: 200px; display: block; image-rendering: pixelated; }
-  .lunch-cook .neon { position: absolute; right: 6px; top: 64px; font: 400 15px/0.95 var(--chi); color: #ff7a6a; text-shadow: 0 0 6px rgba(255,90,70,.8); border: 2px solid #5fd0ff; box-shadow: 0 0 6px rgba(95,208,255,.7); padding: 3px 5px; letter-spacing: .06em; background: #1c2230; animation: blink 2.4s steps(1) infinite; }
+  .lunch-cook .neon { position: static; order: -1; align-self: flex-end; margin-bottom: auto; flex: none; /* in flow above the bubble, so the bubble never covers it */ font: 400 15px/0.95 var(--chi); color: #ff7a6a; text-shadow: 0 0 6px rgba(255,90,70,.8); border: 2px solid #5fd0ff; box-shadow: 0 0 6px rgba(95,208,255,.7); padding: 3px 5px; letter-spacing: .06em; background: #1c2230; animation: blink 2.4s steps(1) infinite; }
   .bubble { align-self: stretch; position: relative; background: #fffaf0; border: 2px solid #1c2230; padding: 8px 10px; font: 10px/1.6 var(--micro); color: var(--navy); letter-spacing: .03em; margin-bottom: 8px; min-height: 52px; }
   .bubble::after { content: ''; position: absolute; left: 50%; bottom: -10px; border: 8px solid transparent; border-top-color: #1c2230; border-bottom: 0; }
   .lunch-menu { display: flex; flex-direction: column; min-width: 0; }
