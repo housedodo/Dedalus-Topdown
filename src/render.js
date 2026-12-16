@@ -805,7 +805,9 @@
   function drawCook() {
     const B = DD.breakroom, c = B.cook, spot = B.cookSpot(); if (!c || !spot) return;
     const key = c.state === 'idle' ? 'cook_idle' : 'cook_' + c.state, im = uim(key); if (!im) return;
-    const T = DD.game.time, fx = sx(spot.x, spot.y), fy = sy(spot.x, spot.y);
+    const T = DD.game.time, o = spot.o, S = DD.decor.sprite(o.spr), at = S && S.d.cook; // booth art marks where its cook stands (head top)
+    const fx = at ? sx(o.x + o.w, o.y + o.h) + (o.flip ? -1 : 1) * (at[0] - Math.round(S.d.ax)) : sx(spot.x, spot.y);
+    const fy = at ? sy(o.x + o.w, o.y + o.h) + at[1] - S.d.ay + R.personH : sy(spot.x, spot.y);
     const sc = R.cookScale, w = im.width * sc, h = im.height * COOK_CROP * sc;
     const bx = fx + (c.state === 'wipe' ? Math.sin(T * 6) * 2 : 0), headY = fy - R.personH + (c.state === 'idle' ? Math.sin(T * 2) * 0.6 : 0);
     ctx.drawImage(im, 0, 0, im.width, im.height * COOK_CROP, Math.round(bx - w / 2), Math.round(headY), w, h);
@@ -816,9 +818,12 @@
     const words = text.split(' '), lines = []; let cur = '';
     for (const wd of words) { const t = cur ? cur + ' ' + wd : wd; if (ctx.measureText(t).width > 190 && cur) { lines.push(cur); cur = wd; } else cur = t; }
     if (cur) lines.push(cur);
-    const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 14, h = lines.length * 12 + 10, bx = Math.round(x - w / 2), by = Math.round(y - h - 12);
+    const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 14, h = lines.length * 12 + 10;
+    // keep the bubble on screen: below the HUD's top strip (84 px) and off the side edges (world units = px / zoom)
+    const z = iso.zoom, top = iso.camSY + (-vh / 2 + 84) / z, left = iso.camSX + (-vw / 2 + 12) / z, right = iso.camSX + (vw / 2 - 12) / z;
+    const bx = Math.round(DD.clamp(x - w / 2, left, right - w)), by = Math.round(Math.max(y - h - 12, top)), tx = DD.clamp(x, bx + 8, bx + w - 8);
     ctx.fillStyle = INK; ctx.fillRect(bx - 2, by - 2, w + 4, h + 4); ctx.fillStyle = '#fffaf0'; ctx.fillRect(bx, by, w, h);
-    ctx.beginPath(); ctx.moveTo(x - 6, by + h); ctx.lineTo(x + 2, by + h + 10); ctx.lineTo(x + 6, by + h); ctx.closePath(); ctx.fillStyle = INK; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(tx - 6, by + h); ctx.lineTo(tx + 2, by + h + 10); ctx.lineTo(tx + 6, by + h); ctx.closePath(); ctx.fillStyle = INK; ctx.fill();
     ctx.fillStyle = '#283850'; lines.forEach((l, i) => ctx.fillText(l, bx + 7, by + 6 + i * 12));
     ctx.restore();
   }
@@ -937,7 +942,7 @@
     if (DD.game.exit && !DD.game.exit.wall) { const X = DD.game.exit; items.push({ d: X.x + X.y - 0.5, f: () => drawExit(X) }); } // wall exits draw with the walls (drawDoors)
     for (const p of DD.loot.list) items.push({ d: p.x + p.y, f: lift(p.x, p.y, () => drawPickup(p)) });
     for (const l of DD.combat.lobs) { const k = DD.clamp(l.t / l.T, 0, 1), wx = l.x0 + (l.x1 - l.x0) * k, wy = l.y0 + (l.y1 - l.y0) * k; items.push({ d: wx + wy + 0.3, f: () => drawLob(l) }); }
-    if (DD.game.phase === 'breakroom') { const sp = DD.breakroom.cookSpot(); if (sp) items.push({ d: sp.o.x + sp.o.w / 2 + sp.o.y + sp.o.h / 2 + 0.01, f: drawCook }); }
+    if (DD.game.phase === 'breakroom') { const sp = DD.breakroom.cookSpot(); if (sp) { const n = DD.decor.segments(sp.o); let d = -1e9; for (let i = 0; i < n; i++) d = Math.max(d, R.obstacleKey(sp.o, i / n, (i + 1) / n, P.x, P.y)); items.push({ d: d + 0.001, f: drawCook }); } } // the cook stands inside the booth art: always right after the counter's last slice, so the player's near-sort cannot bury him
     for (const e of DD.enemies.list) if (!e.dead) items.push({ d: e.x + e.y, f: lift(e.x, e.y, () => drawEnemy(e)) });
     for (const w of DD.props.wrecks) items.push({ d: w.x + w.y - 0.6, f: () => DD.props.drawWreck(ctx, w) });
     for (const c of DD.bosses.corpses) items.push({ d: c.x + c.y, f: () => drawCorpse(c) });

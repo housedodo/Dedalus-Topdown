@@ -60,6 +60,67 @@ def footprint(im):  # same rule as build_tiles.py: front corner = lowest pixel, 
     half = ys >= (ys.min() + yb) / 2; xl, xr = xs[half].min(), xs[half].max() + 1
     return round(ax, 1), int(yb), round(max(0.25, (ax - xl) / 32.0), 2), round(max(0.25, (xr - ax) / 32.0), 2)
 
+def isofix(im, pt=None):  # pt: an anchor (x, y) in im, carried through the shear and crop  # shear each face vertically so the base edges run at the floor's 2:1 slope (art drawn at a shallower angle)
+    pm = np.array(im).astype(float); pm[:, :, :3] *= pm[:, :, 3:4] / 255.0
+    a = pm[:, :, 3] > 0; H, Wd = a.shape
+    cols = np.array([x for x in range(Wd) if a[:, x].any()]); yb = np.array([np.where(a[:, x])[0].max() for x in cols])
+    xc = float(cols[yb >= yb.max() - 1].mean())
+    def slope(sel):  # fit the base edge, skipping the outer 6% (posts / overhangs stick out there)
+        x, y = cols[sel], yb[sel]; m = (x > cols.min() + Wd * 0.06) & (x < cols.max() - Wd * 0.06)
+        return abs(np.polyfit(x[m], y[m], 1)[0])
+    sl, sr = slope(cols < xc - 3), slope(cols > xc + 3)
+    xs = np.arange(Wd); d = np.where(xs < xc, (sl - 0.5) * (xc - xs), (sr - 0.5) * (xs - xc))  # vertical offset per column
+    pad = int(np.ceil(max(0, -d.min()))); out = np.zeros((H + pad + 1, Wd, 4))
+    from scipy.ndimage import map_coordinates
+    yy, xx = np.mgrid[0:H + pad + 1, 0:Wd].astype(float); src_y = yy - pad - d[None, :]
+    for c in range(4): out[:, :, c] = map_coordinates(pm[:, :, c], [src_y, xx], order=1, cval=0)
+    al = out[:, :, 3:4]; rgb = np.where(al > 0, out[:, :, :3] * 255.0 / np.maximum(al, 1), 0)
+    im = Image.fromarray(np.dstack([np.clip(rgb, 0, 255), np.where(al[:, :, 0] >= 110, 255, 0)]).astype(np.uint8), 'RGBA')
+    a = np.array(im); n = 0
+    def defringe(v):  # v: a view whose axis 0 runs toward the edge; drop up to 2 edge pixels much lighter than the art just inside
+        nonlocal n; lum = v[:, :, :3].astype(int).sum(2) // 3
+        for x in range(v.shape[1]):
+            for _ in range(2):
+                ys = np.where(v[:, x, 3] > 0)[0]
+                if len(ys) < 6: break
+                e = ys.max(); ref = np.median(lum[e - 5:e - 1, x])
+                if lum[e, x] > ref + 35: v[e, x, 3] = 0; n += 1
+                else: break
+    # light sheet-background pixels left around the base and the sides read as a ragged white edge on the dark carpet
+    defringe(a); defringe(a.transpose(1, 0, 2)); defringe(a.transpose(1, 0, 2)[::-1])
+    im = Image.fromarray(a, 'RGBA'); bb = im.getbbox()
+    print('    isofix slopes %.2f / %.2f -> 0.50, %d fringe px' % (sl, sr, n))
+    if pt is not None: pt = (round(pt[0] - bb[0], 1), round(pt[1] + pad + d[int(round(pt[0]))] - bb[1], 1))
+    return im.crop(bb), pt
+
+def booth():  # Burger Joint booth, cut from the user's redesign (assets/burgerjoint-ref.webp, an in-game mock-up) by an outline traced on it
+    from PIL import ImageDraw
+    src = np.array(Image.open(os.path.join(ROOT, 'assets', 'burgerjoint-ref.webp')).convert('RGB')).astype(float)
+    X0, Y0, X1, Y1 = 560, -40, 920, 340          # reference coords; the roof's back runs above the screenshot's top edge
+    H, W = Y1 - Y0, X1 - X0
+    a = np.zeros((H, W, 3)); a[-Y0:, :] = src[0:Y1, X0:X1]
+    def poly(pts):
+        m = Image.new('L', (W, H), 0); ImageDraw.Draw(m).polygon([(x - X0, y - Y0) for x, y in pts], fill=255); return np.array(m) > 0
+    roof = poly([(572, 80), (660, 122), (906, 13), (817, -28)])
+    a[roof & (np.arange(H)[:, None] + Y0 < 4)] = np.median(src[30:60, 640:700].reshape(-1, 3), axis=0)  # complete the flat roof
+    mask = (poly([(817, -28), (906, 13), (904, 61), (885, 68), (885, 155), (903, 157), (903, 169), (894, 174), (894, 231), (681, 322),
+                  (573, 270), (571, 125), (571, 80)]) | roof) & ~poly([(885, 66), (920, 66), (920, 155), (885, 155)])
+    for y, x in zip(*np.where(poly([(640, 300), (700, 300), (700, 340), (640, 340)]) & mask)):  # the mock-up's player hides the front corner:
+        dx = -26 if x + X0 < 681 else 26; a[y, x] = a[y - 12, x + dx]                          # rebuild it from the tiles one module along
+    cook = poly([(741, 123), (779, 123), (783, 150), (774, 192), (764, 206), (734, 206), (729, 160)])  # Stevie is drawn live: paint him out
+    b = a.copy()
+    for _ in range(400):
+        b = np.where(cook[:, :, None], (np.roll(b, 1, 0) + np.roll(b, -1, 0) + np.roll(b, 1, 1) + np.roll(b, -1, 1)) / 4, a)
+    im = Image.fromarray(np.dstack([b, mask * 255]).astype(np.uint8), 'RGBA'); bb = im.getbbox()
+    return im.crop(bb), (760 - X0 - bb[0], 124 - Y0 - bb[1])   # + where the mock-up's cook stands: head top-centre
+
+def scaled(im, scale):  # premultiplied resize + hard alpha (same as cut())
+    w, h = max(1, round(im.width * scale)), max(1, round(im.height * scale))
+    pm = np.array(im).astype(float); pm[:, :, :3] *= pm[:, :, 3:4] / 255.0
+    r = np.array(Image.fromarray(pm.astype(np.uint8), 'RGBA').resize((w, h), Image.LANCZOS)).astype(float)
+    al = r[:, :, 3:4]; rgb = np.where(al > 0, r[:, :, :3] * 255.0 / np.maximum(al, 1), 0)
+    return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), np.where(al[:, :, 0] >= 110, 255, 0)]).astype(np.uint8), 'RGBA')
+
 CUTS = {
     'logo':       ('m', (55, 150, 610, 350), 34, False),
     'mug':        ('r', (343, 458, 399, 504), 0, True),    # benefit-card emblems keep their coloured frame
@@ -167,10 +228,10 @@ CUTS = {
     'cash':       ('o', (1041, 573, 1126, 640), 24, False),
     'medal':      ('o', (1187, 570, 1246, 644), 24, False),
 }
-# world props: (sheet, box, tol, scale); scale puts the sheet art at character size next to the player
+# world props: (sheet, box, tol, scale[, isofix]); scale puts the sheet art at character size next to the player
 PROPS = {
     'vending':    ('b', (48, 508, 184, 718), 22, 0.46),
-    'burgerjoint':('b', (227, 502, 476, 724), 22, 0.7),
+    'burgerjoint':('ref', None, 0, 0.54, True),   # the user's redesigned booth (booth()); True: isofix the base to the floor slope
     'dinerset':   ('b', (556, 603, 682, 717), 22, 0.62),
     'chairstack': ('b', (500, 618, 555, 705), 22, 0.6),
     'diner_bin':  ('b', (673, 633, 732, 717), 22, 0.5),
@@ -206,10 +267,15 @@ for k, v in CUTS.items():
     lines.append("  %s: '%s'," % (k, uri(im)))
 lines.append('};')
 lines.append('  Object.assign(DD.propData || (DD.propData = {}), {')
-for k, (sh, box, tol, sc) in PROPS.items():
-    im = cut(sh, box, tol, False, sc); ax, ay, fw, fh = footprint(im)
-    print('  %-11s %dx%d  foot %.2f x %.2f' % (k, im.width, im.height, fw, fh))
-    lines.append("    %s: { src: '%s', w: %d, h: %d, ax: %s, ay: %d, fw: %s, fh: %s }," % (k, uri(im), im.width, im.height, ax, ay, fw, fh))
+for k, v in PROPS.items():
+    sh, box, tol, sc = v[:4]; pt = None
+    if sh == 'ref': im, pt = booth(); im = scaled(im, sc); pt = (pt[0] * sc, pt[1] * sc)
+    else: im = cut(sh, box, tol, False, sc)
+    if len(v) > 4 and v[4]: im, pt = isofix(im, pt)
+    ax, ay, fw, fh = footprint(im)
+    print('  %-11s %dx%d  foot %.2f x %.2f%s' % (k, im.width, im.height, fw, fh, '  cook %s' % (pt,) if pt else ''))
+    extra = ', cook: [%s, %s]' % (float(pt[0]), float(pt[1])) if pt else ''
+    lines.append("    %s: { src: '%s', w: %d, h: %d, ax: %s, ay: %d, fw: %s, fh: %s%s }," % (k, uri(im), im.width, im.height, ax, ay, fw, fh, extra))
 lines.append('  });')
 lines.append('})();')
 open(OUT, 'w').write('\n'.join(lines) + '\n')

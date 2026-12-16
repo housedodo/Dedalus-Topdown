@@ -1,0 +1,80 @@
+# Art pipeline: Gemini (Nano Banana) → game
+
+These are rules for generating art so it can be dropped into the game exactly, with no guessing on my side.
+The short version: one clean asset on a flat background, true 2:1 isometric, at a known pixel scale, as PNG.
+
+## 1. What to ask Gemini for
+
+Paste this, then fill in the `[...]` parts. Attach one in-game screenshot and one existing sprite as style references.
+
+```
+Pixel-art game asset for an isometric office roguelike. Match the attached screenshot's style exactly:
+16-bit SNES-era pixel art, muted corporate palette (navy carpet, cream walls, grey-blue steel),
+1-pixel dark outline (#111b24) on the outer silhouette only, light from the top-left,
+flat cel shading with 2–3 tones per material, no gradients, no blur, no glow (except neon signs).
+
+Subject: [e.g. "a fast-food booth called BURGER JOINT: tiled counter, steel kitchen behind, red sign on a flat dark roof"]
+Footprint: [e.g. "2 tiles deep × 4 tiles long"]; it stands with its back against the [left / right] wall.
+
+PROJECTION, strict: true 2:1 isometric (dimetric). Every floor-parallel edge rises 1 pixel per 2 pixels across
+(26.57°). Vertical edges stay perfectly vertical. No perspective, no vanishing points.
+The long side faces down-right, the short side faces down-left. The lowest point of the object is its front corner.
+
+SCALE: one floor tile is a 64×32 px diamond; a standing person is 74 px tall.
+Draw at that native size, then upscale ×4 with nearest-neighbour (every art pixel = a crisp 4×4 block).
+
+OUTPUT: the object alone, centred, on a flat pure magenta (#FF00FF) background, with at least 64 px of empty
+margin on every side. No floor, no walls, no cast shadow, no people, no text labels, no other objects.
+PNG, lossless.
+```
+
+For several assets at once, add:
+
+```
+Lay them out as a sheet in a grid with at least 64 px of magenta between items, in this order: [list].
+Every item uses the same scale and the same light direction.
+```
+
+For characters and animation frames, add:
+
+```
+Sprite sheet: [N] frames in one row, each frame the same size ([W]×[H] px before upscaling),
+the feet on the same baseline in every frame, the character centred horizontally in its frame.
+Frames: [e.g. idle ×4, serve ×4, wipe ×4].
+```
+
+## 2. Things that break an exact copy (avoid them)
+
+| Problem | Why it hurts | Ask for instead |
+|---|---|---|
+| The asset painted into a game screenshot | Wall, carpet and HUD have to be traced out by hand; anything overlapping it (a player's head, Stevie) has to be painted out | The asset alone on magenta |
+| JPEG / WebP | Compression leaves a light fringe around the cut edge | PNG |
+| A background colour that is also in the art (grey, cream, dark navy) | The cut eats into the art | Pure magenta #FF00FF |
+| An almost-isometric angle (base edges at 0.35–0.45 instead of 0.5) | The object looks tilted against the carpet | "strict 2:1, 1 px up per 2 px across" |
+| A character baked into a prop | They can't animate, talk or sort in depth | Characters on their own sheet |
+| Unknown size | Props end up too big or too small next to the player | "tile 64×32, person 74 px", upscaled ×4 nearest-neighbour |
+| Parts that should go in front of characters drawn in one piece | A character behind the counter can't be layered between the back wall and the sign | Optionally a second image with only the front parts (sign, roof edge, counter front) |
+
+## 3. What to send back to me
+
+1. The PNG (or PNGs).
+2. For each asset: its name, its footprint in tiles, and which wall it stands against, or "free-standing".
+3. If someone stands inside or behind it (Stevie in the booth): a mark or a sentence saying where their feet go.
+4. For animations: the frame order and the frame size.
+5. Optionally, a mock-up screenshot showing how it should look in the room, like the Burger Joint one.
+   I use it as the reference for placement and scale, not as the source of the art.
+
+From those I cut the art (`tools/build_ui.py` / `tools/build_tiles.py`), straighten any remaining slope to 2:1,
+remove edge fringes, scale it to the 74 px person and wire it into the game.
+
+## Reference palette (sampled from the game)
+
+| Role | Hex |
+|---|---|
+| Outline / ink | `#111b24` |
+| Carpet navy | `#44545a` / `#475968` |
+| Wall cream | `#e1d1b2` |
+| Wall cream, shade | `#c2b197` |
+| Baseboard | `#2e404f` |
+| Ceiling void | `#232631` |
+| Flat roof grey | `#454852` |

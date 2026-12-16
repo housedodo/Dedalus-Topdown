@@ -207,7 +207,7 @@
     if (cur === 'shop' && shopBuy && /^Digit[1-9]$/.test(e.code)) shopBuy(+e.code.slice(5) - 1);
     if (cur === 'desk' && deskCtx && /^Digit[1-9]$/.test(e.code)) deskCtx.buy(+e.code.slice(5) - 1);
     if (cur === 'desk' && (e.code === 'Escape' || e.code === 'KeyF')) { e.stopImmediatePropagation(); deskLeave(); }
-    if (cur === 'shop' && shopLeave && (e.code === 'Escape' || e.code === 'KeyF')) shopLeave();
+    if (cur === 'shop' && shopLeave && (e.code === 'Escape' || e.code === 'KeyF')) { e.stopImmediatePropagation(); shopLeave(); } // handled here: Esc must not fall through to the pause toggle
     if ((cur === 'reward' || cur === 'blueprint') && rewardPick && /^Digit[1-3]$/.test(e.code)) rewardPick(+e.code.slice(5) - 1);
   });
 })();
