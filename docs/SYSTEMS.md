@@ -1,6 +1,6 @@
 # Systems: schemas, state machines, implementation
 
-How the five gameplay pillars of *DYS-CORP: Overtime* are built, and how they plug into the HUD, floor progression and
+How the five gameplay pillars of *Deadalus: Overtime* are built, and how they plug into the HUD, floor progression and
 Stevie's breakroom. Every number lives in `src/data.js`; the modules only read it.
 
 1. Meta-progression: the Sub-Basement Mailroom (`hub.js`)

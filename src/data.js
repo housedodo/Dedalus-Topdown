@@ -32,7 +32,7 @@
   }
 
   DD.DATA = {
-    meta: { title: 'DYS-CORP: OVERTIME', version: '0.1 playtest' },
+    meta: { title: 'DEADALUS: OVERTIME', version: '0.1 playtest' },
 
     // ───────────────────────── RUN RULES ─────────────────────────
     run: {

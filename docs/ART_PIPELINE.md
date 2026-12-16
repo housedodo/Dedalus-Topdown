@@ -136,3 +136,9 @@ the importer prints a note when a redesign was drawn much larger or smaller than
 Each cut goes through the same `convert()` as `import_sprites.py`. `--only key,key` imports selected slots.
 Re-running `make` changes the layout file, so only re-make the sheets when you are not waiting on redesigns.
 Tested: renamed, resized (1024x1060) and JPEG'd sheets are recognised and round-trip with a median shape match of 0.99.
+
+## Title logo
+
+`python3 tools/build_logo.py [WORD]` draws the title word (default `DEADALUS`) in the base logo's style (chrome-over-red
+faces, slate extrusion, ink outline) over the original OVERTIME ribbon, and saves it as the `ui/logo` override. Glyphs
+exist for D, E, A, L, U and S; add one to `glyph()` for other words.
