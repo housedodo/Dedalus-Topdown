@@ -102,6 +102,7 @@ node tools/qa/run.js
 | onepress | `tools/qa/onepress.js` | One [F] between a cooler and the coffee machine uses exactly one of them. |
 | layout | `tools/qa/layout.js` | Placement audit (built on the playtest ideas of the web-game-playtest skill: drive the game through `window.render_game_to_text()`, assert on state, never on pixels). Floors 1–4 in both mirror states plus breakroom, side rooms and mailroom: open-floor ratio, walk-lane connectivity at player radius + 0.45, sealed pockets, unreachable interactables or exit, tight gaps a player snags on, furniture floating off a wall, F-prompt clashes, and the share of the floor hidden behind props. |
 | smoke | `tools/qa/smoke.js` | Title → five floors with combat, rewards, breakroom and shop, then death: no errors. |
+| held | `tools/qa/held.js` | Equips every primary weapon in turn: the hand-grip data loads and the icon drawn in the player's hand follows the equipped weapon (close-up screenshots `held-*.png`). |
 | career | `tools/qa/pillars.js` | Mailroom purchases → four floors with bosses, overtime, props, both side rooms and lunch perks → Exit Interview payout → back in the Mailroom. |
 
 Manual pass for each release (2 minutes):

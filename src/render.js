@@ -161,7 +161,8 @@
   const SP = {};
   function loadSprites() {
     for (const k in (DD.spriteData || {})) {
-      const d = DD.spriteData[k], img = new Image(), o = (SP[k] = { d, img, white: null, ready: false });
+      const ov = DD.overrides || {}, d0 = DD.spriteData[k], d = ov.characters && ov.characters[k] ? Object.assign({}, d0, { src: ov.characters[k] }) : d0; // redesigned atlas (src/overrides.js) wins
+      const img = new Image(), o = (SP[k] = { d, img, white: null, ready: false, hand: (ov.hand && ov.hand[k]) || d0.hand || null });
       img.onload = () => {
         o.ready = true; const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
         const g = c.getContext('2d'); g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); o.white = c; // hit-flash silhouette
@@ -177,6 +178,23 @@
     ctx.drawImage(flash && o.white ? o.white : o.img, f * o.d.cw, a.row * o.d.ch, o.d.cw, o.d.ch, -o.d.cw / 2, -o.d.ch + 1, o.d.cw, o.d.ch);
     return true;
   }
+  // The weapon in the hand: the player atlas is drawn with empty hands, and the current weapon's icon is drawn at the
+  // per-frame grip point (overrides.js hand data: [x, y, angleDeg] in cell px) so a picked-up weapon shows instead.
+  // HOLD: icon scale, grip point inside the icon (0..1) and the icon's own resting angle (r: degrees to add so the
+  // icon's long axis follows the hand angle; the poster is drawn pointing up-right, so +45).
+  const HOLD = {
+    w_poster: { s: 0.34, ax: 0.16, ay: 0.84, r: 45 }, w_banner: { s: 0.32, ax: 0.18, ay: 0.86, r: 45 },
+    w_stapler: { s: 0.3, ax: 0.22, ay: 0.62, r: 0 }, w_clip: { s: 0.27, ax: 0.5, ay: 0.9, r: 90 },
+    w_tape: { s: 0.27, ax: 0.3, ay: 0.75, r: 0 }, w_phone: { s: 0.26, ax: 0.3, ay: 0.62, r: 0 },
+  };
+  function drawHeld(key, anim, frame, w) {
+    const o = SP[key], hd = o && o.ready && o.hand && o.hand[anim], a = o && o.d.anims[anim];
+    if (!hd || !a || !w || !w.icon) return;
+    const h = hd[((Math.floor(frame) % a.n) + a.n) % a.n]; if (!h) return;
+    const k = Object.assign({ s: 0.3, ax: 0.5, ay: 0.5, r: 45 }, HOLD[w.icon], w.hold);
+    blit(w.icon, h[0] - o.d.cw / 2, h[1] - o.d.ch + 1, k.s, (h[2] + k.r) * Math.PI / 180, undefined, k.ax, k.ay);
+  }
+  R.held = () => { const o = SP.player; return { hand: !!(o && o.hand), weapon: DD.player && DD.player.weapon && DD.player.weapon().icon }; };
   const c01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
   // Map each enemy's AI state to an animation row + frame. Returns [anim, frame, liftPx].
   function enemyPose(e, v) {
@@ -304,7 +322,7 @@
         pp = P.t < e1 ? ['slash', P.t / e1 < 0.5 ? 0 : 1] : P.t < e2 ? ['slash', 2] : ['slash', P.t < e2 + a.recover * 0.5 ? 3 : 4];
       } else pp = P.moving ? ['run', Math.floor(P.walkT * 0.8)] : ['idle', Math.floor(T * 5) % 4];
     }
-    if (pp) spr('player', pp[0], pp[1], P.flash > 0); else A.shapes.player(ctx, P, H);
+    if (pp) { spr('player', pp[0], pp[1], P.flash > 0); if (P.state !== 'guard') drawHeld('player', pp[0], pp[1], P.weapon()); } else A.shapes.player(ctx, P, H);
     ctx.restore();
     if (P.state === 'guard') { // clipboard raised toward the cursor; the frontal arc it covers glows on the floor (amber = counter window)
       const w = P.weapon(), g = w.guard, perfect = P.guardT <= g.perfect, a = P.aim;

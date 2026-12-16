@@ -93,3 +93,29 @@ Magenta sheets (`#FF00FF`) are keyed out with despill: edge pixels that still le
 | Baseboard | `#2e404f` |
 | Ceiling void | `#232631` |
 | Flat roof grey | `#454852` |
+
+## Redesigning existing sprites (export → redesign → import)
+
+Every sprite the game draws lives in one of five stores: `characters` (`DD.spriteData`), `ui` (`DD.uiArt`),
+`props` (`DD.propData`), `carpets` (`DD.carpetData`), `icons` (`DD.iconData`). The key is the file name.
+
+- `python3 tools/export_sprites.py <dir>`: dumps every sprite as `key.png` (1x, transparent), `key@Nx_magenta.png`
+  (blown up on #FF00FF, the canvas to paint over), `_guide.png` for characters (grid, feet line, hand grips) and props
+  (floor anchor), plus `manifest.json`, `index.html` and a README for the artist.
+- `python3 tools/import_sprites.py <files or folders>`: keys magenta (only magenta regions that touch real #FF00FF,
+  so pink in the art survives), scales the whole canvas back to the original size (keep the proportions; a mismatch
+  is fitted bottom-centre with a warning), cleans the outline and saves `assets/overrides/<category>/<key>.png`.
+  It then regenerates `src/overrides.js`, which loads right after the base stores and wins over them. The generated
+  base stores are never edited, so re-running the other builders cannot lose a redesign.
+  `--remove <key>` drops an override; no arguments just rebuilds `src/overrides.js`.
+- Round trip (export → import with no edits) reproduces the art: same alpha, mean colour drift under 5/255.
+
+## The weapon in the hand
+
+The player atlas is drawn with empty hands; render.js `drawHeld()` blits the equipped weapon's icon (`w_*` in `ui`)
+at a per-frame grip point from `assets/overrides/characters/player.hand.json` (`[x, y, angleDeg]` in cell px, 0° =
+right, 90° = down). `HOLD` in render.js sets each icon's scale, grip point inside the icon and resting angle (the
+poster/banner are drawn lower-left → upper-right, so +45°); a weapon def can override it with a `hold` field.
+`tools/build_player.py` made the empty-handed sheet from the original (`assets/player-armed.png`): it cuts the paper
+pixels inside hand-placed boxes, fills the parts that crossed the body from nearby pixels and re-outlines the edge.
+A redesigned player sheet should simply be drawn with empty hands near the grip markers (`player_guide.png`).
