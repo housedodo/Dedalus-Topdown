@@ -119,3 +119,17 @@ poster/banner are drawn lower-left → upper-right, so +45°); a weapon def can 
 `tools/build_player.py` made the empty-handed sheet from the original (`assets/player-armed.png`): it cuts the paper
 pixels inside hand-placed boxes, fills the parts that crossed the body from nearby pixels and re-outlines the edge.
 A redesigned player sheet should simply be drawn with empty hands near the grip markers (`player_guide.png`).
+
+## Batch sheets for an image model
+
+`python3 tools/batch_sheets.py make <dir>` packs the 166 non-animated sprites into 16 square 1536 px sheets by theme
+(weapons, pickups, food, FX, menu text, bosses, NPCs, broken props, four prop groups, burger joint, carpets), each slot
+a dark label band (`07 w_stapler`) over a magenta field with the sprite at the sheet's shared scale. It writes
+`PROMPTS.md` (one prompt per sheet plus the character-sheet prompt) and the layout to `assets/sheets/layout.json`.
+
+`python3 tools/batch_sheets.py import <images>` resizes each returned sheet to 1536x1536 (x and y separately),
+recognises it by its label bands (or `--sheet NN`), keys each slot and cuts the sprite's original box out of it; a
+redesign that spills out of its box grows the box at the same proportions and bottom-centre, so nothing is clipped.
+Each cut goes through the same `convert()` as `import_sprites.py`. `--only key,key` imports selected slots.
+Re-running `make` changes the layout file, so only re-make the sheets when you are not waiting on redesigns.
+Tested: renamed, resized (1024x1060) and JPEG'd sheets are recognised and round-trip with a median shape match of 0.99.

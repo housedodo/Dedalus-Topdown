@@ -95,8 +95,8 @@ def scale_to(im, w, h):
     return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), np.where(al[..., 0] >= 110, 255, 0)]).astype(np.uint8), 'RGBA')
 
 
-def convert(path, cat, orig):
-    im = Image.open(path).convert('RGBA')
+def convert(src, cat, orig):
+    im = (src if isinstance(src, Image.Image) else Image.open(src)).convert('RGBA')
     W, H = orig.size
     a = np.array(im)
     if cat not in PLAIN and a[..., 3].min() == 255:
@@ -104,7 +104,9 @@ def convert(path, cat, orig):
     im = Image.fromarray(a, 'RGBA')
     note = ''
     ra, rb = im.width / im.height, W / H
-    if abs(ra / rb - 1) <= 0.03:
+    if cat == 'characters' and abs(ra / rb - 1) > 0.03:
+        note = ' WARNING: sheet proportions %.3f vs original %.3f, stretched to keep the frame grid' % (ra, rb)
+    if abs(ra / rb - 1) <= 0.03 or cat == 'characters':   # a character sheet keeps its grid, even if slightly stretched
         out = im.resize((W, H), Image.LANCZOS) if cat in PLAIN else scale_to(im, W, H)
     else:
         s = min(W / im.width, H / im.height)
