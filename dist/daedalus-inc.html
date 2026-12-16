@@ -3937,7 +3937,28 @@
       const tall = DD.rand() < 0.5, key = tall ? 'filer_tall' : 'filer', s = place(W, key, true, 0.7, 3); if (!s) continue;
       W.obstacles.push(base(s, { spr: key, cabinet: true, brk: true, hp: tall ? 9 : 6, maxHp: tall ? 9 : 6, fx: 'paperstorm', z: tall ? 70 : 46 }));
     }
+    unseal(W);
   };
+  // random props must never wall off a corner (layout QA found filing cabinets / chairs closing a gap between fixed
+  // furniture). Flood the floor from the player spawn; any random prop touching a sealed pocket is removed.
+  function unseal(W) {
+    const s = 0.5, gw = Math.ceil(W.w / s), gh = Math.ceil(W.h / s), r = (DD.DATA.player && DD.DATA.player.radius) || 0.32;
+    for (let pass = 0; pass < 3; pass++) {
+      const free = new Uint8Array(gw * gh), seen = new Uint8Array(gw * gh);
+      for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) free[i + j * gw] = W.hitsObstacle((i + 0.5) * s, (j + 0.5) * s, r) ? 0 : 1;
+      let st = -1; const cx = Math.floor(W.w / 2 / s), cy = Math.floor((W.h / 2 + 5) / s);
+      for (let d = 0; d < 8 && st < 0; d++) for (let a = -d; a <= d && st < 0; a++) for (let c = -d; c <= d && st < 0; c++) { const k = cx + a + (cy + c) * gw; if (free[k]) st = k; }
+      if (st < 0) return;
+      const q = [st]; seen[st] = 1;
+      while (q.length) { const k = q.pop(), i = k % gw, j = (k - i) / gw; for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ni = i + a, nj = j + c, n = ni + nj * gw; if (ni >= 0 && nj >= 0 && ni < gw && nj < gh && free[n] && !seen[n]) { seen[n] = 1; q.push(n); } } }
+      const sealed = []; for (let k = 0; k < free.length; k++) if (free[k] && !seen[k]) sealed.push([(k % gw + 0.5) * s, (Math.floor(k / gw) + 0.5) * s]);
+      if (!sealed.length) return;
+      const near = (o, x, y) => x > o.x - 1.2 && x < o.x + o.w + 1.2 && y > o.y - 1.2 && y < o.y + o.h + 1.2;
+      const drop = W.obstacles.filter((o) => o.prop && sealed.some(([x, y]) => near(o, x, y)));
+      if (!drop.length) return; // sealed by fixed furniture: that's the layout audit's job
+      W.obstacles = W.obstacles.filter((o) => drop.indexOf(o) < 0);
+    }
+  }
 
   // ── chairs ───────────────────────────────────────────────────────────────
   // kick a chair along ang; src 'light' | 'heavy' | 'dash'. Returns true if it moved.
