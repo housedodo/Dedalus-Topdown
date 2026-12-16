@@ -91,7 +91,7 @@
   // [F] priority mirrors player.js: loot.interact (pickups, vending, counter, doors, NPCs) → water cooler → coffee machine.
   // A world-space prompt is drawn only for the fixture a press would actually use, so prompts never stack.
   const fPrompted = (pl) => !!(DD.loot && DD.loot.nearest(pl));
-  const coolerInReach = (pl) => DD.world.obstacles.some((o) => o.kind === 'sprite' && /cooler/.test(o.spr) && !o.drunk && Math.hypot(pl.x - (o.x + o.w / 2), pl.y - (o.y + o.h / 2)) <= 1.5);
+  const coolerInReach = (pl) => DD.world.obstacles.some((o) => o.kind === 'sprite' && /cooler/.test(o.spr) && !/wreck/.test(o.spr) && !o.drunk && Math.hypot(pl.x - (o.x + o.w / 2), pl.y - (o.y + o.h / 2)) <= 1.5);
   function frame(g, x, z0, w, z1, outer, inner) { R(g, x - 3, -z1 - 3, w + 6, z1 - z0 + 6, INK); R(g, x - 2, -z1 - 2, w + 4, z1 - z0 + 4, outer); if (inner) R(g, x, -z1, w, z1 - z0, inner); }
   function blinds(g, x, z0, w, z1, down, warm) {
     const zb = z1 - (z1 - z0) * down; // blinds cover from the top down to zb
@@ -400,7 +400,7 @@
           const t2 = P(o.x + o.w / 2, o.y + o.h / 2, (IMG[o.spr] ? IMG[o.spr].d.h : 60) + 16 + Math.sin(tNow * 3) * 2);
           g.font = '8px "Press Start 2P", monospace'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = INK; g.strokeText('PAPER JAM', t2[0], t2[1]); g.fillStyle = '#ffd35a'; g.fillText('PAPER JAM', t2[0], t2[1]);
         }
-        if (/^cooler/.test(o.spr) && !o.drunk) { const pl = DD.player; if (pl && !pl.dead && !fPrompted(pl) && Math.hypot(pl.x - (o.x + o.w / 2), pl.y - (o.y + o.h / 2)) < 1.5) { const t2 = P(o.x + o.w / 2, o.y + o.h / 2, 84), full = pl.hp >= pl.maxHp, msg = full ? 'NOT THIRSTY' : '[F] DRINK +' + (1 + (pl.stats.coffeeBonus || 0)) + ' HP'; g.font = '9px "Press Start 2P", monospace'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#0b0e14'; g.strokeText(msg, t2[0], t2[1]); g.fillStyle = full ? '#aab' : '#cfeaff'; g.fillText(msg, t2[0], t2[1]); } }
+        if (/cooler/.test(o.spr) && !/wreck/.test(o.spr) && !o.drunk) /* wcooler props too: F already worked on them */ { const pl = DD.player; if (pl && !pl.dead && !fPrompted(pl) && Math.hypot(pl.x - (o.x + o.w / 2), pl.y - (o.y + o.h / 2)) < 1.5) { const t2 = P(o.x + o.w / 2, o.y + o.h / 2, 84), full = pl.hp >= pl.maxHp, msg = full ? 'NOT THIRSTY' : '[F] DRINK +' + (1 + (pl.stats.coffeeBonus || 0)) + ' HP'; g.font = '9px "Press Start 2P", monospace'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#0b0e14'; g.strokeText(msg, t2[0], t2[1]); g.fillStyle = full ? '#aab' : '#cfeaff'; g.fillText(msg, t2[0], t2[1]); } }
         break;
       }
       case 'array': { // broadcasting array: equipment cabinet, mast, two PA horns, a red beacon; rings when it is about to pulse

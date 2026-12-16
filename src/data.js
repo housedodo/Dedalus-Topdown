@@ -408,7 +408,7 @@
         { spr: 'burgerjoint', use: 'counter', cx: -3.0, cy: -3.95 },
         { spr: 'vending', use: 'vending', cx: -5.165, cy: 0.2 },
         { spr: 'vending', use: 'vending', cx: -5.165, cy: 1.5 },
-        { spr: 'dinerset', cx: -1.6, cy: 0.9, flip: true }, { spr: 'dinerset', cx: -3.0, cy: 3.6, flip: true }, { spr: 'dinerset', cx: 1.4, cy: 3.4, flip: true }, { spr: 'dinerset', cx: 2.2, cy: -0.6, flip: true },
+        { spr: 'dinerset', cx: -1.6, cy: 0.9, flip: true }, { spr: 'dinerset', cx: -1.8, cy: 4.4, flip: true }, { spr: 'dinerset', cx: 1.4, cy: 3.4, flip: true }, { spr: 'dinerset', cx: 2.2, cy: -0.6, flip: true },
         { spr: 'chairstack', cx: -5.4, cy: 4.6, flip: true }, { spr: 'chairstack', cx: -5.4, cy: 5.2, flip: true },
         { spr: 'diner_bin', cx: 5.3, cy: -0.6, flip: true }, { spr: 'palm', cx: 3.0, cy: 5.3, flip: true },
       ],
@@ -519,7 +519,7 @@
         { spr: 'mailcart', cx: -0.4, cy: -2.2 }, { spr: 'wirecart', cx: 1.2, cy: 0.6 },
         { spr: 'pallet', cx: 5.8, cy: 2.0 }, { spr: 'palletjack', cx: 6.0, cy: 4.0 }, { spr: 'parcels', cx: 3.8, cy: 5.8 },
         { spr: 'rack', cx: -6.2, cy: 2.2, flip: true }, { spr: 'mailbins', cx: -4.2, cy: 6.4 },
-        { spr: 'pillar', cx: -2.4, cy: 2.6 }, { spr: 'pillar', cx: 2.6, cy: -1.8 },
+        { spr: 'pillar', cx: -2.4, cy: 2.6 }, { spr: 'pillar', cx: 4.6, cy: -0.6 } /* moved off the Severance Desk clerk's sightline */,
       ],
       npcs: [ // NPCs: drawn from DD.uiArt, solid footprint w x h, [F] opens their desk panel
         { id: 'clerk',  use: 'severance', art: ['clerk_desk', 'clerk_stamp'], cx: 0.6, cy: -4.2, w: 1.7, h: 0.9 },

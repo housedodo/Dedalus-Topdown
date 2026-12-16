@@ -92,6 +92,7 @@
   #hint b { color: var(--wax); font-weight: 600; }
   #banner { position: absolute; left: 0; right: 0; top: 22%; text-align: center; pointer-events: none; opacity: 0; transform: translateY(-8px); transition: opacity .4s, transform .4s; padding: 0 16px; }
   #banner.on { opacity: 1; transform: none; }
+  #banner.mini { top: 12%; } #banner.mini #banner-title { font-size: clamp(18px, 2.6vw, 28px); } #banner.mini #banner-sub { font-size: 11px; }
   #banner-title { font-family: var(--serif); font-size: clamp(26px, 5vw, 54px); font-weight: 700; letter-spacing: .12em; text-shadow: 0 3px 0 #000, 0 0 30px rgba(0, 0, 0, .8); }
   #banner-sub { font-size: 13px; color: var(--wax); margin-top: 6px; letter-spacing: .04em; text-shadow: 0 2px 0 #000; }
   #fps-note { display: none; }
@@ -405,6 +406,10 @@
   @media (max-width: 640px) { .lunch-body { grid-template-columns: 1fr; } .lunch-cook { min-height: 0; flex-direction: row; align-items: flex-end; } .lunch-cook img { width: 110px; } .lunch-cook .neon { display: none; } .lunch-btns { grid-template-columns: 1fr; } }
   /* ── exit interview, boss intro, overtime alert, desk windows ── */
   .exitwin { text-align: center; padding-bottom: 14px; }
+  .exitwin #term-img[hidden] { display: none; }
+  .ei-won { text-align: center; margin: 14px auto 8px; } .ei-won[hidden] { display: none; }
+  .ei-won b { display: block; font: 700 46px/1 Oswald, "Arial Narrow", Impact, sans-serif; letter-spacing: .08em; color: #1f8a3c; transform: rotate(-3deg); }
+  .ei-won span { display: block; margin-top: 8px; font: 400 15px/1.4 var(--chi); color: var(--navy); }
   .exitwin #term-img { width: min(420px, 80%); transform: rotate(-4deg); margin: 14px auto 6px; display: block; image-rendering: auto; }
   .ei-body { display: grid; grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 6px 16px 12px; align-items: stretch; text-align: left; }
   #ei-face { width: 92px; border: 2px solid #1c2230; transform: rotate(-3deg); align-self: center; }
@@ -607,6 +612,7 @@
     <div class="win wide exitwin">
       <div class="win-bar"><span class="dots"><i></i><i></i><i></i></span><b><span id="ei-title">EXIT INTERVIEW — TERMINATED!</span></b><i></i><i></i><i class="x"></i></div>
       <img id="term-img" alt="YOU'RE FIRED!">
+      <div id="ei-won" class="ei-won" hidden><b>CLOCKED OUT.</b><span>Four floors, four managers, one shift. Nobody noticed. See you tomorrow at nine.</span></div>
       <div class="ei-body">
         <img id="ei-face" alt="">
         <div class="ei-box"><div class="micro big">RUN STATISTICS</div><div id="dead-stats"></div></div>

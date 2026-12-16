@@ -123,3 +123,19 @@ Run after the art-cohesion request. What changed and why:
 - **Shared grade (`index.html`).** `#game { filter: saturate(.86) contrast(.94) sepia(.07) brightness(1.02) }` sits over the world canvas only; the DOM HUD stays crisp. Carpets are capped at 0.38 HSL saturation (`world.js` `calmCarpet`). The CRT lines are fainter and at a 4 px pitch so they don't beat against the zoom.
 - **Pixel grid.** On HiDPI screens auto zoom snaps to whole device pixels per art pixel, and the camera moves in whole device pixels. At 1× DPR the quarter-step zoom stays (1.25 at 1280×720), so some art pixels are 1 px and some 2 px: the cost of keeping the framing.
 - **Fixes from the review.** Breakroom vending machines unflipped (their text was mirrored). No floating second EXIT over side-room doors that already have a lit sign. No TICKETS counter in rooms without tickets. Coffee-machine charges moved into its prompt (the pip strip read as a broken health bar). The lunch-menu LUNCH BREAK sign no longer sits under Stevie's bubble.
+
+### Gameplay playtest follow-up
+
+A subagent played the game with real keys and mouse (web-game-playtest runner). Fixed from its report:
+
+- **Held keys survived nothing.** Any pause or room change cleared held movement keys and auto-repeat was ignored, so a player still holding S stood still. Resets now drop actions and mouse buttons only; keyup and window blur still release keys.
+- **Standalone file encoding.** `tools/bundle.js` stripped the charset; the bundle now starts with `<meta charset="utf-8">`.
+- **Breakroom entry.** The player reset was commented out by a stray `//`, and the spawn was inside a diner table across the room. The player now steps out of the lift at (10.4, 3.3) with dash charges and invulnerability reset.
+- **An ending.** Floor 4's exit now ends the shift: Exit Interview, SHIFT COMPLETE, full payout with every floor counted. Previously the run looped back to floor 1 forever.
+- **Floor 2 exit door.** `W.reachable` gave up when the start cell's centre sat in furniture, so the mirrored bullpen never got a door. It now starts from the nearest free cell, and the exit planner may clear loose props (plants, bins, boxes) out of one doorway. A real door now appears on 12 of 12 loads on every floor.
+- **Water coolers** placed at random now show their [F] prompt.
+- **EXIT OPEN** is a small notice high on the screen, not a headline over the player.
+- **Movement.** Steering is in screen space: up/down moves at 0.7 of left/right on screen (it was 0.5) and diagonals run near 35°. In world units, straight up/down is now 1.4× faster than before.
+- **Small fixes.** The ticket counter stops at its goal. One breakroom table moved to widen the lane by the vending machines. The mailroom pillar moved off the Severance Desk clerk.
+
+Not changed (design calls, listed for later): the camera is not clamped to the room, the HUD covers the bottom of the play area at 1024×600, desk descriptions are small, and spawn/warning circles are faint on floor 4's red carpet.

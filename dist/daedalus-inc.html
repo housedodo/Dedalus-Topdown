@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>DYS-CORP: Overtime</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -87,6 +88,7 @@
   #hint b { color: var(--wax); font-weight: 600; }
   #banner { position: absolute; left: 0; right: 0; top: 22%; text-align: center; pointer-events: none; opacity: 0; transform: translateY(-8px); transition: opacity .4s, transform .4s; padding: 0 16px; }
   #banner.on { opacity: 1; transform: none; }
+  #banner.mini { top: 12%; } #banner.mini #banner-title { font-size: clamp(18px, 2.6vw, 28px); } #banner.mini #banner-sub { font-size: 11px; }
   #banner-title { font-family: var(--serif); font-size: clamp(26px, 5vw, 54px); font-weight: 700; letter-spacing: .12em; text-shadow: 0 3px 0 #000, 0 0 30px rgba(0, 0, 0, .8); }
   #banner-sub { font-size: 13px; color: var(--wax); margin-top: 6px; letter-spacing: .04em; text-shadow: 0 2px 0 #000; }
   #fps-note { display: none; }
@@ -400,6 +402,10 @@
   @media (max-width: 640px) { .lunch-body { grid-template-columns: 1fr; } .lunch-cook { min-height: 0; flex-direction: row; align-items: flex-end; } .lunch-cook img { width: 110px; } .lunch-cook .neon { display: none; } .lunch-btns { grid-template-columns: 1fr; } }
   /* ── exit interview, boss intro, overtime alert, desk windows ── */
   .exitwin { text-align: center; padding-bottom: 14px; }
+  .exitwin #term-img[hidden] { display: none; }
+  .ei-won { text-align: center; margin: 14px auto 8px; } .ei-won[hidden] { display: none; }
+  .ei-won b { display: block; font: 700 46px/1 Oswald, "Arial Narrow", Impact, sans-serif; letter-spacing: .08em; color: #1f8a3c; transform: rotate(-3deg); }
+  .ei-won span { display: block; margin-top: 8px; font: 400 15px/1.4 var(--chi); color: var(--navy); }
   .exitwin #term-img { width: min(420px, 80%); transform: rotate(-4deg); margin: 14px auto 6px; display: block; image-rendering: auto; }
   .ei-body { display: grid; grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 6px 16px 12px; align-items: stretch; text-align: left; }
   #ei-face { width: 92px; border: 2px solid #1c2230; transform: rotate(-3deg); align-self: center; }
@@ -602,6 +608,7 @@
     <div class="win wide exitwin">
       <div class="win-bar"><span class="dots"><i></i><i></i><i></i></span><b><span id="ei-title">EXIT INTERVIEW — TERMINATED!</span></b><i></i><i></i><i class="x"></i></div>
       <img id="term-img" alt="YOU'RE FIRED!">
+      <div id="ei-won" class="ei-won" hidden><b>CLOCKED OUT.</b><span>Four floors, four managers, one shift. Nobody noticed. See you tomorrow at nine.</span></div>
       <div class="ei-body">
         <img id="ei-face" alt="">
         <div class="ei-box"><div class="micro big">RUN STATISTICS</div><div id="dead-stats"></div></div>
@@ -1132,7 +1139,7 @@
         { spr: 'burgerjoint', use: 'counter', cx: -3.0, cy: -3.95 },
         { spr: 'vending', use: 'vending', cx: -5.165, cy: 0.2 },
         { spr: 'vending', use: 'vending', cx: -5.165, cy: 1.5 },
-        { spr: 'dinerset', cx: -1.6, cy: 0.9, flip: true }, { spr: 'dinerset', cx: -3.0, cy: 3.6, flip: true }, { spr: 'dinerset', cx: 1.4, cy: 3.4, flip: true }, { spr: 'dinerset', cx: 2.2, cy: -0.6, flip: true },
+        { spr: 'dinerset', cx: -1.6, cy: 0.9, flip: true }, { spr: 'dinerset', cx: -1.8, cy: 4.4, flip: true }, { spr: 'dinerset', cx: 1.4, cy: 3.4, flip: true }, { spr: 'dinerset', cx: 2.2, cy: -0.6, flip: true },
         { spr: 'chairstack', cx: -5.4, cy: 4.6, flip: true }, { spr: 'chairstack', cx: -5.4, cy: 5.2, flip: true },
         { spr: 'diner_bin', cx: 5.3, cy: -0.6, flip: true }, { spr: 'palm', cx: 3.0, cy: 5.3, flip: true },
       ],
@@ -1243,7 +1250,7 @@
         { spr: 'mailcart', cx: -0.4, cy: -2.2 }, { spr: 'wirecart', cx: 1.2, cy: 0.6 },
         { spr: 'pallet', cx: 5.8, cy: 2.0 }, { spr: 'palletjack', cx: 6.0, cy: 4.0 }, { spr: 'parcels', cx: 3.8, cy: 5.8 },
         { spr: 'rack', cx: -6.2, cy: 2.2, flip: true }, { spr: 'mailbins', cx: -4.2, cy: 6.4 },
-        { spr: 'pillar', cx: -2.4, cy: 2.6 }, { spr: 'pillar', cx: 2.6, cy: -1.8 },
+        { spr: 'pillar', cx: -2.4, cy: 2.6 }, { spr: 'pillar', cx: 4.6, cy: -0.6 } /* moved off the Severance Desk clerk's sightline */,
       ],
       npcs: [ // NPCs: drawn from DD.uiArt, solid footprint w x h, [F] opens their desk panel
         { id: 'clerk',  use: 'severance', art: ['clerk_desk', 'clerk_stamp'], cx: 0.6, cy: -4.2, w: 1.7, h: 0.9 },
@@ -1497,7 +1504,10 @@
   I.defaultKeys = { dash: 'Space', q: 'KeyQ', e: 'KeyE', f: 'KeyF' };
   I.buffered = (name, win) => DD.now() - I.at[name] <= win;
   I.consume = (name) => { I.at[name] = -9; };
-  I.reset = () => { I.keys = {}; I.l = false; I.r = false; for (const k in I.at) I.at[k] = -9; };
+  // room changes and pauses drop buffered actions and mouse buttons, but keys still physically held stay held (keyup
+  // clears them); wiping them froze a player who kept walking through a pause or a lift. Losing focus clears everything.
+  I.reset = () => { I.l = false; I.r = false; for (const k in I.at) I.at[k] = -9; };
+  I.releaseAll = () => { I.keys = {}; I.reset(); };
 
   // Screen-space WASD -> world-space direction (W = up on screen).
   I.axis = () => {
@@ -1509,8 +1519,8 @@
 
   window.addEventListener('keydown', (e) => {
     if (BLOCK.has(e.code)) e.preventDefault();
-    if (e.repeat) return;
     I.keys[e.code] = true;
+    if (e.repeat) return; // auto-repeat keeps a held key held, but never re-fires an action
     const K = (DD.settings && DD.settings.keys) || I.defaultKeys; // rebindable in the Employee Handbook
     if (e.code === K.dash) I.at.dash = DD.now();
     else if (e.code === K.q) I.at.q = DD.now();
@@ -1519,7 +1529,7 @@
     if (DD.audio) DD.audio.unlock();
   });
   window.addEventListener('keyup', (e) => { I.keys[e.code] = false; });
-  window.addEventListener('blur', () => I.reset());
+  window.addEventListener('blur', () => I.releaseAll());
 
   window.addEventListener('mousemove', (e) => { I.mx = e.clientX; I.my = e.clientY; I.mouseIn = true; });
   document.addEventListener('mouseleave', () => { I.mouseIn = false; }); // QA: no stray reticle parked at the window corner
@@ -2110,7 +2120,10 @@
     const s = 0.5, gw = Math.ceil(W.w / s), gh = Math.ceil(W.h / s), seen = new Uint8Array(gw * gh), rr = r || 0.4;
     const cell = (x, y) => [Math.floor(x / s), Math.floor(y / s)], [tx, ty] = cell(bx, by);
     const ok = (i, j) => i >= 0 && j >= 0 && i < gw && j < gh && !W.hitsObstacle((i + 0.5) * s, (j + 0.5) * s, rr);
-    const [sx0, sy0] = cell(ax, ay); if (!ok(sx0, sy0)) return false;
+    let [sx0, sy0] = cell(ax, ay);
+    // the start cell's centre can sit in furniture even when the start point is free (mirrored bullpen spawn): begin from
+    // the nearest free cell within a tile instead of reporting everything unreachable
+    if (!ok(sx0, sy0)) { let f = null; for (let d = 1; d <= 2 && !f; d++) for (let di = -d; di <= d && !f; di++) for (let dj = -d; dj <= d && !f; dj++) if (ok(sx0 + di, sy0 + dj)) f = [sx0 + di, sy0 + dj]; if (!f) return false; [sx0, sy0] = f; }
     const q = [sx0 + sy0 * gw]; seen[q[0]] = 1;
     while (q.length) {
       const c = q.pop(), i = c % gw, j = (c - i) / gw;
@@ -2687,12 +2700,16 @@
     P.mouseW = m; P.aim = Math.atan2(m.y - P.y, m.x - P.x);
 
     // movement input: screen WASD -> world direction
-    const ax = I.axis();
-    let mx = ax.x + ax.y, my = ax.y - ax.x;
-    const ml = Math.hypot(mx, my);
+    // QA (playtest): world-uniform speed moved ~270 px/s across the screen but only ~150 px/s up it (the 2:1 iso squash),
+    // and W+D went off at 26°. Steer in screen space instead: a unit screen direction, vertical at 0.7 of horizontal, mapped
+    // back to the world. Horizontal speed is unchanged; up/down is ~1.4x faster in world units than before.
+    const ax = I.axis(), SV = 0.7;
+    let ssx = ax.x, ssy = ax.y; const sl = Math.hypot(ssx, ssy); if (sl > 0) { ssx /= sl; ssy /= sl; }
+    let mx = (ssx + ssy * 2 * SV) / Math.SQRT2, my = (ssy * 2 * SV - ssx) / Math.SQRT2; // screen px -> world (sx=(x-y)*32, sy=(x+y)*16)
+    const ml = Math.hypot(mx, my), smul = ml; // world speed factor: 1 for left/right, 1.4 for straight up/down
     if (ml > 0) { mx /= ml; my /= ml; }
     P.moving = ml > 0; P.mdir.x = mx; P.mdir.y = my;
-    const speed = D.speed * (1 + S.moveSpeed) * DD.hazards.slowAt(P.x, P.y) * (P.overtime > 0 ? 0.88 : 1);
+    const speed = (P.moving ? smul : 1) * D.speed * (1 + S.moveSpeed) * DD.hazards.slowAt(P.x, P.y) * (P.overtime > 0 ? 0.88 : 1);
     const wet = DD.hazards.at('wet', P.x, P.y); // wet floor: momentum carries, stopping and turning slide
     const walk = (mul) => {
       const tx = P.moving ? mx * speed * mul : 0, ty = P.moving ? my * speed * mul : 0, k = wet ? Math.min(1, dt * 2.4) : 1;
@@ -3728,7 +3745,8 @@
     W.load(def, G.floorN, D().blueprints[0]);
     DD.enemies.clear(); DD.combat.clear(); DD.hazards.reset(); DD.fx.reset(); DD.input.reset(); DD.loot.reset();
     DD.props.reset(); DD.bosses.reset(); DD.sideroom.reset(); G.clockOff = true; G.overtime = false;
-    P.x = 3.9; P.y = 10.4; // just stepped out of the lift P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.charges = P.maxCharges(); P.invuln = 1; P.iframe = 0; P.overtime = 0;
+    P.x = 10.4; P.y = 3.3; // just stepped out of the lift (elevator on wall a at t 10.4)
+    P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.charges = P.maxCharges(); P.invuln = 1; P.iframe = 0; P.overtime = 0;
     W.resolve(P);
     DD.render.buildGround(); DD.live.reset(W);
     dir.state = 'clear'; dir.def = def; dir.queue = []; dir.markers = []; dir.wave = -1;
@@ -4140,7 +4158,7 @@
 
   // what a finished shift pays out (Exit Interview)
   H.payout = function () {
-    const G = DD.game, rs = G.runStats, po = C().payout, cm = C().commend, floors = Math.max(0, G.floorN - 1), bosses = rs.bosses || 0;
+    const G = DD.game, rs = G.runStats, po = C().payout, cm = C().commend, floors = Math.max(0, G.floorN - (rs.won ? 0 : 1)), bosses = rs.bosses || 0;
     const base = floors * po.perFloor + rs.kills * po.perKill + Math.round(rs.sev * po.budgetPct) + bosses * po.perBoss;
     return { floors, bosses, severance: Math.round(base * (1 + (G.modSev || 0))), commend: floors * cm.perFloor + bosses * cm.perBoss + (rs.underPar || 0) * cm.underPar };
   };
@@ -4596,7 +4614,7 @@
   // [F] priority mirrors player.js: loot.interact (pickups, vending, counter, doors, NPCs) → water cooler → coffee machine.
   // A world-space prompt is drawn only for the fixture a press would actually use, so prompts never stack.
   const fPrompted = (pl) => !!(DD.loot && DD.loot.nearest(pl));
-  const coolerInReach = (pl) => DD.world.obstacles.some((o) => o.kind === 'sprite' && /cooler/.test(o.spr) && !o.drunk && Math.hypot(pl.x - (o.x + o.w / 2), pl.y - (o.y + o.h / 2)) <= 1.5);
+  const coolerInReach = (pl) => DD.world.obstacles.some((o) => o.kind === 'sprite' && /cooler/.test(o.spr) && !/wreck/.test(o.spr) && !o.drunk && Math.hypot(pl.x - (o.x + o.w / 2), pl.y - (o.y + o.h / 2)) <= 1.5);
   function frame(g, x, z0, w, z1, outer, inner) { R(g, x - 3, -z1 - 3, w + 6, z1 - z0 + 6, INK); R(g, x - 2, -z1 - 2, w + 4, z1 - z0 + 4, outer); if (inner) R(g, x, -z1, w, z1 - z0, inner); }
   function blinds(g, x, z0, w, z1, down, warm) {
     const zb = z1 - (z1 - z0) * down; // blinds cover from the top down to zb
@@ -4905,7 +4923,7 @@
           const t2 = P(o.x + o.w / 2, o.y + o.h / 2, (IMG[o.spr] ? IMG[o.spr].d.h : 60) + 16 + Math.sin(tNow * 3) * 2);
           g.font = '8px "Press Start 2P", monospace'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = INK; g.strokeText('PAPER JAM', t2[0], t2[1]); g.fillStyle = '#ffd35a'; g.fillText('PAPER JAM', t2[0], t2[1]);
         }
-        if (/^cooler/.test(o.spr) && !o.drunk) { const pl = DD.player; if (pl && !pl.dead && !fPrompted(pl) && Math.hypot(pl.x - (o.x + o.w / 2), pl.y - (o.y + o.h / 2)) < 1.5) { const t2 = P(o.x + o.w / 2, o.y + o.h / 2, 84), full = pl.hp >= pl.maxHp, msg = full ? 'NOT THIRSTY' : '[F] DRINK +' + (1 + (pl.stats.coffeeBonus || 0)) + ' HP'; g.font = '9px "Press Start 2P", monospace'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#0b0e14'; g.strokeText(msg, t2[0], t2[1]); g.fillStyle = full ? '#aab' : '#cfeaff'; g.fillText(msg, t2[0], t2[1]); } }
+        if (/cooler/.test(o.spr) && !/wreck/.test(o.spr) && !o.drunk) /* wcooler props too: F already worked on them */ { const pl = DD.player; if (pl && !pl.dead && !fPrompted(pl) && Math.hypot(pl.x - (o.x + o.w / 2), pl.y - (o.y + o.h / 2)) < 1.5) { const t2 = P(o.x + o.w / 2, o.y + o.h / 2, 84), full = pl.hp >= pl.maxHp, msg = full ? 'NOT THIRSTY' : '[F] DRINK +' + (1 + (pl.stats.coffeeBonus || 0)) + ' HP'; g.font = '9px "Press Start 2P", monospace'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#0b0e14'; g.strokeText(msg, t2[0], t2[1]); g.fillStyle = full ? '#aab' : '#cfeaff'; g.fillText(msg, t2[0], t2[1]); } }
         break;
       }
       case 'array': { // broadcasting array: equipment cabinet, mast, two PA horns, a red beacon; rings when it is about to pulse
@@ -6145,9 +6163,9 @@
   UI.hide = () => UI.show(null);
   UI.current = () => SCREENS.find((s) => $('screen-' + s).classList.contains('on'));
 
-  UI.banner = (title, sub, ms) => {
+  UI.banner = (title, sub, ms, mini) => { // mini: a mid-fight notice, small and high so it never sits on the player or prompts
     $('banner-title').textContent = title; $('banner-sub').textContent = sub || '';
-    $('banner').classList.add('on'); clearTimeout(bannerTimer);
+    $('banner').classList.toggle('mini', !!mini); $('banner').classList.add('on'); clearTimeout(bannerTimer);
     bannerTimer = setTimeout(() => $('banner').classList.remove('on'), ms || 2200);
   };
 
@@ -6313,7 +6331,7 @@
     if (cache.q !== qf) { cache.q = qf; $('sk-q').style.setProperty('--p', qf + '%'); $('sk-q').classList.toggle('ready', qf >= 100); }
     if (cache.e !== ef) { cache.e = ef; $('sk-e').style.setProperty('--p', ef + '%'); $('sk-e').classList.toggle('ready', ef >= 100); }
     setIfChanged('sev', $('sev'), '$' + String(Math.max(0, P.sev)).padStart(3, '0'));
-    setIfChanged('tix', $('tix'), String(G.floorKills || 0).padStart(2, '0') + '/' + String(G.ticketGoal || 0).padStart(2, '0'));
+    setIfChanged('tix', $('tix'), String(Math.min(G.floorKills || 0, G.ticketGoal || 99)).padStart(2, '0') + '/' + String(G.ticketGoal || 0).padStart(2, '0'));
     { const box = $('tix').parentNode, show = G.phase === 'floor' && !!G.ticketGoal; if (box.hidden === show) box.hidden = !show; } // no ticket counter in rooms without tickets
     { const dr = DD.director, n = dr.def ? dr.def.waves.length : 1, w = dr.state === 'clear' ? 100 : Math.round(Math.max(0, dr.wave) / n * 100 + (dr.state === 'fight' && dr.plan && dr.plan[dr.wave] ? (1 - (dr.queue.length + DD.enemies.aliveCount()) / Math.max(1, dr.plan[dr.wave].length)) * 100 / n : 0));
       if (cache.wf !== w) { cache.wf = w; $('wavefill').style.width = DD.clamp(w, 0, 100) + '%'; } }
@@ -6641,11 +6659,16 @@
     return pay;
   }
   M.onVpDown = () => { meta.record.vp++; saveMeta(); };
-  M.onDeath = function () {
+  M.onWin = function () { // floor 4's exit: the shift is over and you still work here
+    M.onDeath(true);
+  };
+  M.onDeath = function (won) {
     const g = G(), pay = endShift();
-    $('term-img').src = art('fired'); $('ei-face').src = art('severed'); $('ei-cash').src = art('cash'); $('ei-medal').src = art('medal');
+    $('ei-title').textContent = won ? 'EXIT INTERVIEW — SHIFT COMPLETE' : 'EXIT INTERVIEW — TERMINATED!';
+    $('term-img').hidden = !!won; $('ei-won').hidden = !won; // no FIRED stamp on a win
+    $('term-img').src = art('fired'); $('ei-face').src = won ? $('hud-portrait').src : art('severed'); // a win keeps the plain ID photo $('ei-cash').src = art('cash'); $('ei-medal').src = art('medal');
     const fl = D().floors[(g.floorN - 1) % D().floors.length];
-    $('dead-stats').innerHTML = [['FLOOR REACHED', String(g.floorN)], ['LAST FLOOR', fl.name.toUpperCase()], ['TICKETS SOLVED', g.runStats.kills], ['MANAGERS LET GO', g.runStats.bosses || 0], ['FLOORS UNDER PAR', g.runStats.underPar || 0], ['BUDGET EARNED', '$' + g.runStats.sev], ['TIME WORKED', mmss(g.time)]].map((x) => '<div><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>').join('');
+    $('dead-stats').innerHTML = [[won ? 'FLOORS CLEARED' : 'FLOOR REACHED', String(g.floorN)], ['LAST FLOOR', fl.name.toUpperCase()], ['TICKETS SOLVED', g.runStats.kills], ['MANAGERS LET GO', g.runStats.bosses || 0], ['FLOORS UNDER PAR', g.runStats.underPar || 0], ['BUDGET EARNED', '$' + g.runStats.sev], ['TIME WORKED', mmss(g.time)]].map((x) => '<div><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>').join('');
     $('ei-sev').textContent = '+$' + pay.severance; $('ei-com').textContent = '+' + pay.commend + ' ★';
     $('ei-bank').textContent = 'ON FILE: $' + meta.severance + ' SEVERANCE · ' + meta.commend + ' ★ COMMENDATIONS';
     stack.length = 0; DD.ui.show('dead'); DD.audio.play('stamp'); focusFirst('dead');
@@ -6693,7 +6716,7 @@
 /* main.js — game flow + loop. Owns the state machine:
  *   title → run[hub] (⇄ desk) → run[floor] → reward → run[breakroom] (⇄ shop) → blueprint → run[floor] … → dead → run[hub]
  *                                    └─ cleared: exit │ side door → run[side] (⇄ reward) → reward
- * G.state is the screen ('title','run','paused','reward','shop','desk','blueprint','dead'); G.phase says what 'run' is:
+ * G.state is the screen ('title','run','paused','reward','shop','desk','blueprint','dead','won'); G.phase says what 'run' is:
  * 'hub' = Sub-Basement Mailroom (hub.js), 'floor' = IN_FLOOR, 'side' = Supply Closet / Server Room (sideroom.js),
  * 'breakroom' = BREAKROOM_SHOP (breakroom.js).
  * The Director turns a floor's wave data into spawns:
@@ -6838,23 +6861,46 @@
     }
     G.waveLabel = 'Floor clear — reach the exit';
     if (G.phase === 'floor') DD.sideroom.rollDoors(G.floorN);
-    DD.ui.banner('EXIT OPEN', DD.sideroom.doors.length ? 'Exit is open. A side door just unlocked.' : 'Find the glowing door to continue', 2200);
+    DD.ui.banner('EXIT OPEN', DD.sideroom.doors.length ? 'Exit is open. A side door just unlocked.' : 'Find the glowing door to continue', 2200, true);
   };
   // The floor's exit door is chosen when the floor loads: on a back wall, clear of furniture, reachable from the spawn
   // and far from it. Its doorway is reserved so baked wall decor and side doors leave it alone; it is drawn shut (red
   // EXIT sign) until the floor is done, then placeExit opens it.
   function planExit() {
-    const W = DD.world, sx0 = W.w / 2, sy0 = W.h / 2 + 5, cand = []; G.exitSpot = null;
-    for (let i = 0; i < 140; i++) {
-      const wall = DD.rand() < 0.5 ? 'a' : 'b', t = DD.rr(4, (wall === 'a' ? W.w : W.h) - 4), s = W.wallSpot(wall, t), r = s.rect;
-      if (W.obstacles.some((o) => o.x < r.x + r.w && o.x + o.w > r.x && o.y < r.y + r.h && o.y + o.h > r.y)) continue;
-      if (W.hitsObstacle(s.x, s.y, 0.6) || !W.wallLevel(wall, t)) continue;
-      cand.push({ wall, t, r, d: Math.hypot(s.x - sx0, s.y - sy0) });
-    }
+    const W = DD.world; G.exitSpot = null;
+    // reachability is tested from where the player will actually stand: the raw spawn point can sit inside a cubicle
+    // (W.resolve pushes the player out later), and a blocked start cell failed every candidate (bullpen: 6 of 9 loads)
+    let sx0 = W.w / 2, sy0 = W.h / 2 + 5;
+    for (let rad = 0; rad < 6 && W.hitsObstacle(sx0, sy0, 0.45); rad += 0.5)
+      for (let a = 0; a < 12; a++) { const x = W.w / 2 + Math.cos(a * Math.PI / 6) * rad, y = W.h / 2 + 5 + Math.sin(a * Math.PI / 6) * rad; if (!W.hitsObstacle(x, y, 0.45)) { sx0 = x; sy0 = y; break; } }
+    // small loose props (plants, bins, coolers, filing cabinets, boxes) may be cleared out of a doorway; fixtures may not
+    const loose = (o) => !o.obj && !o.use && !o.tier && o.kind !== 'wall' && o.w * o.h < 2.2 &&
+      !/partition|wall|counter|cubicle|glass|rail|server|rack|array|pod|desk|table|stanch|turnstile|conveyor/.test(o.spr || o.kind || '');
+    const hits = (r, pad) => W.obstacles.filter((o) => o.x < r.x + r.w + pad && o.x + o.w > r.x - pad && o.y < r.y + r.h + pad && o.y + o.h > r.y - pad);
+    const scan = (clear) => {
+      const out = [];
+      for (let i = 0; i < 140; i++) {
+        const wall = DD.rand() < 0.5 ? 'a' : 'b', t = DD.rr(4, (wall === 'a' ? W.w : W.h) - 4), s = W.wallSpot(wall, t), r = s.rect;
+        const block = hits(r, clear ? 0.7 : 0); // when clearing, also take out props crowding the threshold
+        if (block.length && (!clear || !block.every(loose))) continue;
+        if (!W.wallLevel(wall, t)) continue;
+        if (!clear && W.hitsObstacle(s.x, s.y, 0.6)) continue;
+        out.push({ wall, t, r, d: Math.hypot(s.x - sx0, s.y - sy0), block });
+      }
+      return out;
+    };
+    let cand = scan(false);
+    if (!cand.length) cand = scan(true); // QA: the bullpen's walls are lined with furniture and 6 of 9 loads got no door
     if (!cand.length) return;
     const far = cand.reduce((m, c) => Math.max(m, c.d), 0) * 0.7; // somewhere in the back half of the floor, not always the same corner
     const pool = cand.filter((c) => c.d >= far).sort(() => DD.rand() - 0.5).concat(cand.filter((c) => c.d < far).sort((a, b) => b.d - a.d));
-    const best = pool.find((c) => W.reachable(sx0, sy0, W.wallSpot(c.wall, c.t).x, W.wallSpot(c.wall, c.t).y, 0.4));
+    const best = pool.find((c) => {
+      if (!c.block.length) return W.reachable(sx0, sy0, W.wallSpot(c.wall, c.t).x, W.wallSpot(c.wall, c.t).y, 0.4);
+      const keep = W.obstacles; W.obstacles = keep.filter((o) => !c.block.includes(o)); // try it with the doorway cleared
+      const ok = W.reachable(sx0, sy0, W.wallSpot(c.wall, c.t).x, W.wallSpot(c.wall, c.t).y, 0.4);
+      if (!ok) W.obstacles = keep;
+      return ok;
+    });
     if (!best) return;
     G.exitSpot = { wall: best.wall, t: best.t }; W.reserved.push(Object.assign({}, best.r, { exit: true }));
   }
@@ -6890,6 +6936,8 @@
   }
 
   G.toReward = function () {
+    // the last floor's exit ends the shift: Exit Interview with a full payout instead of a fifth lap of the building
+    if (G.floorN >= D().floors.length) { G.state = 'won'; G.runStats.won = true; DD.menus.onWin(); return; }
     G.state = 'reward';
     const choices = rollReview();
     if (!choices.length) { G.toBlueprint(); return; }

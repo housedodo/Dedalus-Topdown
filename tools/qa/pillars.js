@@ -53,7 +53,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   log('ot?', JSON.stringify(await page.evaluate(() => ({ ph: DD.game.phase, co: DD.game.clockOff, par: DD.game.par, st: DD.game.state, t: DD.game.time - DD.game.floorStart, ot: DD.game.overtime, hs: DD.fx.hitstop }))));
   await page.waitForFunction(() => DD.game.overtime, null, { timeout: 3000 }); await page.waitForTimeout(1200); await shot('06-overtime');
   // four floors: skip waves → boss → kill → exit (+ side room on floors 1 and 2)
-  for (let f = 0; f < 4; f++) {
+  for (let f = 0; f < 3; f++) { // floors 1-3; the player is fired on floor 4 (floor 4's exit ends the shift, see smoke.js)
     await page.evaluate(() => DD.game.skipFloor());
     try { await page.waitForFunction(() => DD.director.state === 'boss' && DD.bosses.alive(), null, { timeout: 8000 }); } catch (e) { log('NO BOSS', JSON.stringify(await page.evaluate(() => ({ f: DD.game.floorN, ph: DD.game.phase, gs: DD.game.state, d: DD.director.state, b: DD.bosses.alive() && { hp: DD.bosses.alive().hp, sp: DD.bosses.alive().spawnT, id: DD.bosses.alive().type }, ex: !!DD.game.exit, bb: DD.game.bossBeaten })))); throw e; }
     await page.waitForTimeout(700); await shot('07-boss-intro-' + (f + 1));

@@ -12,7 +12,10 @@
   I.defaultKeys = { dash: 'Space', q: 'KeyQ', e: 'KeyE', f: 'KeyF' };
   I.buffered = (name, win) => DD.now() - I.at[name] <= win;
   I.consume = (name) => { I.at[name] = -9; };
-  I.reset = () => { I.keys = {}; I.l = false; I.r = false; for (const k in I.at) I.at[k] = -9; };
+  // room changes and pauses drop buffered actions and mouse buttons, but keys still physically held stay held (keyup
+  // clears them); wiping them froze a player who kept walking through a pause or a lift. Losing focus clears everything.
+  I.reset = () => { I.l = false; I.r = false; for (const k in I.at) I.at[k] = -9; };
+  I.releaseAll = () => { I.keys = {}; I.reset(); };
 
   // Screen-space WASD -> world-space direction (W = up on screen).
   I.axis = () => {
@@ -24,8 +27,8 @@
 
   window.addEventListener('keydown', (e) => {
     if (BLOCK.has(e.code)) e.preventDefault();
-    if (e.repeat) return;
     I.keys[e.code] = true;
+    if (e.repeat) return; // auto-repeat keeps a held key held, but never re-fires an action
     const K = (DD.settings && DD.settings.keys) || I.defaultKeys; // rebindable in the Employee Handbook
     if (e.code === K.dash) I.at.dash = DD.now();
     else if (e.code === K.q) I.at.q = DD.now();
@@ -34,7 +37,7 @@
     if (DD.audio) DD.audio.unlock();
   });
   window.addEventListener('keyup', (e) => { I.keys[e.code] = false; });
-  window.addEventListener('blur', () => I.reset());
+  window.addEventListener('blur', () => I.releaseAll());
 
   window.addEventListener('mousemove', (e) => { I.mx = e.clientX; I.my = e.clientY; I.mouseIn = true; });
   document.addEventListener('mouseleave', () => { I.mouseIn = false; }); // QA: no stray reticle parked at the window corner

@@ -13,9 +13,9 @@
   UI.hide = () => UI.show(null);
   UI.current = () => SCREENS.find((s) => $('screen-' + s).classList.contains('on'));
 
-  UI.banner = (title, sub, ms) => {
+  UI.banner = (title, sub, ms, mini) => { // mini: a mid-fight notice, small and high so it never sits on the player or prompts
     $('banner-title').textContent = title; $('banner-sub').textContent = sub || '';
-    $('banner').classList.add('on'); clearTimeout(bannerTimer);
+    $('banner').classList.toggle('mini', !!mini); $('banner').classList.add('on'); clearTimeout(bannerTimer);
     bannerTimer = setTimeout(() => $('banner').classList.remove('on'), ms || 2200);
   };
 
@@ -181,7 +181,7 @@
     if (cache.q !== qf) { cache.q = qf; $('sk-q').style.setProperty('--p', qf + '%'); $('sk-q').classList.toggle('ready', qf >= 100); }
     if (cache.e !== ef) { cache.e = ef; $('sk-e').style.setProperty('--p', ef + '%'); $('sk-e').classList.toggle('ready', ef >= 100); }
     setIfChanged('sev', $('sev'), '$' + String(Math.max(0, P.sev)).padStart(3, '0'));
-    setIfChanged('tix', $('tix'), String(G.floorKills || 0).padStart(2, '0') + '/' + String(G.ticketGoal || 0).padStart(2, '0'));
+    setIfChanged('tix', $('tix'), String(Math.min(G.floorKills || 0, G.ticketGoal || 99)).padStart(2, '0') + '/' + String(G.ticketGoal || 0).padStart(2, '0'));
     { const box = $('tix').parentNode, show = G.phase === 'floor' && !!G.ticketGoal; if (box.hidden === show) box.hidden = !show; } // no ticket counter in rooms without tickets
     { const dr = DD.director, n = dr.def ? dr.def.waves.length : 1, w = dr.state === 'clear' ? 100 : Math.round(Math.max(0, dr.wave) / n * 100 + (dr.state === 'fight' && dr.plan && dr.plan[dr.wave] ? (1 - (dr.queue.length + DD.enemies.aliveCount()) / Math.max(1, dr.plan[dr.wave].length)) * 100 / n : 0));
       if (cache.wf !== w) { cache.wf = w; $('wavefill').style.width = DD.clamp(w, 0, 100) + '%'; } }

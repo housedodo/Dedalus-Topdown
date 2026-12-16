@@ -14,5 +14,7 @@ html = html.replace(/<script src="([^"]+)"><\/script>/g, (_, src) => '<script>\n
 // keep <title>, <link>, <style>; drop the document wrapper tags.
 html = html.replace(/<!doctype html>\s*/i, '').replace(/<\/?html[^>]*>/gi, '').replace(/<\/?head>/gi, '').replace(/<\/?body>/gi, '')
   .replace(/<meta charset[^>]*>\s*/i, '').replace(/<meta name="viewport"[^>]*>\s*/i, '');
-fs.writeFileSync(out, html.trim() + '\n');
+// the charset goes back in as the very first bytes: opened straight from disk (dist/) a file without it lets the browser
+// guess the encoding, and about one launch in seven showed "Â·" for "·". Under the Artifact wrapper it is a harmless repeat.
+fs.writeFileSync(out, '<meta charset="utf-8">\n' + html.trim() + '\n');
 console.log('wrote', out, (html.length / 1024).toFixed(1) + ' KB');

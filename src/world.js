@@ -313,7 +313,10 @@
     const s = 0.5, gw = Math.ceil(W.w / s), gh = Math.ceil(W.h / s), seen = new Uint8Array(gw * gh), rr = r || 0.4;
     const cell = (x, y) => [Math.floor(x / s), Math.floor(y / s)], [tx, ty] = cell(bx, by);
     const ok = (i, j) => i >= 0 && j >= 0 && i < gw && j < gh && !W.hitsObstacle((i + 0.5) * s, (j + 0.5) * s, rr);
-    const [sx0, sy0] = cell(ax, ay); if (!ok(sx0, sy0)) return false;
+    let [sx0, sy0] = cell(ax, ay);
+    // the start cell's centre can sit in furniture even when the start point is free (mirrored bullpen spawn): begin from
+    // the nearest free cell within a tile instead of reporting everything unreachable
+    if (!ok(sx0, sy0)) { let f = null; for (let d = 1; d <= 2 && !f; d++) for (let di = -d; di <= d && !f; di++) for (let dj = -d; dj <= d && !f; dj++) if (ok(sx0 + di, sy0 + dj)) f = [sx0 + di, sy0 + dj]; if (!f) return false; [sx0, sy0] = f; }
     const q = [sx0 + sy0 * gw]; seen[q[0]] = 1;
     while (q.length) {
       const c = q.pop(), i = c % gw, j = (c - i) / gw;

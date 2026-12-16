@@ -180,12 +180,16 @@
     P.mouseW = m; P.aim = Math.atan2(m.y - P.y, m.x - P.x);
 
     // movement input: screen WASD -> world direction
-    const ax = I.axis();
-    let mx = ax.x + ax.y, my = ax.y - ax.x;
-    const ml = Math.hypot(mx, my);
+    // QA (playtest): world-uniform speed moved ~270 px/s across the screen but only ~150 px/s up it (the 2:1 iso squash),
+    // and W+D went off at 26°. Steer in screen space instead: a unit screen direction, vertical at 0.7 of horizontal, mapped
+    // back to the world. Horizontal speed is unchanged; up/down is ~1.4x faster in world units than before.
+    const ax = I.axis(), SV = 0.7;
+    let ssx = ax.x, ssy = ax.y; const sl = Math.hypot(ssx, ssy); if (sl > 0) { ssx /= sl; ssy /= sl; }
+    let mx = (ssx + ssy * 2 * SV) / Math.SQRT2, my = (ssy * 2 * SV - ssx) / Math.SQRT2; // screen px -> world (sx=(x-y)*32, sy=(x+y)*16)
+    const ml = Math.hypot(mx, my), smul = ml; // world speed factor: 1 for left/right, 1.4 for straight up/down
     if (ml > 0) { mx /= ml; my /= ml; }
     P.moving = ml > 0; P.mdir.x = mx; P.mdir.y = my;
-    const speed = D.speed * (1 + S.moveSpeed) * DD.hazards.slowAt(P.x, P.y) * (P.overtime > 0 ? 0.88 : 1);
+    const speed = (P.moving ? smul : 1) * D.speed * (1 + S.moveSpeed) * DD.hazards.slowAt(P.x, P.y) * (P.overtime > 0 ? 0.88 : 1);
     const wet = DD.hazards.at('wet', P.x, P.y); // wet floor: momentum carries, stopping and turning slide
     const walk = (mul) => {
       const tx = P.moving ? mx * speed * mul : 0, ty = P.moving ? my * speed * mul : 0, k = wet ? Math.min(1, dt * 2.4) : 1;

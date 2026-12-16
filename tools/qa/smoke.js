@@ -1,4 +1,4 @@
-// smoke.js — title → five floors with combat, rewards, breakroom and shop → death. Prints NO ERRORS when clean.
+// smoke.js — title → four floors with combat, rewards, breakroom and shop → floor 4's exit ends the shift (win screen). Prints NO ERRORS when clean.
 const path = require('path'), fs = require('fs'), os = require('os');
 const GAME = 'file://' + path.resolve(__dirname, '../../index.html');
 const OUTDIR = process.env.QA_OUT || path.join(os.tmpdir(), 'dyscorp-qa'); fs.mkdirSync(OUTDIR, { recursive: true });
@@ -47,7 +47,7 @@ const SHOTS = OUTDIR;
     if (i === 4) await page.screenshot({ path: SHOTS + '/03-mid.png' });
   }
   // skip floors through the full flow
-  for (let f = 0; f < 4; f++) {
+  for (let f = 0; f < 3; f++) {
     await page.evaluate(() => DD.game.skipFloor());
     await page.waitForFunction(() => DD.game.exit || (DD.bosses.alive() && DD.bosses.alive().spawnT <= 0), null, { timeout: 8000 });
     await page.evaluate(() => { const b = DD.bosses.alive(); if (b) DD.combat.damageEnemy(b, 999, {}); });
@@ -72,10 +72,19 @@ const SHOTS = OUTDIR;
   }
   const info = await page.evaluate(() => ({ floor: DD.game.floorN, state: DD.game.state, boons: DD.player.boons.map((b) => b.id), fps: DD.game.fps, ent: DD.enemies.list.length }));
   console.log(JSON.stringify(info));
-  // die
-  await page.evaluate(() => { DD.dev.god = false; DD.player.hp = 1; DD.player.invuln = 0; DD.combat.hurtPlayer(1, 0, 0); });
-  await page.waitForSelector('#screen-dead.on', { timeout: 6000 });
-  await page.screenshot({ path: SHOTS + '/08-dead.png' });
+  // floor 4: clear it, beat the manager, take the exit → Exit Interview, SHIFT COMPLETE
+  await page.evaluate(() => DD.game.skipFloor());
+  await page.waitForFunction(() => DD.game.exit || (DD.bosses.alive() && DD.bosses.alive().spawnT <= 0), null, { timeout: 8000 });
+  await page.evaluate(() => { const b = DD.bosses.alive(); if (b) DD.combat.damageEnemy(b, 999, {}); });
+  await page.waitForFunction(() => DD.game.exit, null, { timeout: 8000 });
+  await page.evaluate(() => { const X = DD.game.exit; DD.player.x = X.x; DD.player.y = X.y; });
+  await page.waitForSelector('#screen-dead.on', { timeout: 6000 }); await page.waitForTimeout(300);
+  await page.screenshot({ path: SHOTS + '/08-shift-complete.png' });
+  const won = await page.evaluate(() => ({ state: DD.game.state, title: document.getElementById('ei-title').textContent, banner: document.getElementById('ei-won').offsetHeight > 0, fired: document.getElementById('term-img').offsetHeight > 0 })); // what is on screen, not the attribute
+  console.log('ending', JSON.stringify(won));
+  if (won.state !== 'won' || !won.banner || won.fired) errors.push('ENDING wrong: ' + JSON.stringify(won));
+  await page.click('#btn-retry');
+  await page.waitForFunction(() => DD.game.phase === 'hub' && DD.game.state === 'run', null, { timeout: 4000 });
   console.log(errors.length ? errors.join('\n') : 'NO ERRORS');
   await browser.close();
 })().catch((e) => { console.error('FAIL', e); process.exit(1); });

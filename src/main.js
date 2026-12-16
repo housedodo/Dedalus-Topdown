@@ -1,7 +1,7 @@
 /* main.js — game flow + loop. Owns the state machine:
  *   title → run[hub] (⇄ desk) → run[floor] → reward → run[breakroom] (⇄ shop) → blueprint → run[floor] … → dead → run[hub]
  *                                    └─ cleared: exit │ side door → run[side] (⇄ reward) → reward
- * G.state is the screen ('title','run','paused','reward','shop','desk','blueprint','dead'); G.phase says what 'run' is:
+ * G.state is the screen ('title','run','paused','reward','shop','desk','blueprint','dead','won'); G.phase says what 'run' is:
  * 'hub' = Sub-Basement Mailroom (hub.js), 'floor' = IN_FLOOR, 'side' = Supply Closet / Server Room (sideroom.js),
  * 'breakroom' = BREAKROOM_SHOP (breakroom.js).
  * The Director turns a floor's wave data into spawns:
@@ -146,23 +146,46 @@
     }
     G.waveLabel = 'Floor clear — reach the exit';
     if (G.phase === 'floor') DD.sideroom.rollDoors(G.floorN);
-    DD.ui.banner('EXIT OPEN', DD.sideroom.doors.length ? 'Exit is open. A side door just unlocked.' : 'Find the glowing door to continue', 2200);
+    DD.ui.banner('EXIT OPEN', DD.sideroom.doors.length ? 'Exit is open. A side door just unlocked.' : 'Find the glowing door to continue', 2200, true);
   };
   // The floor's exit door is chosen when the floor loads: on a back wall, clear of furniture, reachable from the spawn
   // and far from it. Its doorway is reserved so baked wall decor and side doors leave it alone; it is drawn shut (red
   // EXIT sign) until the floor is done, then placeExit opens it.
   function planExit() {
-    const W = DD.world, sx0 = W.w / 2, sy0 = W.h / 2 + 5, cand = []; G.exitSpot = null;
-    for (let i = 0; i < 140; i++) {
-      const wall = DD.rand() < 0.5 ? 'a' : 'b', t = DD.rr(4, (wall === 'a' ? W.w : W.h) - 4), s = W.wallSpot(wall, t), r = s.rect;
-      if (W.obstacles.some((o) => o.x < r.x + r.w && o.x + o.w > r.x && o.y < r.y + r.h && o.y + o.h > r.y)) continue;
-      if (W.hitsObstacle(s.x, s.y, 0.6) || !W.wallLevel(wall, t)) continue;
-      cand.push({ wall, t, r, d: Math.hypot(s.x - sx0, s.y - sy0) });
-    }
+    const W = DD.world; G.exitSpot = null;
+    // reachability is tested from where the player will actually stand: the raw spawn point can sit inside a cubicle
+    // (W.resolve pushes the player out later), and a blocked start cell failed every candidate (bullpen: 6 of 9 loads)
+    let sx0 = W.w / 2, sy0 = W.h / 2 + 5;
+    for (let rad = 0; rad < 6 && W.hitsObstacle(sx0, sy0, 0.45); rad += 0.5)
+      for (let a = 0; a < 12; a++) { const x = W.w / 2 + Math.cos(a * Math.PI / 6) * rad, y = W.h / 2 + 5 + Math.sin(a * Math.PI / 6) * rad; if (!W.hitsObstacle(x, y, 0.45)) { sx0 = x; sy0 = y; break; } }
+    // small loose props (plants, bins, coolers, filing cabinets, boxes) may be cleared out of a doorway; fixtures may not
+    const loose = (o) => !o.obj && !o.use && !o.tier && o.kind !== 'wall' && o.w * o.h < 2.2 &&
+      !/partition|wall|counter|cubicle|glass|rail|server|rack|array|pod|desk|table|stanch|turnstile|conveyor/.test(o.spr || o.kind || '');
+    const hits = (r, pad) => W.obstacles.filter((o) => o.x < r.x + r.w + pad && o.x + o.w > r.x - pad && o.y < r.y + r.h + pad && o.y + o.h > r.y - pad);
+    const scan = (clear) => {
+      const out = [];
+      for (let i = 0; i < 140; i++) {
+        const wall = DD.rand() < 0.5 ? 'a' : 'b', t = DD.rr(4, (wall === 'a' ? W.w : W.h) - 4), s = W.wallSpot(wall, t), r = s.rect;
+        const block = hits(r, clear ? 0.7 : 0); // when clearing, also take out props crowding the threshold
+        if (block.length && (!clear || !block.every(loose))) continue;
+        if (!W.wallLevel(wall, t)) continue;
+        if (!clear && W.hitsObstacle(s.x, s.y, 0.6)) continue;
+        out.push({ wall, t, r, d: Math.hypot(s.x - sx0, s.y - sy0), block });
+      }
+      return out;
+    };
+    let cand = scan(false);
+    if (!cand.length) cand = scan(true); // QA: the bullpen's walls are lined with furniture and 6 of 9 loads got no door
     if (!cand.length) return;
     const far = cand.reduce((m, c) => Math.max(m, c.d), 0) * 0.7; // somewhere in the back half of the floor, not always the same corner
     const pool = cand.filter((c) => c.d >= far).sort(() => DD.rand() - 0.5).concat(cand.filter((c) => c.d < far).sort((a, b) => b.d - a.d));
-    const best = pool.find((c) => W.reachable(sx0, sy0, W.wallSpot(c.wall, c.t).x, W.wallSpot(c.wall, c.t).y, 0.4));
+    const best = pool.find((c) => {
+      if (!c.block.length) return W.reachable(sx0, sy0, W.wallSpot(c.wall, c.t).x, W.wallSpot(c.wall, c.t).y, 0.4);
+      const keep = W.obstacles; W.obstacles = keep.filter((o) => !c.block.includes(o)); // try it with the doorway cleared
+      const ok = W.reachable(sx0, sy0, W.wallSpot(c.wall, c.t).x, W.wallSpot(c.wall, c.t).y, 0.4);
+      if (!ok) W.obstacles = keep;
+      return ok;
+    });
     if (!best) return;
     G.exitSpot = { wall: best.wall, t: best.t }; W.reserved.push(Object.assign({}, best.r, { exit: true }));
   }
@@ -198,6 +221,8 @@
   }
 
   G.toReward = function () {
+    // the last floor's exit ends the shift: Exit Interview with a full payout instead of a fifth lap of the building
+    if (G.floorN >= D().floors.length) { G.state = 'won'; G.runStats.won = true; DD.menus.onWin(); return; }
     G.state = 'reward';
     const choices = rollReview();
     if (!choices.length) { G.toBlueprint(); return; }
