@@ -42,7 +42,8 @@
     for (const k in meta.perks) if (map[k]) meta.upg[map[k]] = Math.max(meta.upg[map[k]] || 0, meta.perks[k]);
     meta.perks = {}; meta.migrated = 1;
   }
-  meta.record.bosses = meta.record.bosses || 0;
+  meta.record.bosses = meta.record.bosses || 0; meta.record.floors = meta.record.floors || 0; // lifetime floors cleared → job title
+  meta.memos = meta.memos || {}; meta.variants = meta.variants || {}; meta.variantOn = meta.variantOn || {};
   const saveMeta = () => store.set('dyscorp.meta', meta);
   saveMeta();
   M.meta = meta; M.saveMeta = saveMeta;
@@ -57,7 +58,7 @@
   M.autosave = function () { // called at the start of every floor
     const g = G(), p = P(); if (g.state === 'title' || p.dead) return;
     slots[curSlot] = { run: { floorN: g.floorN, heat: g.heat, bp: g.bp.id, boons: p.boons.map((b) => b.id), hp: p.hp, bonusHp: p.bonusHp || 0, donuts: p.donuts || 0, phase: g.phase === 'breakroom' ? 'breakroom' : 'floor', sev: p.sev, weapon: D().weapon, utility: D().utility, kills: g.runStats.kills, sevTotal: g.runStats.sev, bosses: g.runStats.bosses || 0, underPar: g.runStats.underPar || 0, time: g.time,
-      redTape: (p.redTape || []).map((r) => ({ id: r.id, left: r.left })), mods: g.mods || [] }, stamp: Date.now() };
+      redTape: (p.redTape || []).map((r) => ({ id: r.id, left: r.left })), mods: g.mods || [], reward: g.reward || null }, stamp: Date.now() };
     saveSlots();
   };
   function slotLabel(i) {
@@ -104,7 +105,9 @@
     const g = G(), p = P(), Dd = D();
     p.bonusHp = r.bonusHp; p.donuts = r.donuts || 0; p.reset(); DD.fx.reset(); DD.input.reset();
     p.perkMods = DD.hub.careerMods().mods;
-    const extra = DD.sideroom.allPerks();
+    const extra = DD.sideroom.allPerks().concat(DD.sys.allDuoCards()); // closet perks, exploits, combo upgrades
+    DD.sys.newRun(); g.next = r.phase === 'breakroom' ? null : r.reward || null; // the floor resumes with the reward it was rolled with
+    const vo = {}; for (const w in meta.variantOn) if (meta.variantOn[w] && meta.variants[meta.variantOn[w]] && DD.hub.rankOk(1)) vo[w] = meta.variantOn[w]; Dd.variantOn = vo;
     for (const id of r.boons) { const b = Dd.boons.find((x) => x.id === id) || extra.find((x) => x.id === id); if (b) p.boons.push(b); }
     const rts = Dd.sideRooms.server.redTape; p.redTape = (r.redTape || []).map((x) => { const t = rts.find((y) => y.id === x.id); return t && Object.assign({}, t, { left: x.left }); }).filter(Boolean);
     const its = Dd.career.it.filter((x) => (r.mods || []).indexOf(x.id) >= 0);
@@ -241,13 +244,16 @@
           (seen ? '<span class="lk">' + esc(e.role).toUpperCase() + ' · ' + e.hp + ' HP · $' + e.sev + '</span>' + esc(DOSSIER[id]) : '<span class="lk">Meet this employee on shift to open the file.</span>') + '</div>';
       }).join('') + '</div>';
     } else if (filesTab === 'benefits') {
-      h = '<div class="filegrid">' + Dd.boons.map((b) => {
+      h = '<div class="filegrid">' + Dd.boons.concat(DD.sys.allDuoCards()).map((b) => {
         const n = meta.picked[b.id] || 0, line = Dd.benefits[b.benefit];
         return '<div class="fcard' + (n ? '' : ' locked') + '"><img src="' + art(b.icon) + '" alt=""><h5>' + (n ? esc(b.name) : '???') + '</h5><span class="lk" style="color:' + line.trim + '">' + line.label.toUpperCase() + ' · ' + b.rarity.toUpperCase() + '</span>' + (n ? esc(b.desc) + '<span class="lk">Signed ' + n + 'x</span>' : 'Not yet offered at a review.') + '</div>';
       }).join('') + '</div>';
     } else {
       const r = meta.record;
-      h = '<div class="ledger">' + [['Shifts worked', r.shifts], ['Highest floor reached', r.best], ['Tickets solved (all time)', r.tickets], ['Budget earned (all time)', '$' + r.budget], ['Managers let go', r.bosses], ['Severance on file', '$' + meta.severance], ['Commendations', meta.commend + ' ★']].map((x) => '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') + '</div>';
+      const C = Dd.career, read = C.memos.filter((m) => meta.memos[m.id]);
+      h = '<div class="ledger">' + [['Job title', DD.sys.rankLine()], ['Floors cleared (all time)', r.floors || 0], ['Memos on file', read.length + ' / ' + C.memos.length], ['Shifts worked', r.shifts], ['Highest floor reached', r.best], ['Tickets solved (all time)', r.tickets], ['Budget earned (all time)', '$' + r.budget], ['Managers let go', r.bosses], ['Severance on file', '$' + meta.severance], ['Commendations', meta.commend + ' ★']].map((x) => '<div><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>').join('') + '</div>' +
+        '<div class="filegrid">' + C.ranks.map((k, i) => '<div class="fcard' + (DD.sys.rankIdx() >= i ? '' : ' locked') + '"><h5>' + esc(k.name) + ' <span class="tag-lvl">' + k.floors + ' floors</span></h5>' + esc(k.unlock || 'A nicer nameplate.') + '</div>').join('') +
+        C.memos.map((m) => '<div class="fcard' + (meta.memos[m.id] ? '' : ' locked') + '"><h5>' + (meta.memos[m.id] ? 'MEMO: ' + esc(m.title) : 'MEMO: ???') + '</h5>' + (meta.memos[m.id] ? esc(m.text) : 'Not found yet. Memos turn up on the carpet.') + '</div>').join('') + '</div>';
     }
     $('files-body').innerHTML = h;
   }
@@ -292,6 +298,8 @@
     const g = G(), r = meta.record;
     if (g.phase === 'hub') return { severance: 0, commend: 0, floors: 0, bosses: 0 }; // quitting from the mailroom pays nothing
     const pay = DD.hub.payout(); DD.hub.bank(pay);
+    const before = DD.sys.rankIdx(); r.floors = (r.floors || 0) + pay.floors; const after = DD.sys.rankIdx();
+    pay.promoted = after > before ? D().career.ranks[after] : null;
     r.tickets += g.runStats.kills; r.budget += g.runStats.sev; r.best = Math.max(r.best, g.floorN); r.bosses += g.runStats.bosses || 0; saveMeta();
     slots[curSlot] = null; saveSlots();
     return pay;
@@ -306,7 +314,7 @@
     $('term-img').hidden = !!won; $('ei-won').hidden = !won; // no FIRED stamp on a win
     $('term-img').src = art('fired'); $('ei-face').src = won ? $('hud-portrait').src : art('severed'); // a win keeps the plain ID photo $('ei-cash').src = art('cash'); $('ei-medal').src = art('medal');
     const fl = D().floors[(g.floorN - 1) % D().floors.length];
-    $('dead-stats').innerHTML = [[won ? 'FLOORS CLEARED' : 'FLOOR REACHED', String(g.floorN)], ['LAST FLOOR', fl.name.toUpperCase()], ['TICKETS SOLVED', g.runStats.kills], ['MANAGERS LET GO', g.runStats.bosses || 0], ['FLOORS UNDER PAR', g.runStats.underPar || 0], ['BUDGET EARNED', '$' + g.runStats.sev], ['TIME WORKED', mmss(g.time)]].map((x) => '<div><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>').join('');
+    $('dead-stats').innerHTML = [[won ? 'FLOORS CLEARED' : 'FLOOR REACHED', String(g.floorN)], ['LAST FLOOR', fl.name.toUpperCase()], ['TICKETS SOLVED', g.runStats.kills], ['MANAGERS LET GO', g.runStats.bosses || 0], ['FLOORS UNDER PAR', g.runStats.underPar || 0], ['BUDGET EARNED', '$' + g.runStats.sev], ['TIME WORKED', mmss(g.time)], ['JOB TITLE', pay.promoted ? 'PROMOTED: ' + pay.promoted.name.toUpperCase() : DD.sys.rank().name.toUpperCase()]].concat(pay.promoted && pay.promoted.unlock ? [['UNLOCKED', pay.promoted.unlock.toUpperCase()]] : []).map((x) => '<div><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>').join('');
     $('ei-sev').textContent = '+$' + pay.severance; $('ei-com').textContent = '+' + pay.commend + ' ★';
     $('ei-bank').textContent = 'ON FILE: $' + meta.severance + ' SEVERANCE · ' + meta.commend + ' ★ COMMENDATIONS';
     stack.length = 0; DD.ui.show('dead'); DD.audio.play('stamp'); focusFirst('dead');

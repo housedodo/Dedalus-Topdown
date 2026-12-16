@@ -63,7 +63,7 @@
   }
   // Stevie's permanent unlocks (bought in the Mailroom on his day off, hub.js)
   const perk = (id) => !!(DD.hub && DD.hub.has('stevie', id));
-  const price = (c) => (perk('discount') ? Math.round(c * 0.8) : c);
+  const price = (c) => Math.round((perk('discount') ? c * 0.8 : c) * (1 + ((DD.game.mods || []).indexOf('cuts') >= 0 ? DD.DATA.career.it.find((m) => m.id === 'cuts').prices : 0))); // Quarterly Target: Budget Cuts
   // the three menu-board items from the UI sheet
   function menuBoard() {
     const P = DD.player, L = LUNCH();

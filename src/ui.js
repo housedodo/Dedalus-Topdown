@@ -20,6 +20,14 @@
   };
 
   function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+  // department chip on a review card: the department, its status, and how many you already hold (→ set bonus at 2 / 3)
+  function deptChip(b) {
+    const D = DD.DATA, P = DD.player;
+    if (b.req) return '<div class="dchip" style="--c:' + D.tagColors.Combo + '">COMBO · ' + b.req.map((t) => '<b style="color:' + D.tagColors[t] + '">' + esc(D.departments[t].name) + '</b>').join(' + ') + '</div>';
+    const d = D.departments[b.tag]; if (!d) return '';
+    const n = (P.tagCounts[b.tag] || 0) + 1, tb = D.tagBonuses[b.tag] && D.tagBonuses[b.tag][n];
+    return '<div class="dchip" style="--c:' + d.color + '"><b>' + esc(d.name.toUpperCase()) + '</b> · ' + esc(d.status) + (tb ? '<br><small>' + n + ' owned: ' + esc(tb.desc) + '</small>' : '') + '</div>';
+  }
   function tagChip(tag) { return '<span class="chip" style="--c:' + DD.DATA.tagColors[tag] + '">' + esc(tag) + '</span>'; }
 
   // ── Performance Review (service elevator, after every floor) ─────────────
@@ -28,7 +36,8 @@
     const D = DD.DATA, P = DD.player, G = DD.game, art = (k) => (DD.uiArt && DD.uiArt[k]) || '';
     let choices = ctx.choices;
     const render = () => {
-      $('review-sub').textContent = ctx.sub || ('SERVICE ELEVATOR · FLOOR ' + ctx.from + ' → ' + (ctx.from + 1) + ' · SIGN ONE PACKAGE (1 / 2 / 3)');
+      const dpt = ctx.dept && D.departments[ctx.dept];
+      $('review-sub').textContent = ctx.sub || ('SERVICE ELEVATOR · FLOOR ' + ctx.from + ' → ' + (ctx.from + 1) + (dpt ? ' · ' + dpt.name.toUpperCase() + ' REVIEW' : '') + ' · SIGN ONE PACKAGE (1 / 2 / 3)');
       $('btn-reroll').style.display = ctx.noReroll ? 'none' : '';
       $('rv-sev').textContent = '$' + P.sev; $('rv-tix').textContent = (G.floorKills || 0) + '/' + (G.ticketGoal || 0);
       $('btn-reroll').disabled = P.sev < D.rerollCost;
@@ -38,7 +47,7 @@
         const stat = b.desc.split('. ')[0].replace(/\.$/, ''), flav = b.desc.slice(stat.length).replace(/^\.\s*/, '') || 'Approved by Facilities.';
         return '<button class="bcard" data-i="' + i + '" style="--trim:' + L.trim + ';--face:' + L.face + ';--ink:' + L.ink + '">' +
           '<img class="emb" src="' + art(emb) + '" alt=""><span class="rar">' + b.rarity + '</span>' +
-          '<h3>' + esc(b.name) + '</h3><div class="sub">(' + esc((b.sub || b.slot || b.tag)) + ')</div>' +
+          '<h3>' + esc(b.name) + '</h3><div class="sub">(' + esc((b.sub || b.slot || b.tag)) + ')</div>' + deptChip(b) +
           (b.rt ? '<div class="flav" style="color:#a02828">RED TAPE: ' + esc(b.rt.name) + ' — ' + esc(b.rt.desc) + '</div>' : '') +
           '<div class="stat">' + esc(stat) + '</div><div class="flav">' + esc(flav) + '</div>' +
           '<div class="ben">BENEFIT: ' + L.label.toUpperCase() + '</div><span class="sbtn">[ SELECT BENEFIT ]</span></button>';
@@ -132,8 +141,13 @@
       healBtn.disabled = DD.player.sev < D.run.healCost || DD.player.hp >= DD.player.maxHp;
       $('bp-heat').textContent = G.heat ? 'Heat ' + G.heat + ': +' + Math.round(G.heat * D.run.heatThreat * 100) + '% enemies, +' + G.heat * 25 + '% Budget, rarer updates.' : 'No Overtime Clause signed.';
     };
-    $('bp-cards').innerHTML = ctx.options.map((b, i) =>
-      '<button class="card bp" data-i="' + i + '"><div class="card-top"><span class="slot">Blueprint</span><span class="key">' + (i + 1) + '</span></div><h3>' + esc(b.name) + '</h3><p>' + esc(b.desc) + '</p><div class="card-foot"><span class="rar">Descend →</span></div></button>').join('');
+    const art = (k) => (DD.uiArt && DD.uiArt[k]) || '';
+    $('bp-cards').innerHTML = ctx.options.map((b, i) => {
+      const n = b.next, ri = n && DD.sys.rewardInfo(n), rm = n && DD.sys.roomInfo(n);
+      const nx = n ? '<div class="bp-next"><div class="bp-rw" style="--c:' + ri.color + '"><img src="' + art(ri.icon) + '" alt=""><span><b>EXIT PAYS: ' + esc(ri.name.toUpperCase()) + '</b><small>' + esc(ri.desc) + '</small></span></div>' +
+        (n.room !== 'standard' ? '<div class="bp-rm"><b>' + esc(rm.name.toUpperCase()) + '</b><small>' + esc(rm.desc) + '</small></div>' : '') + '</div>' : '';
+      return '<button class="card bp" data-i="' + i + '"><div class="card-top"><span class="slot">Blueprint</span><span class="key">' + (i + 1) + '</span></div><h3>' + esc(b.name) + '</h3><p>' + esc(b.desc) + '</p>' + nx + '<div class="card-foot"><span class="rar">Descend →</span></div></button>';
+    }).join('');
     $('bp-cards').querySelectorAll('.card').forEach((el) => el.addEventListener('click', () => { DD.audio.play('ui'); UI.hide(); ctx.onChoose(ctx.options[+el.dataset.i]); }));
     $('btn-heat').onclick = () => { G.heat = Math.min(D.run.maxHeat, G.heat + 1); DD.audio.play('alarm'); render(); };
     $('btn-heal').onclick = () => { if (DD.player.sev >= D.run.healCost && DD.player.hp < DD.player.maxHp) { DD.player.sev -= D.run.healCost; DD.player.hp++; DD.audio.play('pick'); render(); } };
@@ -192,14 +206,15 @@
       setIfChanged('ot', $('status'), chips, true); }
     setIfChanged('heat', $('heat'), G.heat ? 'HEAT ' + G.heat : '');
     setIfChanged('floor', $('floorName'), G.floorLabel || '');
-    setIfChanged('wave', $('waveInfo'), (G.waveLabel || 'STAND BY').toUpperCase());
+    setIfChanged('wave', $('waveInfo'), ((DD.sys && DD.sys.waveLabel()) || G.waveLabel || 'STAND BY').toUpperCase());
     const pk = P.boons.map((b) => b.id).join(',');
     if (cache.boons !== pk) {
       cache.boons = pk;
       $('patents').innerHTML = P.boons.map((b) => '<span class="pchip" style="--c:' + D.tagColors[b.tag] + '" title="' + esc(b.name + ': ' + b.desc) + '">' + esc(b.name) + '</span>').join('');
     }
-    const syn = Object.keys(P.tagCounts).filter((t) => P.tagCounts[t] >= 2).map((t) => t + ' ' + P.tagCounts[t]).join(' · ');
-    setIfChanged('syn', $('synergy'), syn ? 'Synergy: ' + syn : '');
+    // departments held (set bonus at 2 and 3, marked ★)
+    const syn = Object.keys(P.tagCounts).filter((t) => D.departments[t]).sort((a, b) => P.tagCounts[b] - P.tagCounts[a]).map((t) => '<b style="color:' + D.tagColors[t] + '">' + t + ' ' + P.tagCounts[t] + (P.tagCounts[t] >= 2 ? '★' : '') + '</b>').join(' · ');
+    setIfChanged('syn', $('synergy'), syn ? 'Departments: ' + syn : '', true);
     $('hint').classList.toggle('on', G.floorN === 1 && G.state === 'run' && G.time < 14);
   };
 

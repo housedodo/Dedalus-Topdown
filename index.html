@@ -297,6 +297,14 @@
   .bcard:hover, .bcard:focus-visible, .bcard.sel { transform: translateY(-5px); outline: 3px solid #f0cf6a; box-shadow: inset 0 0 0 2px #fffaf0, 0 0 0 6px rgba(240,207,106,.35), 5px 9px 0 rgba(10,14,24,.6); }
   .bcard .emb { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); width: 50px; }
   .bcard h3 { margin: 0; background: var(--trim); color: #fffaf0; font: 400 25px/1.1 var(--chi); letter-spacing: .03em; padding: 8px 6px 4px; text-shadow: 2px 2px 0 rgba(0,0,0,.35); text-transform: uppercase; }
+  .bcard .dchip { margin: 6px 10px 0; padding: 4px 6px; border-left: 4px solid var(--c); background: rgba(20,24,32,.08); font: 9px/1.35 var(--micro); color: #283850; text-transform: uppercase; }
+  .bcard .dchip b { color: var(--c); filter: brightness(.7); } .bcard .dchip small { text-transform: none; font-size: 9px; color: #4a5260; }
+  .card.bp .bp-next { margin: 8px 0 4px; display: grid; gap: 6px; text-align: left; }
+  .card.bp .bp-rw { display: flex; gap: 8px; align-items: center; border: 1px solid var(--c); padding: 6px; background: rgba(8,12,16,.35); }
+  .card.bp .bp-rw img { width: 28px; height: 28px; image-rendering: pixelated; object-fit: contain; }
+  .card.bp .bp-rw b, .card.bp .bp-rm b { display: block; color: var(--c, #ff8a5a); font-size: 11px; letter-spacing: .06em; }
+  .card.bp small { display: block; font-size: 10px; opacity: .85; }
+  .card.bp .bp-rm { border: 1px dashed #ff8a5a; padding: 5px 6px; --c: #ff8a5a; }
   .bcard .sub { margin-top: -8px; background: var(--trim); color: #fffaf0; font: 10px/1 var(--micro); padding: 0 0 8px; text-transform: uppercase; }
   .bcard .stat { font: 400 18px/1.3 var(--chi); color: #1c2230; border-top: 2px solid var(--trim); border-bottom: 2px solid var(--trim); padding: 6px 2px; }
   .bcard .flav { font: 10px/1.7 var(--micro); color: #3a3a42; min-height: 52px; }
@@ -693,6 +701,7 @@
 <script src="src/breakroom.js"></script>
 <script src="src/props.js"></script>
 <script src="src/sideroom.js"></script>
+<script src="src/systems.js"></script>
 <script src="src/hub.js"></script>
 <script src="src/art.js"></script>
 <script src="src/decor.js"></script>

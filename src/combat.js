@@ -29,7 +29,7 @@
     P.charges -= g.cost; P.flash = 0.06;
     const perfect = P.guardT <= g.perfect, cx = P.x + Math.cos(P.aim) * 0.6, cy = P.y + Math.sin(P.aim) * 0.6;
     DD.fx.sprite('fx_spark', cx, cy, 34, { life: 0.16, scale: perfect ? 1.2 : 0.8 }); DD.fx.paper(cx, cy, perfect ? 5 : 2, 34);
-    if (perfect) { P.counterUntil = DD.game.time + g.counter; DD.fx.callout('fx_whack', cx, cy, 1.0, 'COUNTER!'); DD.fx.addHitstop(0.1); DD.fx.addShake(5); DD.audio.play('crit'); }
+    if (perfect) { DD.sys.onDefend(fx, fy); P.counterUntil = DD.game.time + g.counter; DD.fx.callout('fx_whack', cx, cy, 1.0, 'COUNTER!'); DD.fx.addHitstop(0.1); DD.fx.addShake(5); DD.audio.play('crit'); }
     else { DD.fx.float(cx, cy, 'BLOCKED', '#e8d8b8', 15); DD.fx.addHitstop(0.04); DD.audio.play('block'); }
     return true;
   };
@@ -62,7 +62,7 @@
           if (C.guardBlocks(p.x - p.vx, p.y - p.vy)) { // batted back: the bullet becomes yours
             p.friendly = true; p.vx = -p.vx * 1.2; p.vy = -p.vy * 1.2; p.ang = Math.atan2(p.vy, p.vx); p.t = 0; p.hit = []; p.color = '#ffd37a';
           } else if (C.hurtPlayer(p.dmg, p.x - p.vx, p.y - p.vy)) dead = true;
-          else if (P.iframe > 0) { /* dashed through it */ } else dead = true;
+          else if (P.iframe > 0) { if (P.state === 'dash' && P.stats.dashReflect > 0) DD.sys.reflect(p); } else dead = true; // dashed through it (Firewall sends it back)
         }
       }
       if (dead && p.sign) { // Gary's WET FLOOR sign: lands in a puddle
@@ -78,12 +78,13 @@
   C.playerHit = function (e, dmg, o) {
     const S = DD.player.stats;
     o = Object.assign({}, o);
-    if (S.crit > 0 && DD.rand() < S.crit) { dmg *= 2; o.crit = true; }
+    dmg = DD.sys.preHit(e, dmg, o); // Interest, crits (Finance)
     const ok = C.damageEnemy(e, dmg, o);
     if (ok && !e.dead) {
       if (S.burnDps > 0) { e.burnT = 2.5 + S.burnTime; e.burnDps = S.burnDps; }
       if (S.slowOnHit > 0) { e.slowT = 1.5; e.slowAmt = Math.min(0.7, S.slowOnHit); }
     }
+    if (ok) DD.sys.onHit(e, o); // write-ups, Packet Loss, On Hold
     return ok;
   };
 
@@ -99,6 +100,7 @@
       if (e.shield <= 0) e.shieldSrc = null;
       return false;
     }
+    if (e.elite || e.auraT > 0) { dmg = DD.sys.eliteDamage(e, dmg, o); if (dmg < 0) return false; } // policy / manager aura
     if (e.vuln) dmg *= 1.5;
     e.hp -= dmg; e.flash = 0.09; e.lastHit = G.time; e.whiteF = (DD.render.frameN || 0) + 1; // 1 frame solid white, then the tint
     DD.fx.float(e.x, e.y, (Math.round(dmg * 10) / 10) + (o.crit ? '!' : ''), o.crit ? '#ffd35a' : o.dot ? '#ffb347' : '#ffffff', o.crit ? 22 : 16);
@@ -107,7 +109,7 @@
       const ang = o.ang === undefined ? 0 : o.ang;
       const kb = (o.kb || 0) * (1 - def.kbResist);
       e.kvx += Math.cos(ang) * kb * 9; e.kvy += Math.sin(ang) * kb * 9;
-      if (kb >= 1.4) e.splatT = 0.45; // Final Notice: a hard knockback can slam them into furniture
+      if (kb >= DD.sys.slamThreshold()) e.splatT = 0.45; // Final Notice: a hard knockback can slam them into furniture
       let broke = false;
       if (def.poise > 0) {
         e.poise -= o.poise || 1;
@@ -125,8 +127,10 @@
       else if (o.crit || broke || o.callout) DD.fx.callout(o.callout === 'thud' || broke ? 'fx_thud' : 'fx_whack', e.x, e.y, DD.clamp(0.55 + sev * 0.09, 0.6, 1.2));
       if (o.paper || def.paper) DD.fx.paper(e.x, e.y, o.paper || 3, z);
       // 16-bit feel: every landed hit freezes 40–60 ms and nudges the camera ~2 px (heavier hits up to 4)
-      DD.fx.addHitstop(DD.clamp(o.hitstop || 0.04, 0.04, 0.06) + (o.crit || broke ? 0.01 : 0));
-      DD.fx.addShake(DD.clamp(o.shake || 2, 2, o.crit || broke ? 4 : 3));
+      // heavies and chain finishers are allowed a longer freeze (up to 90 ms) and a harder shove of the camera
+      const big = o.heavy || o.finisher;
+      DD.fx.addHitstop(DD.clamp(o.hitstop || 0.04, 0.04, big ? 0.09 : 0.06) + (o.crit || broke ? 0.01 : 0));
+      DD.fx.addShake(DD.clamp(o.shake || 2, 2, big ? 6 : o.crit || broke ? 4 : 3));
       DD.fx.spark(e.x, e.y, o.crit ? '#ffd35a' : '#ffe9c0', o.crit ? 12 : 7, 7, 0.32);
       DD.fx.flash(e.x, e.y, (o.crit ? 30 : 20) + (o.kb || 0) * 6, o.crit ? '#ffd35a' : '#ffffff', def.hgt * 0.45);
       if (def.metal) DD.fx.spark(e.x, e.y, '#ffb347', 6, 6, 0.4, def.hgt * 0.4);
@@ -146,7 +150,7 @@
     if (e.dead) return;
     e.dead = true;
     const G = DD.game, P = DD.player, S = P.stats;
-    const amt = Math.max(1, Math.round(e.def.sev * (1 + S.sev + G.bp.sev + 0.25 * G.heat) * (G.overtime && !G.clockOff ? DD.DATA.overtime.budgetMul : 1)));
+    const amt = Math.max(1, Math.round(e.def.sev * (1 + S.sev + G.bp.sev + 0.25 * G.heat) * (G.overtime && !G.clockOff ? DD.DATA.overtime.budgetMul : 1))) + DD.sys.onKill(e);
     if (e.id === 'vp' && DD.menus) DD.menus.onVpDown();
     if (e.def.role === 'Boss') DD.bosses.onDeath(e);
     P.sev += amt; G.runStats.kills++; G.runStats.sev += amt; G.floorKills = (G.floorKills || 0) + 1;
@@ -167,6 +171,7 @@
   // ── Player takes damage ──────────────────────────────────────────────────
   C.hurtPlayer = function (dmg, fx, fy) {
     const P = DD.player;
+    if (P.iframe > 0 && P.state === 'dash' && !P.dead && DD.game.state === 'run') DD.sys.closeCall(fx, fy); // dodged it by a hair
     if (P.dead || P.invuln > 0 || P.iframe > 0 || DD.dev.god || DD.game.state !== 'run') return false;
     if (C.guardBlocks(fx, fy)) return false; // Clipboard Shield
     if (P.shield > 0 || (P.stats.resist > 0 && DD.rand() < P.stats.resist)) { // Lanyard Badge Pass: blocked at the turnstile
@@ -175,7 +180,7 @@
       DD.fx.ring(P.x, P.y, 0.3, 1.4, '#7fe0d0', 0.3, 3); DD.fx.float(P.x, P.y, 'ACCESS DENIED', '#7fe0d0', 16); DD.audio.play('block');
       return false;
     }
-    P.hp -= dmg; P.invuln = DD.DATA.player.invuln; P.flash = 0.2;
+    P.hp -= dmg; P.invuln = DD.DATA.player.invuln; P.flash = 0.2; DD.sys.onPlayerHurt();
     const a = Math.atan2(P.y - fy, P.x - fx);
     DD.world.move(P, Math.cos(a) * 0.5, Math.sin(a) * 0.5);
     DD.fx.addHitstop(0.1); DD.fx.addShake(9); DD.fx.hurtFlash = 1;

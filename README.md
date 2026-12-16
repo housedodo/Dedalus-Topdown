@@ -61,7 +61,33 @@ Every shift starts here. The Exit Interview pays two currencies that carry over 
 | **Severance Desk** (clerk) | Permanent upgrades, cost rises per rank: Dental Plan (+1 max HP), Ergonomic Shoes (+4% speed), Union Card (+8% damage), Expense Account (+$20 starting Budget), Coffee Club Card (coffee and coolers heal +1), Company Thermos (+1 dash charge) |
 | **Commendation Board** | Starting primary for the next shift: Rolled Poster Club, Heavy Stapler (3 ★), Corded Telephone (6 ★) |
 | **Stevie, day off** | Permanent lunch-break buffs: Free Refill, Combo Upgrade, Bagged Lunch (+1 max HP), Employee Discount (-20% at the counter) |
-| **IT Guy** | Run modifiers, unlocked with ★, switched on or off before a shift. Each makes the shift harder and pays more severance: Firewall Down (+30% enemies), Legacy Hardware (slower dash recharge), Surprise Audit (par -25%), Admin Rights (random benefit, -2 max HP), Escalated Ticket (bosses +40% HP) |
+| **IT Guy** | Run modifiers, unlocked with ★, switched on or off before a shift. Each makes the shift harder and pays more severance: Firewall Down (+30% enemies), Legacy Hardware (slower dash recharge), Surprise Audit (par -25%), Admin Rights (random benefit, -2 max HP), Escalated Ticket (bosses +40% HP). From Supervisor, **Quarterly Targets**: Coffee Shortage, Hostile Takeover (more elites), Back-to-Back Meetings, Budget Cuts |
+
+**Job titles** come from lifetime floors cleared: Intern 0 → Associate 4 (weapon variants at the Commendation Board)
+→ Senior Associate 12 (combo upgrades show up more often) → Supervisor 24 (Quarterly Targets) → Manager 40 → Director 70.
+**Weapon variants** (4 ★ each, one per weapon switched on): Laminated Poster, Vinyl Banner, Long-Reach Stapler, Steel
+Clipboard, Packing Tape, Speakerphone. **Memos** sometimes lie on a floor's carpet ([F] to read); read memos are filed
+in Personnel Files > Service record.
+
+## Departments, rooms and the extra systems (`src/systems.js`)
+
+- **Departments**: every System Update belongs to HR, IT, Facilities, Finance or Legal. Two or three from one
+  department add a set bonus; one from each of two departments unlocks that pair's **combo upgrade** (10 in all) in reviews.
+  - HR, *Written Up*: hits stack write-ups, three = **Terminated** (bonus damage, may heal or pay).
+  - IT, *Packet Loss*: hits can jump to nearby enemies.
+  - Facilities, *Slam*: knock enemies into furniture; broken props hit harder.
+  - Finance, *Interest*: Budget you hold adds damage; crits and kills pay.
+  - Legal, *On Hold*: stuns, reflected bullets, payouts on Close Calls.
+- **Close Call**: get hit while dashing through it: a beat of slow motion and a dash charge back.
+- **Finishers**: the last swing of a light chain hits harder; heavies and finishers freeze and shake longer.
+- **Next-floor preview**: each Facilities card names what the next floor's exit pays (a department review, a Budget
+  bonus, a health plan or a guaranteed combo) and its room type. The reward badge floats over the exit door.
+- **Room types**: All-Hands Meeting (outlast 40 s, +1 upgrade), Fire Drill (exit within 15 s: +$40, heal 2), Surprise
+  Audit (no damage: +1 upgrade).
+- **Stay Late**: [F] at the open exit shuts it for one more wave in overtime (Budget x1.4). Survive it: +1 upgrade, +$40.
+- **Fire alarm**: a red box on a wall. [F] turns the sprinklers on for 7 s: everyone slows down and the carpet gets wet.
+- **Elites**: some staff turn up as a Middle Manager (speeds up and shields people nearby), Protected by Policy (light
+  hits bounce off until a heavy, slam or Escalate voids it) or a Remote Worker (teleports away). They pay double Budget.
 
 ## Floors, the overtime clock and side rooms
 
@@ -155,7 +181,7 @@ Classic scripts on a global `DD` namespace (works from `file://`), in load order
 | Core | `util`, `data` (all tuning), `tiles`/`uiart` (generated art), `iso`, `input`, `audio` (sfx + music states), `fx` |
 | Simulation | `world` (arena, collision, wall door spots), `hazards`, `combat`, `player`, `enemies`, `bosses` |
 | Interaction | `interact`, `loot` ([F] targets and prompts) |
-| Rooms | `breakroom`, `props`, `sideroom`, `hub` |
+| Rooms | `breakroom`, `props`, `sideroom`, `systems` (departments, rooms, elites, Stay Late, alarm, memos, ranks, variants), `hub` |
 | Drawing | `art`, `decor` (baked room shell), `sprites`, `render` (depth-sorted frame) |
 | Screens and flow | `ui` (HUD, in-run screens), `menus` (front end, saves, career ledger), `main` (run state machine), `dev` |
 
@@ -180,7 +206,7 @@ plus optional `callout`, `paper`, `recoil`, `sweet`, and on heavies `fullMul`, `
 node tools/qa/run.js
 ```
 
-Runs the room, y-sort, HUD-fit, floor, exit, one-press, smoke and full-career checks in a headless browser (needs
+Runs the room, y-sort, HUD-fit, floor, exit, one-press, smoke, layout, held-weapon, systems and full-career checks in a headless browser (needs
 Playwright with Chromium). See [docs/VISUAL_QA.md](docs/VISUAL_QA.md#3-repeatable-verification-checklist).
 
 ## Design

@@ -97,7 +97,9 @@ meta = {
   stevie: { refill: 1 }, // Stevie's permanent lunch buffs
   itOwned: { audit: 1 }, itOn: { audit: 1 },          // IT Guy run modifiers: unlocked, switched on
   seen: {}, picked: {},  // Personnel Files: dossiers met, benefits ever picked
-  record: { shifts, best, tickets, budget, vp, bosses },  // Career Ledger tab
+  record: { shifts, best, tickets, budget, vp, bosses, floors },  // Career Ledger tab; floors (lifetime) → job title
+  memos: { m01: 1 },     // memos read on the carpet
+  variants: { laminated: 1 }, variantOn: { posterClub: 'laminated' },  // Commendation Board weapon variants
   migrated: 1            // old saves: ticket bank → severance, old perks → matching upg ranks
 }
 ```
@@ -111,7 +113,11 @@ career: {
   upgrades: [{ id, name, icon, desc, base, max, mods?: StatMods, start?: number }],  // cost = base × (rank + 1)
   starters: [{ id: weaponId, cost }],
   stevie:   [{ id, name, icon, desc, cost }],
-  it:       [{ id, name, desc, cost, sev, threat?, par?, bossHp?, startBoon?, mods? }],
+  it:       [{ id, name, desc, cost, sev, threat?, par?, bossHp?, startBoon?, mods?, rank?,  // rank 3 = Quarterly Target
+               noCoffee?, elite?, room?, prices? }],
+  ranks:    [{ name, floors, unlock? }],                 // job titles by lifetime floors (systems.rankIdx)
+  variants: [{ id, weapon, name, cost, desc, mul?: {frameKey: x}, add?: {frameKey: n}, guard?: { perfectMul, counterAdd }, sweet? }],
+  memoChance: 0.45, memos: [{ id, title, text }],
   lines:    { clerk: [], it: [], stevie: [], board: [] },
 }
 ```
@@ -223,12 +229,35 @@ Each step only adds to existing modules, so the HUD, saves and breakroom keep wo
    - Fixtures sort against the player by closest point (`R.obstacleKey`).
    - Verified by `node tools/qa/run.js`; see [VISUAL_QA.md](VISUAL_QA.md).
 
+10. **Run-shaping systems** (`systems.js`, `DD.sys`; data in `data.js`: `departments`, `tagBonuses`, `duos`,
+    `floorRewards`, `roomTypes`, `stayLate`, `closeCall`, `fireAlarm`, `elites`). Hooks, one line each in the host module:
+    - `combat.playerHit` → `sys.preHit` (Interest, crit ×(2 + critMul), critPay) and `sys.onHit` (write-ups, Packet Loss,
+      On Hold). `damageEnemy` → `sys.eliteDamage` (policy, manager aura) and `sys.slamThreshold`. `killEnemy` → `sys.onKill`
+      (killPay, elite ×2, Stay Late ×1.4). `hurtPlayer` → `sys.closeCall` (dashing with i-frames) and `sys.onPlayerHurt` (audit).
+    - `enemies.spawn` → `sys.maybeElite`; the furniture splat → `sys.slamDmg` + `sys.onSlam`.
+    - `main.js`: `loadFloor` → `sys.onFloorLoad` (reward from the chosen Facilities card, alarm + memo spots, Coffee
+      Shortage); `placeExit` → `sys.onExitOpen` (audit, fire drill, Stay Late done); `toReward` → `sys.onExitReached`
+      (drill, Budget / health rewards) then `review()` chains `G.bonusPicks`; `nextWave` repeats the last wave while
+      `sys.holdWaves()` (All-Hands Meeting); `rollReview` → `sys.shapeReview` (department focus, combo card).
+    - `loot.nearest/prompt/interact` → `sys.nearest/prompt/use` (fire alarm, memo, Stay Late).
+    - `render.js` → `sys.drawGround` (alarm box, memo), `sys.drawTop` (zaps, sprinkler rain, exit reward badge),
+      `sys.drawEnemy` (elite ring + tag, write-up pips, On Hold padlock).
+    - `player.weapon()` → `sys.applyVariant` (cached merge of the switched-on variant). `hub.applyCareer` fills
+      `DATA.variantOn`; `hub.activeMods` drops Quarterly Targets below the rank.
+    - Verified by `tools/qa/systems.js`.
+
 ### Adding content
 
 | To add | Edit |
 |---|---|
 | A Severance upgrade | One entry in `career.upgrades` (any `StatMods`) |
 | An IT modifier | One entry in `career.it`; new effect keys need a read in `hub.applyCareer()` |
+| A System Update | One `Boon` in `boons` with `tag` = a department id; new stat keys go in `player.blankStats()` and are read in `systems.js` |
+| A combo upgrade | One entry in `duos` (`req: [deptA, deptB]`, `mods`) |
+| A room type | One entry in `roomTypes` + its rule in `systems.js` (`onFloorLoad` / `onExitOpen` / `update`) |
+| An elite modifier | One entry in `elites.mods` + its behaviour in `systems.update` / `eliteDamage` |
+| A memo | One `{ id, title, text }` in `career.memos` |
+| A weapon variant | One entry in `career.variants` (`mul` / `add` on frame fields) |
 | A side-room perk or exploit | One `Boon` in `sideRooms.supply.perks` / `server.exploits` |
 | A boss | Enemy def with `role: 'Boss'` + `boss{}`, an `AI.<id>` in `bosses.js`, frames cut in `tools/build_ui.py`, and `boss: '<id>'` on a floor |
 | A prop type | A sprite in `tools/build_tiles.py` and a branch in `props.js` (`spawnFloor`, `onHurt`, `onBreak`) |

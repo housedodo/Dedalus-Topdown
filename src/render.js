@@ -90,6 +90,7 @@
   const UIM = {};
   const uim = (k) => { let i = UIM[k]; if (!i) { i = UIM[k] = new Image(); i.src = (DD.uiArt && DD.uiArt[k]) || ''; } return i.complete && i.width ? i : null; };
   R.uim = uim;
+  R.h = { P3: (x, y, z) => P3(x, y, z), groundCircle: (g, x, y, r) => groundCircle(g, x, y, r), INK, EX }; // for systems.js
   function blit(key, x, y, scale, rot, alpha, ax, ay) { // draw a UI-art image centred (or anchored at ax/ay 0..1) on a screen point
     const im = uim(key); if (!im) return;
     ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (rot) ctx.rotate(rot); if (alpha !== undefined) ctx.globalAlpha = alpha;
@@ -283,6 +284,7 @@
       ctx.restore();
     }
     if (e.burnT > 0) for (let i = 0; i < 3; i++) { const ph = e.clock * 9 + i * 2.1, fh = ((ph % 2) / 2); ctx.fillStyle = i % 2 ? '#ffd35a' : '#ff7a2a'; ctx.globalAlpha = 1 - fh; ctx.beginPath(); ctx.arc(Math.sin(ph * 2) * 8, -e.def.hgt * 0.35 - fh * 26, 5 - fh * 3, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+    if (e.spawnT <= 0) DD.sys.drawEnemy(ctx, e); // elite tag, write-up pips, On Hold
     if (e.hp < e.maxHp && e.spawnT <= 0 && e.def.role !== 'Elite' && !boss) {
       const bw = Math.max(28, e.r * 64), by = -e.def.hgt - 10;
       ctx.fillStyle = INK; ctx.fillRect(-bw / 2 - 2, by - 2, bw + 4, 8);
@@ -1002,7 +1004,7 @@
       ctx.translate(-Math.round(iso.camSX * zd) / zd, -Math.round(iso.camSY * zd) / zd); }
     ctx.drawImage(ground.c, ground.ox, ground.oy);
     ctx.drawImage(dcv, ground.ox, ground.oy);
-    drawDoors(); drawObstacleShadows(); drawLitter();
+    drawDoors(); DD.sys.drawGround(ctx); drawObstacleShadows(); drawLitter();
     drawHazards(); drawRings(); drawMarkers();
     for (const e of DD.enemies.list) if (e.tele && !e.dead) { const z = W.tiers.length ? W.elevAt(e.tele.x, e.tele.y) : 0; if (z) { ctx.save(); ctx.translate(0, -z); drawTele(e.tele); ctx.restore(); } else drawTele(e.tele); }
     drawReticle(); drawLobTargets();
@@ -1031,7 +1033,7 @@
     for (const it of items) it.f();
     ctx.drawImage(front, ground.ox, ground.oy); // front cut-away walls: nothing can stand in front of them, so they are cached and drawn last
     if (P.swing) lift(P.x, P.y, () => drawSlash(P.swing, P))();
-    drawTethers(); drawFx(); drawGlows(); drawAtmos(); drawFloats(); drawPrompts();
+    drawTethers(); drawFx(); DD.sys.drawTop(ctx); drawGlows(); drawAtmos(); drawFloats(); drawPrompts();
     if (DD.dev.hitboxes) drawHitboxes();
     ctx.restore();
 

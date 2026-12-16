@@ -46,6 +46,7 @@
       spawnT: opts && opts.noEmerge ? 0 : 0.55, dead: false, tele: null, vuln: false, clock: DD.rand() * 10, seed: DD.rand() * 6.28, lastHit: -9, tethers: null,
     };
     AI[def.ai].init(e);
+    DD.sys.maybeElite(e, opts); // Middle Manager / Protected by Policy / Remote Worker
     E.list.push(e);
     if (DD.menus) DD.menus.noteSeen(id); // Personnel Files: staff dossier unlocks
     return e;
@@ -71,7 +72,8 @@
           e.splatT -= dt;
           if (bumped && Math.hypot(e.kvx, e.kvy) > 4) { // wall/desk splat: +2 damage and a 1 s stun
             e.splatT = 0; e.kvx = e.kvy = 0; DD.fx.addShake(4); DD.fx.puff(e.x, e.y, '#e8e4d6', 8, 3, 0.4, 20); DD.fx.float(e.x, e.y, 'SPLAT!', '#ffd35a', 16);
-            DD.combat.damageEnemy(e, 2, {}); if (!e.dead) { e.stagger = Math.max(e.stagger || 0, 1); e.state = 'staggered'; }
+            DD.combat.damageEnemy(e, DD.sys.slamDmg(), { slam: true }); if (!e.dead) { e.stagger = Math.max(e.stagger || 0, 1); e.state = 'staggered'; }
+            DD.sys.onSlam(e); // Facilities: slams write up / hold / pay
           }
         }
         const f = 1 - Math.min(1, dt * (DD.hazards.at('wet', e.x, e.y) ? 2.5 : 9)); e.kvx *= f; e.kvy *= f; // wet floor: knockback glides

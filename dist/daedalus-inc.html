@@ -293,6 +293,14 @@
   .bcard:hover, .bcard:focus-visible, .bcard.sel { transform: translateY(-5px); outline: 3px solid #f0cf6a; box-shadow: inset 0 0 0 2px #fffaf0, 0 0 0 6px rgba(240,207,106,.35), 5px 9px 0 rgba(10,14,24,.6); }
   .bcard .emb { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); width: 50px; }
   .bcard h3 { margin: 0; background: var(--trim); color: #fffaf0; font: 400 25px/1.1 var(--chi); letter-spacing: .03em; padding: 8px 6px 4px; text-shadow: 2px 2px 0 rgba(0,0,0,.35); text-transform: uppercase; }
+  .bcard .dchip { margin: 6px 10px 0; padding: 4px 6px; border-left: 4px solid var(--c); background: rgba(20,24,32,.08); font: 9px/1.35 var(--micro); color: #283850; text-transform: uppercase; }
+  .bcard .dchip b { color: var(--c); filter: brightness(.7); } .bcard .dchip small { text-transform: none; font-size: 9px; color: #4a5260; }
+  .card.bp .bp-next { margin: 8px 0 4px; display: grid; gap: 6px; text-align: left; }
+  .card.bp .bp-rw { display: flex; gap: 8px; align-items: center; border: 1px solid var(--c); padding: 6px; background: rgba(8,12,16,.35); }
+  .card.bp .bp-rw img { width: 28px; height: 28px; image-rendering: pixelated; object-fit: contain; }
+  .card.bp .bp-rw b, .card.bp .bp-rm b { display: block; color: var(--c, #ff8a5a); font-size: 11px; letter-spacing: .06em; }
+  .card.bp small { display: block; font-size: 10px; opacity: .85; }
+  .card.bp .bp-rm { border: 1px dashed #ff8a5a; padding: 5px 6px; --c: #ff8a5a; }
   .bcard .sub { margin-top: -8px; background: var(--trim); color: #fffaf0; font: 10px/1 var(--micro); padding: 0 0 8px; text-transform: uppercase; }
   .bcard .stat { font: 400 18px/1.3 var(--chi); color: #1c2230; border-top: 2px solid var(--trim); border-bottom: 2px solid var(--trim); padding: 6px 2px; }
   .bcard .flav { font: 10px/1.7 var(--micro); color: #3a3a42; min-height: 52px; }
@@ -1203,6 +1211,50 @@
         { id: 'audit',    name: 'Surprise Audit',   desc: 'Shift par times are 25% shorter.', cost: 3, sev: 0.2, par: 0.75 },
         { id: 'admin',    name: 'Admin Rights',     desc: 'Start with a random benefit. -2 max HP.', cost: 4, sev: 0, startBoon: true, mods: { maxHp: -2 } },
         { id: 'escalate', name: 'Escalated Ticket', desc: 'Floor bosses have +40% HP.', cost: 5, sev: 0.35, bossHp: 0.4 },
+        // Quarterly Targets: unlocked at the rank of Supervisor
+        { id: 'beans',    name: 'Coffee Shortage',  desc: 'Coffee machines start every floor empty.', cost: 3, sev: 0.25, noCoffee: true, rank: 3 },
+        { id: 'takeover', name: 'Hostile Takeover', desc: '+20% chance for staff to show up as elites.', cost: 4, sev: 0.3, elite: 0.2, rank: 3 },
+        { id: 'meetings', name: 'Back-to-Back Meetings', desc: 'Every floor is an All-Hands Meeting.', cost: 4, sev: 0.3, room: 'meeting', rank: 3 },
+        { id: 'cuts',     name: 'Budget Cuts',      desc: 'Everything at the lunch counter costs 50% more.', cost: 3, sev: 0.25, prices: 0.5, rank: 3 },
+      ],
+      // job titles: lifetime floors cleared. Each title can unlock something at the Mailroom desks.
+      ranks: [
+        { name: 'Intern', floors: 0 },
+        { name: 'Associate', floors: 4, unlock: 'Weapon variants at the Commendation Board' },
+        { name: 'Senior Associate', floors: 12, unlock: 'Combo upgrades show up more often' },
+        { name: 'Supervisor', floors: 24, unlock: 'Quarterly Targets at IT Support' },
+        { name: 'Manager', floors: 40 },
+        { name: 'Director', floors: 70 },
+      ],
+      // weapon variants (Commendation Board, from Associate): a different way to swing the same weapon.
+      // mul: multipliers on every light/heavy frame field; add: added to every frame; guard: merged into the guard block.
+      variants: [
+        { id: 'laminated', weapon: 'posterClub',   name: 'Laminated Poster',   cost: 4, desc: 'Slower swings that hit 35% harder and break poise.', mul: { dmg: 1.35, startup: 1.3, recover: 1.15 }, add: { poise: 1.5 } },
+        { id: 'vinyl',     weapon: 'banner',       name: 'Vinyl Banner',       cost: 4, desc: 'Reaches 0.6 tiles further, 15% less damage.', mul: { dmg: 0.85 }, add: { range: 0.6 } },
+        { id: 'longreach', weapon: 'heavyStapler', name: 'Long-Reach Stapler', cost: 4, desc: 'Reaches 0.5 tiles further, 30% less knockback.', mul: { kb: 0.7 }, add: { range: 0.5 } },
+        { id: 'steelclip', weapon: 'clipboard',    name: 'Steel Clipboard',    cost: 4, desc: 'Perfect guard window 50% longer, counters x1 more, +15% damage.', mul: { dmg: 1.15 }, guard: { perfectMul: 1.5, counterAdd: 1 } },
+        { id: 'packing',   weapon: 'tapeFlail',    name: 'Packing Tape',       cost: 4, desc: 'Spins hit 2 more times, 20% less damage each.', mul: { dmg: 0.8 }, add: { ticks: 2 } },
+        { id: 'speaker',   weapon: 'phoneCord',    name: 'Speakerphone',       cost: 4, desc: 'Reaches 0.4 further; the cord tip hits 50% harder.', add: { range: 0.4 }, sweet: 0.5 },
+      ],
+      // memos: one may lie on the carpet of a floor ([F] to read). Read memos are filed in Personnel Files > Records.
+      memoChance: 0.45,
+      memos: [
+        { id: 'm01', title: 'RE: RE: RE: Fridge', text: 'Whoever keeps labelling the yogurt "PROPERTY OF THE BOARD" — the Board does not eat yogurt. Please stop.' },
+        { id: 'm02', title: 'Parking update', text: 'Level P2 is closed for resurfacing. Level P3 is closed for being Level P2. Please park on P2.' },
+        { id: 'm03', title: 'Synergy Week', text: 'Synergy Week has been postponed indefinitely due to a lack of synergy between the planning committees.' },
+        { id: 'm04', title: 'Badge reminder', text: 'Badges must be visible at all times. Employees found without a badge will be asked to wear two.' },
+        { id: 'm05', title: 'Printer 4B', text: 'Printer 4B is not broken. Printer 4B is "differently available". Please route jobs to Printer 4B.' },
+        { id: 'm06', title: 'Overtime policy', text: 'Overtime is voluntary. Volunteers will be chosen at random every evening at 5:01 PM.' },
+        { id: 'm07', title: 'From the desk of Mr. Sterling', text: 'Productivity is up 3%. Morale is down 40%. These numbers are unrelated. Do not relate them.' },
+        { id: 'm08', title: 'Lost and found', text: 'Found: one stapler, heavy, slightly bloodied. Owner may claim it at the Mailroom. No questions will be asked twice.' },
+        { id: 'm09', title: 'Facilities notice', text: 'The ceiling tiles on floor 3 are load-bearing. Do not ask which load. Do not look up.' },
+        { id: 'm10', title: 'IT ticket #40112', text: 'Issue: computer "makes the noise again". Resolution: noise is now a scheduled feature. Closing ticket.' },
+        { id: 'm11', title: 'HR reminder', text: 'Write-ups are not a punishment. They are a documented journey. Three journeys complete your employment.' },
+        { id: 'm12', title: 'Burger Joint', text: 'Stevie\'s is not an official vendor. Stevie\'s is not an official anything. The pickles, however, are excellent.' },
+        { id: 'm13', title: 'Legal hold', text: 'Please preserve all documents relevant to the matter. All documents are relevant to the matter. Please preserve the building.' },
+        { id: 'm14', title: 'Budget season', text: 'Departments that spend their full budget will receive the same budget. Departments that do not will receive less budget, and a talk.' },
+        { id: 'm15', title: 'The Mailroom', text: 'Everybody ends up in the mailroom eventually. This is not a threat. It is the org chart.' },
+        { id: 'm16', title: 'Exit interviews', text: 'Exit interviews are now held on entry, to save time.' },
       ],
       lines: {
         clerk:  ['Sign here. And here. And here. Severance is processed in the order it was not received.', 'Your file says "promising". It was crossed out.', 'Pay stub, final notice, parking validation. Not in that order.'],
@@ -1224,17 +1276,17 @@
       chance: { supply: 0.5, server: 0.35 },   // floor 1 always has a Supply Closet
       supply: { cost: 15, ambush: 0.35, ambushBudget: 7, cash: [30, 70], lines: ['Fifteen bucks and I never saw you. — Jimmy'],
         perks: [
-          { id: 'sc_caffeine', name: 'Caffeine Stash',  icon: 'coffeepot', benefit: 'mobility', tag: 'Perk', rarity: 'rare', desc: '+25% movement speed. Hot breakroom brew, jittery footwork.', mods: { moveSpeed: 0.25 } },
-          { id: 'sc_toner',    name: 'Spare Toner',     icon: 'stapler',   benefit: 'defense',  tag: 'Perk', rarity: 'rare', desc: '+2 max HP and a full heal.', mods: { maxHp: 2 }, heal: 99 },
-          { id: 'sc_staples',  name: 'Bulk Staples',    icon: 'w_staplerf', benefit: 'offense', tag: 'Perk', rarity: 'rare', desc: 'Stapler fires +3 staples.', mods: { staples: 3 } },
-          { id: 'sc_bands',    name: 'Rubber Band Ball', icon: 'tie',      benefit: 'offense',  tag: 'Perk', rarity: 'rare', desc: '+30% knockback and heavy attacks +20% damage.', mods: { kb: 0.3, heavyDmg: 0.2 } },
+          { id: 'sc_caffeine', name: 'Caffeine Stash',  icon: 'coffeepot', benefit: 'mobility', tag: 'IT', rarity: 'rare', desc: '+25% movement speed. Hot breakroom brew, jittery footwork.', mods: { moveSpeed: 0.25 } },
+          { id: 'sc_toner',    name: 'Spare Toner',     icon: 'stapler',   benefit: 'defense',  tag: 'HR', rarity: 'rare', desc: '+2 max HP and a full heal.', mods: { maxHp: 2 }, heal: 99 },
+          { id: 'sc_staples',  name: 'Bulk Staples',    icon: 'w_staplerf', benefit: 'offense', tag: 'Facilities', rarity: 'rare', desc: 'Stapler fires +3 staples.', mods: { staples: 3 } },
+          { id: 'sc_bands',    name: 'Rubber Band Ball', icon: 'tie',      benefit: 'offense',  tag: 'Facilities', rarity: 'rare', desc: '+30% knockback and heavy attacks +20% damage.', mods: { kb: 0.3, heavyDmg: 0.2 } },
         ] },
       server: { floors: 2, audit: 0.5, auditBudget: 8, // Red Tape lasts this many floors; audit = chance IT storms in after the exploit
         exploits: [
-          { id: 'sx_overclock', name: 'Overclocked Hardware', icon: 'postertube', benefit: 'offense', tag: 'Network', rarity: 'epic', desc: '+50% attack damage.', mods: { lightDmg: 0.5, heavyDmg: 0.5 } },
-          { id: 'sx_root',      name: 'Root Access',          icon: 'thermos',    benefit: 'mobility', tag: 'Network', rarity: 'epic', desc: '+2 dash charges.', mods: { dashCharges: 2 } },
-          { id: 'sx_flood',     name: 'Packet Flood',         icon: 'w_staplerf', benefit: 'offense', tag: 'Network', rarity: 'epic', desc: 'Stapler fires +4 staples that pierce 2.', mods: { staples: 4, pierce: 2 } },
-          { id: 'sx_priv',      name: 'Privilege Escalation', icon: 'badge',      benefit: 'offense', tag: 'Network', rarity: 'epic', desc: '+35% crit chance.', mods: { crit: 0.35 } },
+          { id: 'sx_overclock', name: 'Overclocked Hardware', icon: 'postertube', benefit: 'offense', tag: 'IT', rarity: 'epic', desc: '+50% attack damage.', mods: { lightDmg: 0.5, heavyDmg: 0.5 } },
+          { id: 'sx_root',      name: 'Root Access',          icon: 'thermos',    benefit: 'mobility', tag: 'IT', rarity: 'epic', desc: '+2 dash charges.', mods: { dashCharges: 2 } },
+          { id: 'sx_flood',     name: 'Packet Flood',         icon: 'w_staplerf', benefit: 'offense', tag: 'IT', rarity: 'epic', desc: 'Stapler fires +4 staples that pierce 2.', mods: { staples: 4, pierce: 2 } },
+          { id: 'sx_priv',      name: 'Privilege Escalation', icon: 'badge',      benefit: 'offense', tag: 'Finance', rarity: 'epic', desc: '+35% crit chance.', mods: { crit: 0.35 } },
         ],
         redTape: [
           { id: 'rt_audit',  name: 'Compliance Audit',   desc: '-20% max HP.', mods: { maxHpPct: -0.2 } },
@@ -1290,27 +1342,41 @@
     // mods are ADDED into the player's stat sheet (see P.blankStats). instant.heal heals on pick.
     // Slots: Attack / Dash / Skill / Passive. Tags drive synergy bonuses below.
     boons: [
-      { id: 'letterhead', name: 'Priority Patch', benefit: 'offense', icon: 'tie', slot: 'System Update',  tag: 'Perk',   rarity: 'common', desc: 'Light attacks deal +25% damage.', mods: { lightDmg: 0.25 } },
-      { id: 'rush',       name: 'Hot Deploy', benefit: 'mobility', icon: 'thermos',       slot: 'System Update',    tag: 'Network',  rarity: 'common', desc: 'Dashing through enemies deals 1 damage.', mods: { dashDamage: 1 } },
-      { id: 'thirdwing',  name: 'Extra Thread Pool', benefit: 'mobility', icon: 'thermos',          slot: 'System Update',    tag: 'Network',  rarity: 'rare',   desc: '+1 dash charge.', mods: { dashCharges: 1 } },
-      { id: 'tailwind',   name: 'Cache Warmup', benefit: 'mobility', icon: 'mug',       slot: 'System Update',    tag: 'Network',  rarity: 'common', desc: 'Dash charges recover 30% faster.', mods: { dashRecharge: -0.3 } },
-      { id: 'hardlanding',name: 'Rollback Strike', benefit: 'mobility', icon: 'thermos',        slot: 'System Update',    tag: 'Network',  rarity: 'common', desc: 'Dash Strikes deal +60% damage.', mods: { dashStrike: 0.6 } },
-      { id: 'meltedwax',  name: 'Thermal Throttle', benefit: 'offense', icon: 'postertube',          slot: 'System Update',  tag: 'Thermal',    rarity: 'common', desc: 'Hits set enemies burning (1.5 dmg/sec for 2.5s).', mods: { burnDps: 1.5 } },
-      { id: 'waxseal',    name: 'Overclock', benefit: 'offense', icon: 'postertube',            slot: 'System Update',  tag: 'Thermal',    rarity: 'rare',   desc: 'Heavy attacks +50% damage and burn harder.', mods: { heavyDmg: 0.5, burnDps: 1 } },
-      { id: 'redtape',    name: 'Rate Limiter', benefit: 'defense', icon: 'tie',            slot: 'System Update',  tag: 'Policy', rarity: 'common', desc: 'Hits slow enemies by 35% for 1.5s.', mods: { slowOnHit: 0.35 } },
-      { id: 'fineprint',  name: 'Debug Mode', benefit: 'offense', icon: 'tie',          slot: 'System Update', tag: 'Policy', rarity: 'rare',   desc: '+20% chance to crit for double damage.', mods: { crit: 0.2 } },
-      { id: 'exitint',    name: 'Exit Handler', benefit: 'offense', icon: 'stapler',      slot: 'System Update', tag: 'Thermal',    rarity: 'rare',   desc: 'Slain enemies explode for 2 damage nearby.', mods: { killExplode: 2 } },
-      { id: 'dental',     name: 'Health Check', benefit: 'defense', icon: 'lanyard',         slot: 'System Update', tag: 'Perk',   rarity: 'common', desc: '+1 max HP and heal 1 HP. Heal 1 HP after each floor.', mods: { maxHp: 1, healOnClear: 1 } },
-      { id: 'options',    name: 'Ticket Bonus', benefit: 'defense', icon: 'lanyard',       slot: 'System Update', tag: 'Perk',   rarity: 'common', desc: '+50% Budget from solved tickets.', mods: { sev: 0.5 } },
-      { id: 'opendoor',   name: 'Escalation Service', benefit: 'defense', icon: 'lanyard',    slot: 'Service',   tag: 'Policy', rarity: 'common', desc: 'Escalate: 35% shorter cooldown, 30% wider.', mods: { escCd: -0.35, escRadius: 0.3 } },
-      { id: 'bulk',       name: 'Batch Service', benefit: 'offense', icon: 'stapler',          slot: 'Service',   tag: 'Perk',   rarity: 'rare',   desc: 'Stapler fires +2 staples that pierce 1 enemy.', mods: { staples: 2, pierce: 1 } },
-      { id: 'standing',   name: 'Turbo Boost', benefit: 'mobility', icon: 'thermos',       slot: 'System Update', tag: 'Network',  rarity: 'common', desc: '+12% move speed.', mods: { moveSpeed: 0.12 } },
+      { id: 'letterhead', name: 'Priority Patch', benefit: 'offense', icon: 'tie', slot: 'System Update',  tag: 'HR',   rarity: 'common', desc: 'Light attacks deal +25% damage.', mods: { lightDmg: 0.25 } },
+      { id: 'rush',       name: 'Hot Deploy', benefit: 'mobility', icon: 'thermos',       slot: 'System Update',    tag: 'IT',  rarity: 'common', desc: 'Dashing through enemies deals 1 damage.', mods: { dashDamage: 1 } },
+      { id: 'thirdwing',  name: 'Extra Thread Pool', benefit: 'mobility', icon: 'thermos',          slot: 'System Update',    tag: 'IT',  rarity: 'rare',   desc: '+1 dash charge.', mods: { dashCharges: 1 } },
+      { id: 'tailwind',   name: 'Cache Warmup', benefit: 'mobility', icon: 'mug',       slot: 'System Update',    tag: 'IT',  rarity: 'common', desc: 'Dash charges recover 30% faster.', mods: { dashRecharge: -0.3 } },
+      { id: 'hardlanding',name: 'Rollback Strike', benefit: 'mobility', icon: 'thermos',        slot: 'System Update',    tag: 'IT',  rarity: 'common', desc: 'Dash Strikes deal +60% damage.', mods: { dashStrike: 0.6 } },
+      { id: 'meltedwax',  name: 'Thermal Throttle', benefit: 'offense', icon: 'postertube',          slot: 'System Update',  tag: 'Facilities',    rarity: 'common', desc: 'Hits set enemies burning (1.5 dmg/sec for 2.5s).', mods: { burnDps: 1.5 } },
+      { id: 'waxseal',    name: 'Overclock', benefit: 'offense', icon: 'postertube',            slot: 'System Update',  tag: 'Facilities',    rarity: 'rare',   desc: 'Heavy attacks +50% damage and burn harder.', mods: { heavyDmg: 0.5, burnDps: 1 } },
+      { id: 'redtape',    name: 'Rate Limiter', benefit: 'defense', icon: 'tie',            slot: 'System Update',  tag: 'Legal', rarity: 'common', desc: 'Hits slow enemies by 35% for 1.5s.', mods: { slowOnHit: 0.35 } },
+      { id: 'fineprint',  name: 'Debug Mode', benefit: 'offense', icon: 'tie',          slot: 'System Update', tag: 'Finance', rarity: 'rare',   desc: '+20% chance to crit for double damage.', mods: { crit: 0.2 } },
+      { id: 'exitint',    name: 'Exit Handler', benefit: 'offense', icon: 'stapler',      slot: 'System Update', tag: 'Facilities',    rarity: 'rare',   desc: 'Slain enemies explode for 2 damage nearby.', mods: { killExplode: 2 } },
+      { id: 'dental',     name: 'Health Check', benefit: 'defense', icon: 'lanyard',         slot: 'System Update', tag: 'HR',   rarity: 'common', desc: '+1 max HP and heal 1 HP. Heal 1 HP after each floor.', mods: { maxHp: 1, healOnClear: 1 } },
+      { id: 'options',    name: 'Ticket Bonus', benefit: 'defense', icon: 'lanyard',       slot: 'System Update', tag: 'Finance',   rarity: 'common', desc: '+50% Budget from solved tickets.', mods: { sev: 0.5 } },
+      { id: 'opendoor',   name: 'Escalation Service', benefit: 'defense', icon: 'lanyard',    slot: 'Service',   tag: 'Legal', rarity: 'common', desc: 'Escalate: 35% shorter cooldown, 30% wider.', mods: { escCd: -0.35, escRadius: 0.3 } },
+      { id: 'bulk',       name: 'Batch Service', benefit: 'offense', icon: 'stapler',          slot: 'Service',   tag: 'Facilities',   rarity: 'rare',   desc: 'Stapler fires +2 staples that pierce 1 enemy.', mods: { staples: 2, pierce: 1 } },
+      { id: 'standing',   name: 'Turbo Boost', benefit: 'mobility', icon: 'thermos',       slot: 'System Update', tag: 'IT',  rarity: 'common', desc: '+12% move speed.', mods: { moveSpeed: 0.12 } },
       // the three Performance Review headliners from the UI sheet (numbers scaled to a 10-HP game)
-      { id: 'coffeerefill', name: 'Coffee Refill',          benefit: 'mobility', icon: 'mug',        sub: 'Stamina boost', slot: 'Benefit', tag: 'Network', rarity: 'common', desc: '+25% dash stamina recovery. Increased caffeine absorption: shorter cooldown on your roll.', mods: { dashRecharge: -0.25 } },
-      { id: 'postertube',   name: 'Reinforced Poster Tube', benefit: 'offense',  icon: 'postertube', sub: 'Damage boost',  slot: 'Benefit', tag: 'Perk',    rarity: 'common', desc: '+35% poster swing damage and more knockback. Heavy-duty archival mailing tube.', mods: { lightDmg: 0.35, kb: 0.35 } },
-      { id: 'lanyard',      name: 'Lanyard Badge Pass',     benefit: 'defense',  icon: 'badge',      sub: 'Health / shield', slot: 'Benefit', tag: 'Policy', rarity: 'rare', desc: '+2 max HP, 10% chance to shrug off a hit, and the first hit each wave is blocked. Access level upgraded.', mods: { maxHp: 2, resist: 0.1, waveShield: 1 } },
-      { id: 'firstaid',     name: 'First-Aid Cabinet',      benefit: 'defense',  icon: 'lanyard',    sub: 'Recovery', slot: 'Benefit', tag: 'Perk', rarity: 'common', desc: 'Coffee machines and water coolers restore +1 HP more.', mods: { coffeeBonus: 1 } },
-      { id: 'espresso',   name: 'Overnight Build', benefit: 'offense', icon: 'mug',         slot: 'System Update', tag: 'Perk',   rarity: 'epic',   desc: '+18% attack speed.', mods: { attackSpeed: 0.18 } },
+      { id: 'coffeerefill', name: 'Coffee Refill',          benefit: 'mobility', icon: 'mug',        sub: 'Stamina boost', slot: 'Benefit', tag: 'IT', rarity: 'common', desc: '+25% dash stamina recovery. Increased caffeine absorption: shorter cooldown on your roll.', mods: { dashRecharge: -0.25 } },
+      { id: 'postertube',   name: 'Reinforced Poster Tube', benefit: 'offense',  icon: 'postertube', sub: 'Damage boost',  slot: 'Benefit', tag: 'Facilities',    rarity: 'common', desc: '+35% poster swing damage and more knockback. Heavy-duty archival mailing tube.', mods: { lightDmg: 0.35, kb: 0.35 } },
+      { id: 'lanyard',      name: 'Lanyard Badge Pass',     benefit: 'defense',  icon: 'badge',      sub: 'Health / shield', slot: 'Benefit', tag: 'Legal', rarity: 'rare', desc: '+2 max HP, 10% chance to shrug off a hit, and the first hit each wave is blocked. Access level upgraded.', mods: { maxHp: 2, resist: 0.1, waveShield: 1 } },
+      { id: 'firstaid',     name: 'First-Aid Cabinet',      benefit: 'defense',  icon: 'lanyard',    sub: 'Recovery', slot: 'Benefit', tag: 'HR', rarity: 'common', desc: 'Coffee machines and water coolers restore +1 HP more.', mods: { coffeeBonus: 1 } },
+      { id: 'espresso',   name: 'Overnight Build', benefit: 'offense', icon: 'mug',         slot: 'System Update', tag: 'IT',   rarity: 'epic',   desc: '+18% attack speed.', mods: { attackSpeed: 0.18 } },
+      // department statuses (systems.js)
+      { id: 'hr_warning', name: 'Formal Warning',     benefit: 'offense', icon: 'stamp',     slot: 'System Update', tag: 'HR',         rarity: 'common', desc: 'Hits write enemies up. At 3 write-ups they are Terminated for 4 damage.', mods: { writeUp: 1, termDmg: 4 } },
+      { id: 'hr_trail',   name: 'Paper Trail',        benefit: 'offense', icon: 'stamp',     slot: 'System Update', tag: 'HR',         rarity: 'rare',   desc: 'Heavy attacks write up twice. Terminations deal +3.', mods: { writeUpHeavy: 1, termDmg: 3 } },
+      { id: 'hr_exit',    name: 'Exit Paperwork',     benefit: 'defense', icon: 'lanyard',   slot: 'System Update', tag: 'HR',         rarity: 'rare',   desc: 'Each Termination has a 30% chance to heal 1 HP.', mods: { termHeal: 0.3 } },
+      { id: 'it_packet',  name: 'Packet Loss',        benefit: 'offense', icon: 'keycard',   slot: 'System Update', tag: 'IT',         rarity: 'common', desc: '25% of hits jump to 2 nearby enemies for 1 damage.', mods: { chainChance: 0.25, chainN: 2, chainDmg: 1 } },
+      { id: 'it_mesh',    name: 'Mesh Network',       benefit: 'offense', icon: 'keycard',   slot: 'System Update', tag: 'IT',         rarity: 'rare',   desc: '+20% jump chance; jumps reach 1 more enemy and deal +1.', mods: { chainChance: 0.2, chainN: 1, chainDmg: 1 } },
+      { id: 'fa_load',    name: 'Load-Bearing Wall',  benefit: 'offense', icon: 'beacon',    slot: 'System Update', tag: 'Facilities', rarity: 'common', desc: 'Any hit can slam enemies into furniture and walls. Slams deal +3.', mods: { slamAlways: 1, slamDmg: 3 } },
+      { id: 'fa_press',   name: 'Hydraulic Press',    benefit: 'offense', icon: 'beacon',    slot: 'System Update', tag: 'Facilities', rarity: 'rare',   desc: '+40% knockback. Broken props (servers, coolers, copiers) deal double damage.', mods: { kb: 0.4, propDmg: 1 } },
+      { id: 'fi_interest',name: 'Compound Interest',  benefit: 'offense', icon: 'cash',      slot: 'System Update', tag: 'Finance',    rarity: 'common', desc: '+1% damage for every $10 of Budget you hold (up to +40%).', mods: { interest: 0.01 } },
+      { id: 'fi_bonus',   name: 'Quarterly Bonus',    benefit: 'defense', icon: 'cash',      slot: 'System Update', tag: 'Finance',    rarity: 'common', desc: 'Kills pay +$2. Crits pay +$1.', mods: { killPay: 2, critPay: 1 } },
+      { id: 'fi_lever',   name: 'Leveraged Position', benefit: 'offense', icon: 'cash',      slot: 'System Update', tag: 'Finance',    rarity: 'epic',   desc: '+15% crit chance. Crits deal triple damage instead of double.', mods: { crit: 0.15, critMul: 1 } },
+      { id: 'le_object',  name: 'Objection!',         benefit: 'defense', icon: 'padlock',   slot: 'System Update', tag: 'Legal',      rarity: 'rare',   desc: 'A Close Call or a perfect guard sends every enemy bullet near you back.', mods: { reflect: 1 } },
+      { id: 'le_cease',   name: 'Cease and Desist',   benefit: 'defense', icon: 'padlock',   slot: 'Service',       tag: 'Legal',      rarity: 'common', desc: 'Escalate puts everyone it hits On Hold: stunned for 1.5s.', mods: { holdOnEsc: 1.5 } },
+      { id: 'le_injunct', name: 'Injunction',         benefit: 'mobility', icon: 'padlock',  slot: 'System Update', tag: 'Legal',      rarity: 'rare',   desc: 'Hits have a 15% chance to put enemies On Hold for 1s.', mods: { holdChance: 0.15 } },
     ],
     rarityWeights: { common: 60, rare: 30, epic: 10 },
     // Performance Review: one card per benefit line, Hades style. Trim colours from the UI sheet.
@@ -1318,15 +1384,69 @@
       mobility: { label: 'Mobility', trim: '#a02828', face: '#f3d6d0', ink: '#7a1c1c', emblem: 'mug' },
       offense:  { label: 'Offense',  trim: '#d89028', face: '#f6e4bd', ink: '#8a5a10', emblem: 'tube' },
       defense:  { label: 'Defense',  trim: '#3f8a8c', face: '#d4ebe8', ink: '#1f5a5c', emblem: 'badge' },
+      combo:    { label: 'Combo',    trim: '#7a3fb0', face: '#ece0f6', ink: '#4a1f70', emblem: 'badge' },
     },
     rerollCost: 25,
 
-    tagColors: { Network: '#7fd0ff', Thermal: '#ffb347', Policy: '#c9a2ff', Perk: '#9be08a' },
+    // ───────────────────────── DEPARTMENTS (upgrade families) ─────────────────────────
+    // Every System Update belongs to a department (its `tag`). Each department has its own status effect; owning 2 / 3
+    // updates from one department adds the set bonus below, and owning updates from two departments unlocks their
+    // combo upgrade (duos) in Performance Reviews. Statuses are resolved in systems.js (DD.sys.onHit / onSlam / ...).
+    departments: {
+      HR:         { name: 'Human Resources', color: '#e8829e', icon: 'stamp',   status: 'Written Up', blurb: 'Hits write enemies up. Three write-ups and they are Terminated.' },
+      IT:         { name: 'IT',              color: '#7fd0ff', icon: 'keycard', status: 'Packet Loss', blurb: 'Hits jump to nearby enemies. Dash and speed upgrades.' },
+      Facilities: { name: 'Facilities',      color: '#ffb347', icon: 'beacon',  status: 'Slam',        blurb: 'Knock enemies into furniture. Burns and broken props hit harder.' },
+      Finance:    { name: 'Finance',         color: '#9be08a', icon: 'cash',    status: 'Interest',    blurb: 'Budget becomes damage. Crits and kills pay.' },
+      Legal:      { name: 'Legal',           color: '#c9a2ff', icon: 'padlock', status: 'On Hold',     blurb: 'Slows, shields, counters, reflected bullets and stuns.' },
+    },
+    tagColors: { HR: '#e8829e', IT: '#7fd0ff', Facilities: '#ffb347', Finance: '#9be08a', Legal: '#c9a2ff', Combo: '#ffe066' },
     tagBonuses: {
-      Network:  { 2: { desc: 'Dash recharge 15% faster', mods: { dashRecharge: -0.15 } }, 3: { desc: 'Dash deals +1 damage', mods: { dashDamage: 1 } } },
-      Thermal:    { 2: { desc: 'Burn lasts 1.5s longer', mods: { burnTime: 1.5 } },         3: { desc: 'Burn +1 dmg/sec', mods: { burnDps: 1 } } },
-      Policy: { 2: { desc: '+10% crit chance', mods: { crit: 0.1 } },                  3: { desc: 'Slow +15%', mods: { slowOnHit: 0.15 } } },
-      Perk:   { 2: { desc: '+25% Budget', mods: { sev: 0.25 } },                    3: { desc: '+1 max HP', mods: { maxHp: 1 } } },
+      HR:         { 2: { desc: 'Terminations deal +2', mods: { termDmg: 2 } },           3: { desc: '+1 max HP, heal 1 after each floor', mods: { maxHp: 1, healOnClear: 1 } } },
+      IT:         { 2: { desc: 'Dash recharge 15% faster', mods: { dashRecharge: -0.15 } }, 3: { desc: '+10% jump chance, dash deals +1', mods: { chainChance: 0.1, dashDamage: 1 } } },
+      Facilities: { 2: { desc: 'Burn lasts 1.5s longer', mods: { burnTime: 1.5 } },        3: { desc: 'Slams +2, burn +1 dmg/sec', mods: { slamDmg: 2, burnDps: 1 } } },
+      Finance:    { 2: { desc: '+25% Budget', mods: { sev: 0.25 } },                       3: { desc: '+10% crit chance', mods: { crit: 0.1 } } },
+      Legal:      { 2: { desc: '5% chance to shrug off a hit', mods: { resist: 0.05 } },   3: { desc: 'Block the first hit of every wave', mods: { waveShield: 1 } } },
+    },
+    // Combo upgrades: offered when you own at least one update from both departments (one card per review, 40%).
+    duos: [
+      { id: 'd_replyall',  req: ['HR', 'IT'],          name: 'Reply-All',             icon: 'stamp',   desc: 'Terminations spread: the 2 nearest enemies are written up twice.', mods: { replyAll: 1 } },
+      { id: 'd_hearing',   req: ['HR', 'Legal'],       name: 'Disciplinary Hearing',  icon: 'padlock', desc: 'Written-up enemies are slowed by 35%.', mods: { writeSlow: 0.35 } },
+      { id: 'd_package',   req: ['HR', 'Finance'],     name: 'Severance Package',     icon: 'cash',    desc: 'Every Termination pays $4.', mods: { termPay: 4 } },
+      { id: 'd_accident',  req: ['HR', 'Facilities'],  name: 'Workplace Incident',    icon: 'beacon',  desc: 'Slams write enemies up twice.', mods: { slamWrite: 2 } },
+      { id: 'd_surge',     req: ['IT', 'Facilities'],  name: 'Power Surge',           icon: 'keycard', desc: 'Packet Loss jumps knock enemies back hard enough to slam.', mods: { chainSlam: 1 } },
+      { id: 'd_mining',    req: ['IT', 'Finance'],     name: 'Crypto Mining',         icon: 'cash',    desc: 'Every Packet Loss jump pays $1.', mods: { chainPay: 1 } },
+      { id: 'd_firewall',  req: ['IT', 'Legal'],       name: 'Firewall',              icon: 'keycard', desc: 'Dashing through enemy bullets sends them back.', mods: { dashReflect: 1 } },
+      { id: 'd_claim',     req: ['Facilities', 'Finance'], name: 'Insurance Claim',   icon: 'cash',    desc: 'Slams and broken props pay $2.', mods: { slamPay: 2 } },
+      { id: 'd_code',      req: ['Facilities', 'Legal'], name: 'Building Code',       icon: 'padlock', desc: 'Slammed enemies are put On Hold for 1.5s.', mods: { slamHold: 1.5 } },
+      { id: 'd_billable',  req: ['Finance', 'Legal'],  name: 'Billable Hours',        icon: 'stopwatch', desc: 'Every Close Call and perfect guard pays $5 and heals 1 HP.', mods: { closePay: 5 } },
+    ],
+
+    // ───────────────────────── FLOOR REWARDS + ROOM TYPES (shown on the Facilities cards and over the exit door) ─────────
+    // reward: what the floor's exit pays on top of the Performance Review. dept = the review leans on that department.
+    floorRewards: [
+      { id: 'dept',   w: 6, icon: null,      label: 'Department review', desc: 'Two of the three packages come from {dept}.' },
+      { id: 'budget', w: 2, icon: 'cash',    label: 'Budget bonus',      desc: '+$50 on top of the review.', cash: 50 },
+      { id: 'health', w: 2, icon: 'lanyard', label: 'Health plan',       desc: '+1 max HP and heal 3.', maxHp: 1, heal: 3 },
+      { id: 'combo',  w: 1, icon: 'medal',   label: 'Combo review',      desc: 'A combo upgrade is guaranteed if you qualify.', needDuo: true },
+    ],
+    roomTypes: {
+      standard:  { name: 'Standard shift', desc: 'Clear the floor.', w: 5 },
+      meeting:   { name: 'All-Hands Meeting', desc: 'Enemies keep coming for 40s. Outlast it: +1 extra upgrade.', w: 2, time: 40 },
+      firedrill: { name: 'Fire Drill', desc: 'Reach the exit within 15s of it opening: +$40 and heal 2.', w: 2, time: 15, cash: 40, heal: 2 },
+      audit:     { name: 'Surprise Audit', desc: 'Take no damage before the exit opens: +1 extra upgrade.', w: 2 },
+    },
+    stayLate: { cash: 40, budget: 1.4, desc: 'One more wave in Mandatory Overtime. Survive it: +1 upgrade and +$40.' },
+    closeCall: { slow: 0.45, cd: 1.2, refund: 1 },
+    fireAlarm: { time: 7, enemySlow: 0.4, playerSlow: 0.1, puddles: 6 },
+
+    // ───────────────────────── ELITE MODIFIERS (regular staff, systems.js) ─────────────────────────
+    elites: {
+      chance: 0.04, perFloor: 0.04, sevMul: 2,
+      mods: [
+        { id: 'manager', name: 'Middle Manager',       color: '#ffd35a', hp: 1.6, desc: 'Nearby staff move 25% faster and take 25% less damage.', aura: 3.5 },
+        { id: 'policy',  name: 'Protected by Policy',  color: '#8fe8ff', hp: 1.3, desc: 'Ignores light hits until a heavy attack, slam or Escalate voids the policy.' },
+        { id: 'remote',  name: 'Remote Worker',        color: '#c9a2ff', hp: 1.3, desc: 'Teleports away when you get close.', range: 2.3, cd: 4.5 },
+      ],
     },
 
     // ───────────────────────── FACILITIES BLUEPRINTS (next-floor modifiers) ─────────────────────────
@@ -2404,7 +2524,7 @@
     P.charges -= g.cost; P.flash = 0.06;
     const perfect = P.guardT <= g.perfect, cx = P.x + Math.cos(P.aim) * 0.6, cy = P.y + Math.sin(P.aim) * 0.6;
     DD.fx.sprite('fx_spark', cx, cy, 34, { life: 0.16, scale: perfect ? 1.2 : 0.8 }); DD.fx.paper(cx, cy, perfect ? 5 : 2, 34);
-    if (perfect) { P.counterUntil = DD.game.time + g.counter; DD.fx.callout('fx_whack', cx, cy, 1.0, 'COUNTER!'); DD.fx.addHitstop(0.1); DD.fx.addShake(5); DD.audio.play('crit'); }
+    if (perfect) { DD.sys.onDefend(fx, fy); P.counterUntil = DD.game.time + g.counter; DD.fx.callout('fx_whack', cx, cy, 1.0, 'COUNTER!'); DD.fx.addHitstop(0.1); DD.fx.addShake(5); DD.audio.play('crit'); }
     else { DD.fx.float(cx, cy, 'BLOCKED', '#e8d8b8', 15); DD.fx.addHitstop(0.04); DD.audio.play('block'); }
     return true;
   };
@@ -2437,7 +2557,7 @@
           if (C.guardBlocks(p.x - p.vx, p.y - p.vy)) { // batted back: the bullet becomes yours
             p.friendly = true; p.vx = -p.vx * 1.2; p.vy = -p.vy * 1.2; p.ang = Math.atan2(p.vy, p.vx); p.t = 0; p.hit = []; p.color = '#ffd37a';
           } else if (C.hurtPlayer(p.dmg, p.x - p.vx, p.y - p.vy)) dead = true;
-          else if (P.iframe > 0) { /* dashed through it */ } else dead = true;
+          else if (P.iframe > 0) { if (P.state === 'dash' && P.stats.dashReflect > 0) DD.sys.reflect(p); } else dead = true; // dashed through it (Firewall sends it back)
         }
       }
       if (dead && p.sign) { // Gary's WET FLOOR sign: lands in a puddle
@@ -2453,12 +2573,13 @@
   C.playerHit = function (e, dmg, o) {
     const S = DD.player.stats;
     o = Object.assign({}, o);
-    if (S.crit > 0 && DD.rand() < S.crit) { dmg *= 2; o.crit = true; }
+    dmg = DD.sys.preHit(e, dmg, o); // Interest, crits (Finance)
     const ok = C.damageEnemy(e, dmg, o);
     if (ok && !e.dead) {
       if (S.burnDps > 0) { e.burnT = 2.5 + S.burnTime; e.burnDps = S.burnDps; }
       if (S.slowOnHit > 0) { e.slowT = 1.5; e.slowAmt = Math.min(0.7, S.slowOnHit); }
     }
+    if (ok) DD.sys.onHit(e, o); // write-ups, Packet Loss, On Hold
     return ok;
   };
 
@@ -2474,6 +2595,7 @@
       if (e.shield <= 0) e.shieldSrc = null;
       return false;
     }
+    if (e.elite || e.auraT > 0) { dmg = DD.sys.eliteDamage(e, dmg, o); if (dmg < 0) return false; } // policy / manager aura
     if (e.vuln) dmg *= 1.5;
     e.hp -= dmg; e.flash = 0.09; e.lastHit = G.time; e.whiteF = (DD.render.frameN || 0) + 1; // 1 frame solid white, then the tint
     DD.fx.float(e.x, e.y, (Math.round(dmg * 10) / 10) + (o.crit ? '!' : ''), o.crit ? '#ffd35a' : o.dot ? '#ffb347' : '#ffffff', o.crit ? 22 : 16);
@@ -2482,7 +2604,7 @@
       const ang = o.ang === undefined ? 0 : o.ang;
       const kb = (o.kb || 0) * (1 - def.kbResist);
       e.kvx += Math.cos(ang) * kb * 9; e.kvy += Math.sin(ang) * kb * 9;
-      if (kb >= 1.4) e.splatT = 0.45; // Final Notice: a hard knockback can slam them into furniture
+      if (kb >= DD.sys.slamThreshold()) e.splatT = 0.45; // Final Notice: a hard knockback can slam them into furniture
       let broke = false;
       if (def.poise > 0) {
         e.poise -= o.poise || 1;
@@ -2500,8 +2622,10 @@
       else if (o.crit || broke || o.callout) DD.fx.callout(o.callout === 'thud' || broke ? 'fx_thud' : 'fx_whack', e.x, e.y, DD.clamp(0.55 + sev * 0.09, 0.6, 1.2));
       if (o.paper || def.paper) DD.fx.paper(e.x, e.y, o.paper || 3, z);
       // 16-bit feel: every landed hit freezes 40–60 ms and nudges the camera ~2 px (heavier hits up to 4)
-      DD.fx.addHitstop(DD.clamp(o.hitstop || 0.04, 0.04, 0.06) + (o.crit || broke ? 0.01 : 0));
-      DD.fx.addShake(DD.clamp(o.shake || 2, 2, o.crit || broke ? 4 : 3));
+      // heavies and chain finishers are allowed a longer freeze (up to 90 ms) and a harder shove of the camera
+      const big = o.heavy || o.finisher;
+      DD.fx.addHitstop(DD.clamp(o.hitstop || 0.04, 0.04, big ? 0.09 : 0.06) + (o.crit || broke ? 0.01 : 0));
+      DD.fx.addShake(DD.clamp(o.shake || 2, 2, big ? 6 : o.crit || broke ? 4 : 3));
       DD.fx.spark(e.x, e.y, o.crit ? '#ffd35a' : '#ffe9c0', o.crit ? 12 : 7, 7, 0.32);
       DD.fx.flash(e.x, e.y, (o.crit ? 30 : 20) + (o.kb || 0) * 6, o.crit ? '#ffd35a' : '#ffffff', def.hgt * 0.45);
       if (def.metal) DD.fx.spark(e.x, e.y, '#ffb347', 6, 6, 0.4, def.hgt * 0.4);
@@ -2521,7 +2645,7 @@
     if (e.dead) return;
     e.dead = true;
     const G = DD.game, P = DD.player, S = P.stats;
-    const amt = Math.max(1, Math.round(e.def.sev * (1 + S.sev + G.bp.sev + 0.25 * G.heat) * (G.overtime && !G.clockOff ? DD.DATA.overtime.budgetMul : 1)));
+    const amt = Math.max(1, Math.round(e.def.sev * (1 + S.sev + G.bp.sev + 0.25 * G.heat) * (G.overtime && !G.clockOff ? DD.DATA.overtime.budgetMul : 1))) + DD.sys.onKill(e);
     if (e.id === 'vp' && DD.menus) DD.menus.onVpDown();
     if (e.def.role === 'Boss') DD.bosses.onDeath(e);
     P.sev += amt; G.runStats.kills++; G.runStats.sev += amt; G.floorKills = (G.floorKills || 0) + 1;
@@ -2542,6 +2666,7 @@
   // ── Player takes damage ──────────────────────────────────────────────────
   C.hurtPlayer = function (dmg, fx, fy) {
     const P = DD.player;
+    if (P.iframe > 0 && P.state === 'dash' && !P.dead && DD.game.state === 'run') DD.sys.closeCall(fx, fy); // dodged it by a hair
     if (P.dead || P.invuln > 0 || P.iframe > 0 || DD.dev.god || DD.game.state !== 'run') return false;
     if (C.guardBlocks(fx, fy)) return false; // Clipboard Shield
     if (P.shield > 0 || (P.stats.resist > 0 && DD.rand() < P.stats.resist)) { // Lanyard Badge Pass: blocked at the turnstile
@@ -2550,7 +2675,7 @@
       DD.fx.ring(P.x, P.y, 0.3, 1.4, '#7fe0d0', 0.3, 3); DD.fx.float(P.x, P.y, 'ACCESS DENIED', '#7fe0d0', 16); DD.audio.play('block');
       return false;
     }
-    P.hp -= dmg; P.invuln = DD.DATA.player.invuln; P.flash = 0.2;
+    P.hp -= dmg; P.invuln = DD.DATA.player.invuln; P.flash = 0.2; DD.sys.onPlayerHurt();
     const a = Math.atan2(P.y - fy, P.x - fx);
     DD.world.move(P, Math.cos(a) * 0.5, Math.sin(a) * 0.5);
     DD.fx.addHitstop(0.1); DD.fx.addShake(9); DD.fx.hurtFlash = 1;
@@ -2578,7 +2703,11 @@
   const AIM_OFF = 16; // px: aim at chest height, not at the feet
 
   function blankStats() {
-    return { lightDmg: 0, heavyDmg: 0, dashStrike: 0, dashCharges: 0, dashRecharge: 0, dashDamage: 0, burnDps: 0, burnTime: 0, slowOnHit: 0, crit: 0, maxHp: 0, healOnClear: 0, sev: 0, escCd: 0, escRadius: 0, staples: 0, pierce: 0, killExplode: 0, moveSpeed: 0, attackSpeed: 0, kb: 0, resist: 0, waveShield: 0, coffeeBonus: 0, maxHpPct: 0 };
+    return { lightDmg: 0, heavyDmg: 0, dashStrike: 0, dashCharges: 0, dashRecharge: 0, dashDamage: 0, burnDps: 0, burnTime: 0, slowOnHit: 0, crit: 0, maxHp: 0, healOnClear: 0, sev: 0, escCd: 0, escRadius: 0, staples: 0, pierce: 0, killExplode: 0, moveSpeed: 0, attackSpeed: 0, kb: 0, resist: 0, waveShield: 0, coffeeBonus: 0, maxHpPct: 0,
+      // departments (systems.js)
+      writeUp: 0, writeUpHeavy: 0, termDmg: 0, termHeal: 0, termPay: 0, replyAll: 0, writeSlow: 0, chainChance: 0, chainN: 0, chainDmg: 0, chainSlam: 0, chainPay: 0,
+      slamAlways: 0, slamDmg: 0, slamWrite: 0, slamPay: 0, slamHold: 0, propDmg: 0, interest: 0, killPay: 0, critPay: 0, critMul: 0,
+      reflect: 0, dashReflect: 0, closePay: 0, holdOnEsc: 0, holdChance: 0 };
   }
   P.blankStats = blankStats;
   const addMods = (S, mods) => { for (const k in mods) S[k] = (S[k] || 0) + mods[k]; };
@@ -2615,7 +2744,8 @@
   P.maxCharges = () => DD.DATA.player.dash.charges + P.stats.dashCharges;
 
   // the equipped primary / utility (weapons.js schema in data.js); old save ids map through weaponAlias
-  const weapon = () => { const D = DD.DATA; return D.weapons[D.weapon] || D.weapons[D.weaponAlias[D.weapon]] || D.weapons.posterClub; };
+  // a Commendation Board variant (career.variants) is merged in by systems.js and cached
+  const weapon = () => { const D = DD.DATA, id = D.weapons[D.weapon] ? D.weapon : D.weapons[D.weaponAlias[D.weapon]] ? D.weaponAlias[D.weapon] : 'posterClub'; return DD.sys ? DD.sys.applyVariant(D.weapons[id], id) : D.weapons[id]; };
   const utility = () => { const D = DD.DATA; return D.utilities[D.utility] || D.utilities.stapler; };
   P.weapon = weapon; P.utility = utility;
   const buf = () => DD.DATA.player.buffer;
@@ -2636,6 +2766,7 @@
       const base = w.light[idx];
       dmg = base.dmg * (1 + S.lightDmg);
       a = Object.assign({}, base);
+      if (idx === w.light.length - 1 && w.light.length > 1) { a.finisher = true; a.hitstop += 0.03; a.shake = (a.shake || 2) + 2; a.kb *= 1.25; dmg *= 1.1; } // chain finisher: the last swing lands harder
       if (G.time < P.strikeUntil) { // Dash Strike: the first swing out of a dash hits harder and wider
         const ds = w.dashStrike;
         strike = true; dmg *= ds.dmgMul * (1 + S.dashStrike);
@@ -2695,8 +2826,9 @@
       const d = Math.hypot(e.x - P.x, e.y - P.y);
       if (d < R + e.r) {
         const ang = Math.atan2(e.y - P.y, e.x - P.x);
-        DD.combat.playerHit(e, D.dmg, { kb: D.kb, ang, poise: 5, stagger: D.stagger, hitstop: 0, shake: 0 });
+        DD.combat.playerHit(e, D.dmg, { kb: D.kb, ang, poise: 5, stagger: D.stagger, hitstop: 0, shake: 0, esc: true });
         if (!e.dead && e.def.poise === 0) DD.combat.stagger(e, D.stagger);
+        if (!e.dead && S.holdOnEsc > 0) DD.sys.hold(e, S.holdOnEsc); // Cease and Desist
       }
     }
     const ps = DD.combat.projs; // Escalate also deletes enemy bullets: it is the panic button
@@ -2712,7 +2844,7 @@
       if (d > a.range + e.r) continue;
       if (d > e.r + 0.45 && Math.abs(DD.angleDiff(P.atkAng, Math.atan2(dy, dx))) > a.arc / 2) continue;
       P.hitSet.add(e);
-      let dmg = a.dmg, o = { kb: a.kb * (a.kb > 0 ? 1 + P.stats.kb : 1), ang: P.atkAng, poise: a.poise, hitstop: a.hitstop, shake: a.shake, stagger: a.hitstun, callout: a.callout, paper: a.paper, heavy: a.kind === 'heavy' };
+      let dmg = a.dmg, o = { kb: a.kb * (a.kb > 0 ? 1 + P.stats.kb : 1), ang: P.atkAng, poise: a.poise, hitstop: a.hitstop, shake: a.shake, stagger: a.hitstun, callout: a.callout || (a.finisher ? 'whack' : undefined), paper: a.paper, heavy: a.kind === 'heavy', finisher: a.finisher };
       if (a.ticks > 1) o.ang = Math.atan2(dy, dx); // spins knock outward
       if (a.sweet && d >= a.range * a.sweet.from) { dmg *= a.sweet.mul; o.callout = 'whack'; o.sweet = a.sweet.text; } // whip tip
       if (DD.combat.playerHit(e, dmg, o) && a.recoil) W_.move(P, -Math.cos(P.atkAng) * a.recoil, -Math.sin(P.atkAng) * a.recoil); // stapler kick-back
@@ -2757,7 +2889,7 @@
     const ml = Math.hypot(mx, my), smul = ml; // world speed factor: 1 for left/right, 1.4 for straight up/down
     if (ml > 0) { mx /= ml; my /= ml; }
     P.moving = ml > 0; P.mdir.x = mx; P.mdir.y = my;
-    const speed = (P.moving ? smul : 1) * D.speed * (1 + S.moveSpeed) * DD.hazards.slowAt(P.x, P.y) * (P.overtime > 0 ? 0.88 : 1);
+    const speed = (P.moving ? smul : 1) * D.speed * (1 + S.moveSpeed) * DD.hazards.slowAt(P.x, P.y) * (P.overtime > 0 ? 0.88 : 1) * DD.sys.playerSlow();
     const wet = DD.hazards.at('wet', P.x, P.y); // wet floor: momentum carries, stopping and turning slide
     const walk = (mul) => {
       const tx = P.moving ? mx * speed * mul : 0, ty = P.moving ? my * speed * mul : 0, k = wet ? Math.min(1, dt * 2.4) : 1;
@@ -2828,7 +2960,8 @@
         else if (P.t < aEnd) {
           if (!P.swingStarted) {
             P.swingStarted = true;
-            P.swing = { ang: P.atkAng, range: a.range, arc: a.arc, t: 0, T: a.active + 0.14, kind: a.kind, strike: a.strike, w: weapon(), spin: a.ticks > 1, counter: a.counter };
+            P.swing = { ang: P.atkAng, range: a.range, arc: a.arc, t: 0, T: a.active + 0.14, kind: a.kind, strike: a.strike, w: weapon(), spin: a.ticks > 1, counter: a.counter, finisher: a.finisher };
+            if (a.finisher) DD.fx.ring(P.x, P.y, 0.4, a.range * 0.8, '#ffe9a0', 0.18, 2);
             DD.audio.play(a.kind === 'heavy' ? 'heavy' : 'swing');
           }
           const lsp = a.lunge / a.active;
@@ -2918,6 +3051,7 @@
       spawnT: opts && opts.noEmerge ? 0 : 0.55, dead: false, tele: null, vuln: false, clock: DD.rand() * 10, seed: DD.rand() * 6.28, lastHit: -9, tethers: null,
     };
     AI[def.ai].init(e);
+    DD.sys.maybeElite(e, opts); // Middle Manager / Protected by Policy / Remote Worker
     E.list.push(e);
     if (DD.menus) DD.menus.noteSeen(id); // Personnel Files: staff dossier unlocks
     return e;
@@ -2943,7 +3077,8 @@
           e.splatT -= dt;
           if (bumped && Math.hypot(e.kvx, e.kvy) > 4) { // wall/desk splat: +2 damage and a 1 s stun
             e.splatT = 0; e.kvx = e.kvy = 0; DD.fx.addShake(4); DD.fx.puff(e.x, e.y, '#e8e4d6', 8, 3, 0.4, 20); DD.fx.float(e.x, e.y, 'SPLAT!', '#ffd35a', 16);
-            DD.combat.damageEnemy(e, 2, {}); if (!e.dead) { e.stagger = Math.max(e.stagger || 0, 1); e.state = 'staggered'; }
+            DD.combat.damageEnemy(e, DD.sys.slamDmg(), { slam: true }); if (!e.dead) { e.stagger = Math.max(e.stagger || 0, 1); e.state = 'staggered'; }
+            DD.sys.onSlam(e); // Facilities: slams write up / hold / pay
           }
         }
         const f = 1 - Math.min(1, dt * (DD.hazards.at('wet', e.x, e.y) ? 2.5 : 9)); e.kvx *= f; e.kvy *= f; // wet floor: knockback glides
@@ -3577,8 +3712,9 @@
   // ── interactive props ──
   L.propBreak = function (o, cx, cy) {
     const F = DD.fx, H = DD.hazards, C = DD.combat, P = DD.player, W = DD.world, fx = o.fx;
-    const hitEnemies = (r, dmg, o2) => { for (const e of DD.enemies.list) { if (e.dead || e.spawnT > 0) continue; if (Math.hypot(e.x - cx, e.y - cy) < r + e.r) C.damageEnemy(e, dmg, Object.assign({ kb: 0.8, ang: Math.atan2(e.y - cy, e.x - cx), poise: 2, hitstop: 0.03 }, o2)); } };
+    const hitEnemies = (r, dmg, o2) => { for (const e of DD.enemies.list) { if (e.dead || e.spawnT > 0) continue; if (Math.hypot(e.x - cx, e.y - cy) < r + e.r) C.damageEnemy(e, dmg * DD.sys.propMul(), Object.assign({ kb: 0.8, ang: Math.atan2(e.y - cy, e.x - cx), poise: 2, hitstop: 0.03 }, o2)); } };
     const chain = (r, dmg) => { for (const q of W.obstacles.slice()) if (q.brk && q !== o && Math.hypot(q.x + q.w / 2 - cx, q.y + q.h / 2 - cy) < r) W.hurtObstacle(q, dmg); };
+    if (fx) DD.sys.onPropBreak(cx, cy);
     if (fx === 'toner') {
       F.puff(cx, cy, '#15171a', 16, 4, 0.9, 12); F.puff(cx, cy, '#3a3c40', 10, 3, 0.9, 10); F.float(cx, cy, 'TONER SPILL', '#c9ccd2', 13);
       H.add({ type: 'cloud', fx: 'toner', x: cx, y: cy, r: 2.0, t: 0, life: 6, tickT: 0 });
@@ -3702,12 +3838,14 @@
       const cx = DD.clamp(P.x, o.x, o.x + o.w), cy = DD.clamp(P.y, o.y, o.y + o.h), d = Math.hypot(P.x - cx, P.y - cy);
       if (d < USE_R && d < bd) { bd = d; best = { type: o.use, o }; }
     }
+    if (DD.sys) { const s = DD.sys.nearest(P); if (s && s.d < bd) { bd = s.d; best = { type: 'sys', s }; } } // fire alarm, memo, Stay Late
     if (DD.sideroom && DD.game.phase === 'floor') { const dr = DD.sideroom.nearest(P); if (dr) { const d = Math.hypot(P.x - dr.x, P.y - dr.y); if (d < bd) { bd = d; best = { type: 'door', d: dr }; } } }
     return best;
   };
   L.prompt = function (P) {
     const n = L.nearest(P); if (!n) return null;
     if (n.type === 'pickup') { const i = L.info(n.p.kind, n.p.id); return { x: n.p.x, y: n.p.y, z: 46, text: '[F] ' + (n.p.kind === 'weapon' ? 'SWAP WEAPON' : 'SWAP UTILITY') + ': ' + i.name.toUpperCase(), col: '#ffd35a' }; }
+    if (n.type === 'sys') return DD.sys.prompt(n.s);
     const c = D().lunch;
     if (n.type === 'vending') return { x: n.o.x + n.o.w / 2, y: n.o.y + n.o.h / 2, z: 104, text: '[F] BUY COFFEE $' + c.coffee.cost + ' (+' + c.coffee.heal + ' HP)', col: P.sev >= c.coffee.cost ? '#cfeaff' : '#ff8a7a' };
     if (n.type === 'counter') return { x: n.o.x + n.o.w / 2, y: n.o.y + n.o.h / 2, z: 18, text: '[F] ORDER AT THE COUNTER', col: '#ffd35a' };
@@ -3731,6 +3869,7 @@
       DD.ui.banner(info.name.toUpperCase(), info.desc, 1800);
       return true;
     }
+    if (n.type === 'sys') { DD.sys.use(n.s); return true; }
     if (n.type === 'vending') { if (DD.breakroom) DD.breakroom.buyCoffee(n.o); return true; }
     if (n.type === 'counter') { if (DD.breakroom) DD.breakroom.openCounter(); return true; }
     if (n.type === 'door') { DD.sideroom.useDoor(n.d); return true; }
@@ -3808,7 +3947,7 @@
   }
   // Stevie's permanent unlocks (bought in the Mailroom on his day off, hub.js)
   const perk = (id) => !!(DD.hub && DD.hub.has('stevie', id));
-  const price = (c) => (perk('discount') ? Math.round(c * 0.8) : c);
+  const price = (c) => Math.round((perk('discount') ? c * 0.8 : c) * (1 + ((DD.game.mods || []).indexOf('cuts') >= 0 ? DD.DATA.career.it.find((m) => m.id === 'cuts').prices : 0))); // Quarterly Target: Budget Cuts
   // the three menu-board items from the UI sheet
   function menuBoard() {
     const P = DD.player, L = LUNCH();
@@ -4225,6 +4364,419 @@
 
 </script>
 <script>
+/* systems.js — the run-shaping systems layered on top of combat (DD.sys). Data lives in data.js; this file is rules + a
+ * little drawing (render.js calls S.drawGround / S.drawTop / S.drawEnemy).
+ *
+ *   Close Call          dash through a hit: slow-mo beat, +1 dash charge back (combat.hurtPlayer → S.closeCall)
+ *   Department statuses (combat.playerHit → S.preHit / S.onHit, enemies splat → S.onSlam)
+ *     HR  Written Up → 3 stacks = Terminated      IT  Packet Loss: hits jump to nearby enemies
+ *     Facilities  Slam into furniture             Finance  Interest: Budget held → damage; crits / kills pay
+ *     Legal  On Hold (stun), reflect, counters
+ *   Combo upgrades (duos) for owning two departments; offered in Performance Reviews (S.rollReview)
+ *   Floor reward + room type: rolled onto each Facilities card, shown over the exit door
+ *     rooms: standard / All-Hands Meeting (outlast 40s) / Fire Drill (exit within 15s) / Surprise Audit (no damage)
+ *   Stay Late: [F] at the open exit → one more wave, +1 upgrade +$40
+ *   Fire alarm: [F] on a wall → sprinklers: everyone slowed, the carpet gets wet
+ *   Elites: Middle Manager (aura), Protected by Policy (light hits bounce), Remote Worker (teleports)
+ *   Memos: a sheet on the carpet, [F] to read, filed in Personnel Files
+ *   Career: ranks from lifetime floors, weapon variants (P.weapon merges them), Quarterly Targets gating (hub.js)
+ */
+(function () {
+  'use strict';
+  const DD = (window.DD = window.DD || {});
+  const S = (DD.sys = { zaps: [], drops: [], alarm: null, memo: null, ccT: -9, stay: null, meet: null, drill: null, auditOk: true, sprinkT: 0 });
+  const D = () => DD.DATA, G = () => DD.game, P = () => DD.player, ST = () => DD.player.stats;
+  const mods = () => G().mods || [];
+  const meta = () => (DD.menus && DD.menus.meta) || { record: {} };
+  const pay = (n, x, y, txt) => { if (!n) return; const Pl = P(); Pl.sev += n; G().runStats.sev += n; DD.fx.float(x, y - 0.4, '+$' + n + (txt ? ' ' + txt : ''), '#9be08a', 13); };
+  const others = (e, r) => DD.enemies.list.filter((t) => t !== e && !t.dead && t.spawnT <= 0 && Math.hypot(t.x - e.x, t.y - e.y) < r).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y));
+
+  // ── career: ranks ────────────────────────────────────────────────────────
+  S.rankIdx = function (floors) {
+    const R = D().career.ranks, f = floors === undefined ? (meta().record.floors || 0) : floors; let i = 0;
+    for (let k = 0; k < R.length; k++) if (f >= R[k].floors) i = k;
+    return i;
+  };
+  S.rank = (floors) => D().career.ranks[S.rankIdx(floors)];
+  S.rankLine = function () {
+    const R = D().career.ranks, i = S.rankIdx(), f = meta().record.floors || 0, nx = R[i + 1];
+    return R[i].name + (nx ? ' · ' + (nx.floors - f) + ' floor' + (nx.floors - f === 1 ? '' : 's') + ' to ' + nx.name : ' · top of the org chart');
+  };
+
+  // ── weapon variants (Commendation Board) ─────────────────────────────────
+  const VC = {};
+  S.variant = (weaponId) => { const on = D().variantOn || {}, id = on[weaponId]; return id ? D().career.variants.find((v) => v.id === id && v.weapon === weaponId) : null; };
+  S.applyVariant = function (w, weaponId) {
+    const v = S.variant(weaponId); if (!v) return w;
+    const key = weaponId + ':' + v.id; if (VC[key] && VC[key].src === w) return VC[key].w;
+    const frame = (f) => {
+      const o = Object.assign({}, f);
+      for (const k in v.mul || {}) if (typeof o[k] === 'number') o[k] *= v.mul[k];
+      for (const k in v.add || {}) if (typeof o[k] === 'number' && (k !== 'ticks' || o[k] > 1)) o[k] += v.add[k];
+      if (v.sweet && o.sweet) o.sweet = Object.assign({}, o.sweet, { mul: o.sweet.mul * (1 + v.sweet) });
+      return o;
+    };
+    const out = Object.assign({}, w, { name: v.name, variant: v.id, light: w.light.map(frame), heavy: frame(w.heavy) });
+    if (w.guard && v.guard) out.guard = Object.assign({}, w.guard, { perfect: w.guard.perfect * (v.guard.perfectMul || 1), counterMul: w.guard.counterMul + (v.guard.counterAdd || 0) });
+    VC[key] = { src: w, w: out };
+    return out;
+  };
+
+  // ── per-run / per-floor state ────────────────────────────────────────────
+  S.newRun = function () { G().next = null; G().bonusPicks = 0; S.reset(); };
+  S.reset = function () { S.zaps.length = 0; S.drops.length = 0; S.alarm = null; S.memo = null; S.stay = null; S.meet = null; S.drill = null; S.auditOk = true; S.sprinkT = 0; };
+
+  // the reward + room type of a floor (Facilities cards preview them; the exit door shows the reward)
+  const DEPTS = () => Object.keys(D().departments);
+  S.duoReady = () => { const c = P().tagCounts || {}; return DEPTS().filter((d) => c[d] > 0).length >= 2 && S.duoPool().length > 0; };
+  S.rollNext = function (floorN) {
+    const R = D().floorRewards.filter((r) => !r.needDuo || S.duoReady());
+    const reward = floorN <= 1 ? R.find((r) => r.id === 'dept') : DD.weighted(R.map((r) => [r, r.w]));
+    const RT = D().roomTypes;
+    let room = floorN <= 1 ? 'standard' : DD.weighted(Object.keys(RT).map((k) => [k, RT[k].w]));
+    if (mods().indexOf('meetings') >= 0) room = 'meeting'; // Quarterly Target: Back-to-Back Meetings
+    return { reward: reward.id, dept: DD.pick(DEPTS()), room };
+  };
+  S.rewardInfo = function (n) {
+    const r = D().floorRewards.find((x) => x.id === n.reward) || D().floorRewards[0], dp = D().departments[n.dept];
+    if (r.id === 'dept') return { icon: dp.icon, color: dp.color, name: dp.name + ' review', desc: r.desc.replace('{dept}', dp.name) };
+    return { icon: r.icon, color: r.id === 'budget' ? '#9be08a' : r.id === 'health' ? '#ff8a7a' : '#ffe066', name: r.label, desc: r.desc };
+  };
+  S.roomInfo = (n) => D().roomTypes[n.room] || D().roomTypes.standard;
+
+  S.onFloorLoad = function () { // after planExit + side doors, before the ground is baked (reserves the alarm's wall spot)
+    const Gm = G(), W = DD.world;
+    S.reset();
+    Gm.reward = Gm.next || S.rollNext(Gm.floorN); Gm.next = null;
+    if (Gm.reward.room === 'meeting') S.meet = { left: D().roomTypes.meeting.time, on: false };
+    if (mods().indexOf('beans') >= 0) for (const o of W.obstacles) if (o.kind === 'coffee') o.charges = 0; // Coffee Shortage
+    planAlarm(); planMemo();
+    const rm = S.roomInfo(Gm.reward);
+    if (Gm.reward.room !== 'standard') setTimeout(() => { if (Gm.state === 'run' && Gm.phase === 'floor') DD.ui.banner(rm.name.toUpperCase(), rm.desc, 2600, true); }, 2700);
+  };
+  function planAlarm() {
+    const W = DD.world, cfg = D().fireAlarm;
+    for (let i = 0; i < 60; i++) {
+      const wall = DD.rand() < 0.5 ? 'a' : 'b', t = DD.rr(3, (wall === 'a' ? W.w : W.h) - 3);
+      const x = wall === 'a' ? t : 2.05, y = wall === 'a' ? 2.05 : t, r = Object.assign({}, W.wallSpot(wall, t).rect, { side: true, alarm: true });
+      r.x += r.w * 0.3; r.w *= 0.4; r.y += r.h * 0.3; r.h *= 0.4; // an alarm box is narrower than a door
+      if (W.obstacles.some((o) => o.x < r.x + r.w && o.x + o.w > r.x && o.y < r.y + r.h && o.y + o.h > r.y)) continue;
+      if (W.hitsObstacle(x, y, 0.5) || !W.wallLevel(wall, t)) continue;
+      if (W.reserved.some((q) => q.x < r.x + r.w + 1 && q.x + q.w > r.x - 1 && q.y < r.y + r.h + 1 && q.y + q.h > r.y - 1)) continue; // clear of doors
+      S.alarm = { wall, t, x, y, used: false, cfg }; W.reserved.push(r); return;
+    }
+  }
+  function planMemo() {
+    const C = D().career, W = DD.world, Pl = P();
+    if (DD.rand() > C.memoChance) return;
+    const read = meta().memos || {}, unread = C.memos.filter((m) => !read[m.id]), m = DD.pick(unread.length ? unread : C.memos);
+    for (let i = 0; i < 60; i++) {
+      const p = W.randomFreePoint(0, 2, null), d = Math.hypot(p.x - Pl.x, p.y - Pl.y);
+      if (d < 4 || W.hitsObstacle(p.x, p.y, 0.6) || W.elevAt(p.x, p.y) > 0) continue;
+      S.memo = { id: m.id, x: p.x, y: p.y, rot: DD.rr(-0.5, 0.5) }; return;
+    }
+  }
+
+  // ── Director hooks (main.js) ─────────────────────────────────────────────
+  S.holdWaves = () => !!(S.meet && S.meet.left > 0); // All-Hands Meeting: the last wave repeats until the meeting ends
+  S.waveLabel = function () {
+    if (S.meet && S.meet.on && S.meet.left > 0) return 'All-Hands Meeting: ' + Math.ceil(S.meet.left) + 's';
+    if (S.stay && S.stay.on) return 'Staying late';
+    if (S.drill && S.drill.left > 0) return 'Fire drill: reach the exit ' + Math.ceil(S.drill.left) + 's';
+    return null;
+  };
+  S.onExitOpen = function () { // G.placeExit, combat floors only
+    const Gm = G(), Pl = P(), room = Gm.reward && Gm.reward.room;
+    if (S.stay && S.stay.on) { // stayed late and survived it
+      S.stay.on = false; S.stay.done = true; Gm.overtime = false; Gm.bonusPicks = (Gm.bonusPicks || 0) + 1;
+      pay(D().stayLate.cash, Pl.x, Pl.y, 'OVERTIME PAY'); DD.fx.float(Pl.x, Pl.y - 1, '+1 UPGRADE', '#ffe066', 18);
+      return;
+    }
+    if (S.stay) return;
+    if (room === 'audit') {
+      if (S.auditOk) { Gm.bonusPicks = (Gm.bonusPicks || 0) + 1; DD.fx.float(Pl.x, Pl.y - 1, 'AUDIT PASSED: +1 UPGRADE', '#ffe066', 18); DD.audio.play('pick'); }
+      else DD.fx.float(Pl.x, Pl.y - 1, 'AUDIT FAILED', '#ff8a7a', 16);
+    }
+    if (room === 'firedrill') { S.drill = { left: D().roomTypes.firedrill.time }; DD.audio.play('alarm'); }
+  };
+  S.onExitReached = function () { // G.toReward, before the review
+    const Gm = G(), Pl = P(), RT = D().roomTypes, r = Gm.reward;
+    if (S.drill && S.drill.left > 0 && Gm.phase === 'floor') { pay(RT.firedrill.cash, Pl.x, Pl.y, 'DRILL BONUS'); Pl.hp = Math.min(Pl.maxHp, Pl.hp + RT.firedrill.heal); S.drill.left = 0; }
+    if (r && r.reward === 'budget') pay(D().floorRewards.find((x) => x.id === 'budget').cash, Pl.x, Pl.y, 'BUDGET BONUS');
+    if (r && r.reward === 'health') { const h = D().floorRewards.find((x) => x.id === 'health'); Pl.bonusHp = (Pl.bonusHp || 0) + h.maxHp; Pl.recompute(); Pl.hp = Math.min(Pl.maxHp, Pl.hp + h.heal); }
+  };
+  S.onPlayerHurt = function () {
+    const Gm = G();
+    if (Gm.phase === 'floor' && Gm.reward && Gm.reward.room === 'audit' && S.auditOk && !Gm.clockOff) { S.auditOk = false; DD.ui.banner('AUDIT FAILED', 'You took damage. No bonus upgrade this floor.', 1600, true); }
+  };
+  S.stayOn = () => !!(S.stay && S.stay.on);
+
+  // ── Performance Review: department focus + combo upgrades ────────────────
+  S.duoPool = function () {
+    const c = P().tagCounts || {}, own = new Set(P().boons.map((b) => b.id));
+    return D().duos.filter((d) => c[d.req[0]] > 0 && c[d.req[1]] > 0 && !own.has(d.id));
+  };
+  S.duoCard = (d) => ({ id: d.id, name: d.name, icon: d.icon, desc: d.desc, mods: d.mods, tag: 'Combo', benefit: 'combo', rarity: 'combo', slot: 'Combo Upgrade', req: d.req });
+  S.allDuoCards = () => D().duos.map(S.duoCard);
+  // reshape the three line cards: a department review swaps two of them for that department, a duo may take the third
+  S.shapeReview = function (out, opts) {
+    opts = opts || {};
+    const own = new Set(P().boons.map((b) => b.id)), used = new Set(out.map((b) => b.id)), dept = opts.dept;
+    if (dept) {
+      const pool = D().boons.filter((b) => b.tag === dept && !own.has(b.id) && !used.has(b.id));
+      for (let i = 0; i < 2 && pool.length; i++) { const b = pool.splice(Math.floor(DD.rand() * pool.length), 1)[0]; const k = out.findIndex((c) => c.tag !== dept); if (k >= 0) { used.delete(out[k].id); out[k] = b; } else if (out.length < 3) out.push(b); used.add(b.id); }
+    }
+    const duos = S.duoPool(), ch = S.rankIdx() >= 2 ? 0.55 : 0.4;
+    if (duos.length && (opts.combo || DD.rand() < ch)) { const d = S.duoCard(DD.pick(duos)), k = out.length >= 3 ? 2 : out.length; out[k] = d; }
+    return out;
+  };
+
+  // ── Close Call ───────────────────────────────────────────────────────────
+  S.closeCall = function (fx, fy) {
+    const Gm = G(), Pl = P(), cc = D().closeCall;
+    if (Gm.time - S.ccT < cc.cd) return;
+    S.ccT = Gm.time; Gm.slowT = Math.max(Gm.slowT || 0, cc.slow);
+    Pl.charges = Math.min(Pl.maxCharges(), Pl.charges + cc.refund);
+    DD.fx.float(Pl.x, Pl.y - 0.6, 'CLOSE CALL', '#7fe8ff', 18); DD.fx.ring(Pl.x, Pl.y, 0.3, 1.6, '#7fe8ff', 0.3, 3); DD.audio.play('block');
+    S.onDefend(fx, fy);
+  };
+  S.onDefend = function () { // Close Call or perfect guard: Legal pays out
+    const Pl = P(), St = ST();
+    if (St.reflect > 0) S.reflectNear(Pl.x, Pl.y, 3.5);
+    if (St.closePay > 0) { pay(St.closePay, Pl.x, Pl.y, 'BILLABLE'); if (Pl.hp < Pl.maxHp) { Pl.hp = Math.min(Pl.maxHp, Pl.hp + 1); DD.fx.heal(Pl.x, Pl.y, false); } }
+  };
+  S.reflect = function (p) { p.friendly = true; p.vx = -p.vx * 1.2; p.vy = -p.vy * 1.2; p.ang = Math.atan2(p.vy, p.vx); p.t = 0; p.hit = []; p.color = '#c9a2ff'; DD.fx.spark(p.x, p.y, '#c9a2ff', 4, 3, 0.2); };
+  S.reflectNear = function (x, y, r) { let n = 0; for (const p of DD.combat.projs) if (!p.friendly && Math.hypot(p.x - x, p.y - y) < r) { S.reflect(p); n++; } if (n) DD.fx.float(x, y - 0.9, 'OBJECTION!', '#c9a2ff', 16); };
+
+  // ── department statuses ──────────────────────────────────────────────────
+  S.preHit = function (e, dmg, o) { // before damage: Interest, crit multiplier, crit pay
+    const St = ST(), Pl = P();
+    if (St.interest > 0) dmg *= 1 + Math.min(0.4, St.interest * Math.floor(Math.max(0, Pl.sev) / 10));
+    if (St.crit > 0 && !o.chain && !o.term && DD.rand() < St.crit) { dmg *= 2 + (St.critMul || 0); o.crit = true; if (St.critPay > 0) pay(St.critPay, e.x, e.y); }
+    return dmg;
+  };
+  S.onHit = function (e, o) {
+    const St = ST();
+    if (o.chain || o.term) return;
+    let n = St.writeUp > 0 ? 1 : 0; if (o.heavy && St.writeUpHeavy > 0) n = 2;
+    if (n) S.writeUp(e, n, 0);
+    if (St.holdChance > 0 && !e.dead && DD.rand() < St.holdChance) S.hold(e, 1);
+    if (St.chainChance > 0 && DD.rand() < St.chainChance) S.chain(e);
+  };
+  S.writeUp = function (e, n, depth) {
+    const St = ST(), Pl = P(); if (e.dead || !n) return;
+    e.writeUps = (e.writeUps || 0) + n; e.writeT = 6;
+    if (St.writeSlow > 0) { e.slowT = Math.max(e.slowT, 2); e.slowAmt = Math.max(e.slowAmt, St.writeSlow); }
+    if (e.writeUps < 3) return;
+    e.writeUps = 0; // Terminated
+    const x = e.x, y = e.y;
+    DD.fx.sprite('stamp', x, y, 46, { life: 0.5, scale: 0.7, vz: 20, rot: -0.2 }); DD.fx.float(x, y - 0.5, 'TERMINATED', '#e8829e', 18); DD.audio.play('stamp');
+    DD.combat.damageEnemy(e, Math.max(3, St.termDmg || 0), { term: true, kb: 0.6, ang: Math.atan2(y - Pl.y, x - Pl.x), poise: 3, stagger: 0.6, callout: 'thud' });
+    if (St.termPay > 0) pay(St.termPay, x, y, 'SEVERANCE');
+    if (St.termHeal > 0 && DD.rand() < St.termHeal && Pl.hp < Pl.maxHp) { Pl.hp = Math.min(Pl.maxHp, Pl.hp + 1); DD.fx.heal(Pl.x, Pl.y, false); }
+    if (St.replyAll > 0 && depth < 2) for (const t of others(e, 5).slice(0, 2)) { S.zap(e, t, '#e8829e'); S.writeUp(t, 2, depth + 1); }
+  };
+  S.chain = function (e) {
+    const St = ST(), n = Math.max(1, St.chainN || 1);
+    for (const t of others(e, 3.6).slice(0, n)) {
+      S.zap(e, t, '#7fd0ff');
+      DD.combat.damageEnemy(t, St.chainDmg || 1, { chain: true, kb: St.chainSlam > 0 ? 1.6 : 0.25, ang: Math.atan2(t.y - e.y, t.x - e.x), poise: 1, hitstop: 0.02 });
+      if (St.chainPay > 0) pay(St.chainPay, t.x, t.y);
+    }
+  };
+  S.hold = function (e, t) { // On Hold: a stun. Managers barely notice.
+    if (e.dead) return; const k = e.def.role === 'Boss' ? 0.3 : 1;
+    DD.combat.stagger(e, t * k); e.holdT = Math.max(e.holdT || 0, t * k); DD.fx.float(e.x, e.y - 0.3, 'ON HOLD', '#c9a2ff', 14);
+  };
+  S.slamThreshold = () => (ST().slamAlways > 0 ? 0.5 : 1.4);
+  S.slamDmg = () => 2 + (ST().slamDmg || 0);
+  S.onSlam = function (e) { // enemies.js: knocked into furniture
+    const St = ST();
+    if (e.policy) voidPolicy(e);
+    if (e.dead) return;
+    if (St.slamWrite > 0) S.writeUp(e, St.slamWrite, 0);
+    if (St.slamHold > 0) S.hold(e, St.slamHold);
+    if (St.slamPay > 0) pay(St.slamPay, e.x, e.y, 'CLAIM');
+  };
+  S.onPropBreak = (x, y) => { const St = ST(); if (St.slamPay > 0) pay(St.slamPay, x, y, 'CLAIM'); };
+  S.propMul = () => 1 + (ST().propDmg || 0);
+  S.onKill = function (e) { // extra Budget from Finance + elites (combat.killEnemy)
+    let add = ST().killPay || 0; if (e.elite) add += Math.round(e.def.sev * (D().elites.sevMul - 1));
+    if (S.stayOn()) add += Math.round(e.def.sev * (D().stayLate.budget - 1));
+    return add;
+  };
+
+  // ── elites ───────────────────────────────────────────────────────────────
+  S.maybeElite = function (e, opts) {
+    const Gm = G(), E = D().elites, role = e.def.role;
+    if (role === 'Boss' || role === 'Elite' || (opts && opts.noElite) || Gm.phase !== 'floor') return;
+    const ch = E.chance + E.perFloor * (Gm.floorN - 1) + (mods().indexOf('takeover') >= 0 ? D().career.it.find((m) => m.id === 'takeover').elite : 0);
+    if (DD.rand() >= ch) return;
+    const m = DD.pick(E.mods); e.elite = m; e.hp *= m.hp; e.maxHp *= m.hp; e.eliteCd = m.cd || 0;
+    if (m.id === 'policy') e.policy = true;
+  };
+  function voidPolicy(e) { e.policy = false; DD.fx.float(e.x, e.y - 0.4, 'POLICY VOID', '#8fe8ff', 15); DD.fx.ring(e.x, e.y, 0.3, 1.4, '#8fe8ff', 0.3, 3); DD.audio.play('crit'); }
+  // damage rules for elites: returns the damage to apply, or -1 when the hit is blocked
+  S.eliteDamage = function (e, dmg, o) {
+    if (o.dot) return e.auraT > 0 ? dmg * 0.75 : dmg;
+    if (e.policy) {
+      if (o.heavy || o.slam || o.esc || o.term) voidPolicy(e);
+      else { e.flash = 0.08; DD.fx.float(e.x, e.y, 'PER POLICY', '#8fe8ff', 13); DD.audio.play('block'); DD.fx.addHitstop(0.03); return -1; }
+    }
+    return e.auraT > 0 ? dmg * 0.75 : dmg;
+  };
+
+  // ── [F] fixtures: fire alarm, memo, Stay Late ────────────────────────────
+  S.nearest = function (Pl) {
+    const Gm = G(); if (Gm.phase !== 'floor') return null;
+    let best = null; const take = (k, x, y, r, z) => { const d = Math.hypot(Pl.x - x, Pl.y - y); if (d < r && (!best || d < best.d)) best = { kind: k, x, y, z, d }; };
+    if (S.alarm && !S.alarm.used) take('alarm', S.alarm.x, S.alarm.y, 1.4, 66);
+    if (S.memo) take('memo', S.memo.x, S.memo.y, 1.2, 30);
+    const X = Gm.exit; if (X && !S.stay && Gm.floorN < D().floors.length) take('stay', X.x, X.y, 2.4, 108);
+    return best;
+  };
+  S.prompt = function (n) {
+    if (n.kind === 'alarm') return { x: n.x, y: n.y, z: n.z, text: '[F] PULL THE FIRE ALARM', col: '#ff8a7a' };
+    if (n.kind === 'memo') return { x: n.x, y: n.y, z: n.z, text: '[F] READ MEMO', col: '#fffaf0' };
+    return { x: n.x, y: n.y, z: n.z, text: '[F] STAY LATE: ONE MORE WAVE (+1 UPGRADE, +$' + D().stayLate.cash + ')', col: '#ff8a5a' };
+  };
+  S.use = function (n) {
+    const Gm = G(), Pl = P();
+    if (n.kind === 'memo') {
+      const m = D().career.memos.find((x) => x.id === S.memo.id); S.memo = null;
+      const M = meta(); M.memos = M.memos || {}; const fresh = !M.memos[m.id]; M.memos[m.id] = 1; if (DD.menus) DD.menus.saveMeta();
+      DD.ui.banner('MEMO: ' + m.title.toUpperCase(), m.text, 5200); DD.audio.play('pick');
+      DD.fx.float(Pl.x, Pl.y - 0.6, fresh ? 'MEMO FILED' : 'ALREADY ON FILE', '#fffaf0', 14);
+      return;
+    }
+    if (n.kind === 'alarm') {
+      const cfg = D().fireAlarm, W = DD.world; S.alarm.used = true; S.sprinkT = cfg.time;
+      DD.audio.play('alarm'); DD.fx.addShake(4); DD.ui.banner('FIRE ALARM', 'Sprinklers on. Everybody slows down. The carpet is wet.', 2200, true);
+      for (const h of DD.hazards.list) if (h.fx === 'fire') h.life = Math.min(h.life || 0, h.t + 0.1); // the sprinklers put fires out
+      for (let i = 0; i < cfg.puddles; i++) { const p = W.randomFreePoint(0, 2.5, null); DD.hazards.add({ type: 'wet', x: p.x, y: p.y, r: DD.rr(0.9, 1.4), t: 0, life: 12, nocone: true, state: 'active' }); }
+      return;
+    }
+    if (n.kind === 'stay') { // close the exit, one more wave in overtime
+      const dir = DD.director, def = dir.def, last = def.waves[def.waves.length - 1];
+      S.stay = { on: true }; Gm.exit = null; Gm.overtime = true; DD.sideroom.doors.length = 0;
+      dir.queue = dir.buildWave(Object.assign({}, last, { budget: (last.budget || 4) * 1.25 })); dir.state = 'fight'; dir.idle = 0; dir.wave = def.waves.length - 1;
+      Pl.shield = Pl.stats.waveShield;
+      DD.audio.play('alarm'); DD.fx.addShake(5); DD.ui.banner('STAYING LATE', 'One more wave. Budget drops x' + D().stayLate.budget + '. Survive: +1 upgrade, +$' + D().stayLate.cash + '.', 2200, true);
+    }
+  };
+  S.playerSlow = () => (S.sprinkT > 0 ? 1 - D().fireAlarm.playerSlow : 1);
+
+  // ── per-step update ──────────────────────────────────────────────────────
+  S.update = function (dt) {
+    const Gm = G(), dir = DD.director, list = DD.enemies.list;
+    for (let i = S.zaps.length - 1; i >= 0; i--) { S.zaps[i].t -= dt; if (S.zaps[i].t <= 0) S.zaps.splice(i, 1); }
+    if (Gm.phase !== 'floor') return;
+    // All-Hands Meeting
+    if (S.meet && S.meet.left > 0 && (dir.state === 'fight' || dir.state === 'between')) {
+      S.meet.on = true; S.meet.left -= dt;
+      if (S.meet.left <= 0) {
+        for (const e of list) if (!e.dead && e.def.role !== 'Boss') { e.dead = true; DD.fx.puff(e.x, e.y, '#cfd6dc', 6, 2, 0.5, 20); }
+        dir.queue = []; dir.markers = []; dir.wave = dir.def.waves.length - 1; dir.state = 'between'; dir.t = 0.6;
+        Gm.bonusPicks = (Gm.bonusPicks || 0) + 1; DD.audio.play('pick');
+        DD.ui.banner('MEETING ADJOURNED', 'Everyone files out. +1 upgrade at the next review.', 2200, true);
+      }
+    }
+    if (S.drill && S.drill.left > 0) { S.drill.left -= dt; if (S.drill.left <= 0) DD.fx.float(P().x, P().y - 0.8, 'DRILL FAILED', '#ff8a7a', 15); }
+    // sprinklers
+    if (S.sprinkT > 0) {
+      S.sprinkT -= dt; const sl = D().fireAlarm.enemySlow;
+      for (const e of list) if (!e.dead) { e.slowT = Math.max(e.slowT, 0.2); e.slowAmt = Math.max(e.slowAmt, sl); }
+      if (DD.rand() < dt * 40) { const Pl = P(), x = Pl.x + DD.rr(-7, 7), y = Pl.y + DD.rr(-7, 7); S.drops.push({ x, y, z: 160, t: 0 }); }
+    }
+    for (let i = S.drops.length - 1; i >= 0; i--) { const d = S.drops[i]; d.t += dt; d.z -= dt * 420; if (d.z <= 0) { if (DD.rand() < 0.3) DD.fx.puff(d.x, d.y, '#9ad0e8', 2, 1, 0.25, 2); S.drops.splice(i, 1); } }
+    // elites
+    for (const e of list) {
+      if (e.auraT > 0) e.auraT -= dt;
+      if (e.holdT > 0) e.holdT -= dt;
+      if (e.writeT > 0) { e.writeT -= dt; if (e.writeT <= 0) e.writeUps = 0; } // write-ups expire if you leave them alone
+      if (!e.elite || e.dead || e.spawnT > 0) continue;
+      const m = e.elite;
+      if (m.id === 'manager') for (const t of list) if (t !== e && !t.dead && Math.hypot(t.x - e.x, t.y - e.y) < m.aura) { t.auraT = 0.25; t.hasteT = Math.max(t.hasteT, 0.25); t.hasteMul = Math.max(t.hasteMul || 1, 1.25); }
+      if (m.id === 'remote') {
+        e.eliteCd -= dt; const Pl = P();
+        if (e.eliteCd <= 0 && e.stagger <= 0 && Math.hypot(Pl.x - e.x, Pl.y - e.y) < m.range) {
+          const W = DD.world; let p = null;
+          for (let k = 0; k < 20 && !p; k++) { const q = W.randomFreePoint(5, 2, Pl); if (!W.hitsObstacle(q.x, q.y, e.r) && Math.hypot(q.x - Pl.x, q.y - Pl.y) < 9) p = q; }
+          if (p) { DD.fx.puff(e.x, e.y, '#c9a2ff', 10, 3, 0.5, 20); DD.fx.float(e.x, e.y - 0.4, 'BRB', '#c9a2ff', 13); e.x = p.x; e.y = p.y; e.kvx = e.kvy = 0; e.tele = null; DD.fx.puff(e.x, e.y, '#c9a2ff', 10, 3, 0.5, 20); e.eliteCd = m.cd; DD.audio.play('dash'); }
+          else e.eliteCd = 1;
+        }
+      }
+    }
+  };
+
+  S.zap = (a, b, col) => S.zaps.push({ x0: a.x, y0: a.y, x1: b.x, y1: b.y, t: 0.18, T: 0.18, col, seed: DD.rand() * 9 });
+
+  // ── drawing (render.js) ──────────────────────────────────────────────────
+  const sx = (x, y) => DD.iso.sx(x, y), sy = (x, y) => DD.iso.sy(x, y);
+  S.drawGround = function (ctx) { // after the doors: the alarm box on its wall, the memo on the carpet
+    const Gm = G(), R = DD.render, h = R.h; if (Gm.phase !== 'floor' || !h) return;
+    const A = S.alarm;
+    if (A) {
+      const zb = DD.world.wallBase(A.wall), o = A.wall === 'a' ? h.P3(A.t, 0.02, zb) : h.P3(0.02, A.t, zb), T = Gm.time;
+      ctx.save(); ctx.translate(o[0], o[1]); ctx.transform(1, A.wall === 'a' ? 0.5 : -0.5, 0, 1, 0, 0);
+      const fr = (x, y, w, hh, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, hh); };
+      fr(-9, -58, 18, 24, h.INK); fr(-8, -57, 16, 22, A.used ? '#8a2a24' : '#d0342a'); fr(-6, -55, 12, 6, '#fffaf0');
+      fr(-3, A.used ? -44 : -48, 6, 9, A.used ? '#c8c0b0' : '#fffaf0'); // the pull handle (down once pulled)
+      ctx.fillStyle = '#d0342a'; ctx.font = '5px "Press Start 2P", monospace'; ctx.textAlign = 'center'; ctx.fillText('FIRE', 0, -50);
+      if (!A.used) { ctx.globalAlpha = 0.35 + 0.25 * Math.sin(T * 4); fr(-10, -59, 20, 26, '#ff8a7a'); ctx.globalAlpha = 1; }
+      fr(-12, -70, 24, 8, h.INK); fr(-11, -69, 22, 6, S.sprinkT > 0 && Math.sin(T * 14) > 0 ? '#ff4a3a' : '#7a1f1f'); // the strobe above it
+      ctx.restore();
+    }
+    const m = S.memo;
+    if (m) {
+      const x = sx(m.x, m.y), y = sy(m.x, m.y), p = 0.5 + 0.5 * Math.sin(Gm.time * 3);
+      ctx.save(); ctx.globalAlpha = 0.25 + 0.2 * p; ctx.fillStyle = '#fffaf0'; h.groundCircle(ctx, m.x, m.y, 0.5); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.translate(x, y - 2); ctx.transform(1, 0.5, -1, 0.5, 0, 0); ctx.rotate(m.rot); // a sheet lying flat on the carpet
+      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(-6, -8, 14, 18); ctx.fillStyle = '#fffaf0'; ctx.fillRect(-7, -9, 13, 17);
+      ctx.fillStyle = '#9aa4b0'; for (let i = 0; i < 5; i++) ctx.fillRect(-5, -6 + i * 3, i === 0 ? 6 : 9, 1); ctx.fillStyle = '#d0342a'; ctx.fillRect(1, -7, 3, 2);
+      ctx.restore();
+    }
+  };
+  S.drawTop = function (ctx) { // over everything: packet-loss zaps, sprinkler drops, the reward badge over the exit door
+    const Gm = G(), R = DD.render, h = R.h; if (!h) return;
+    for (const z of S.zaps) {
+      const k = z.t / z.T, a = [sx(z.x0, z.y0), sy(z.x0, z.y0) - 30], b = [sx(z.x1, z.y1), sy(z.x1, z.y1) - 30];
+      ctx.save(); ctx.globalAlpha = k; ctx.strokeStyle = z.col; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a[0], a[1]);
+      for (let i = 1; i < 5; i++) { const f = i / 5; ctx.lineTo(a[0] + (b[0] - a[0]) * f + Math.sin(z.seed + i * 7) * 8, a[1] + (b[1] - a[1]) * f + Math.cos(z.seed + i * 5) * 6); }
+      ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    }
+    if (S.drops.length) { ctx.save(); ctx.strokeStyle = 'rgba(170,215,240,0.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (const d of S.drops) { const x = sx(d.x, d.y), y = sy(d.x, d.y) - d.z; ctx.moveTo(x, y); ctx.lineTo(x - 1, y + 7); } ctx.stroke(); ctx.restore(); }
+    if (Gm.phase !== 'floor' || !Gm.reward || Gm.state !== 'run' || S.stayOn()) return;
+    const X = Gm.exit && Gm.exit.wall ? { wall: Gm.exit.wall, t: Gm.exit.wt } : (!Gm.exit && Gm.exitSpot ? Gm.exitSpot : null); if (!X) return;
+    const info = S.rewardInfo(Gm.reward), zb = DD.world.wallBase(X.wall), o = X.wall === 'a' ? h.P3(X.t, 0.02, zb) : h.P3(0.02, X.t, zb);
+    const bx = o[0], by = o[1] - 122 + Math.sin(Gm.time * 2.4) * 3, open = !!Gm.exit;
+    ctx.save(); ctx.globalAlpha = open ? 1 : 0.85;
+    ctx.fillStyle = h.INK; ctx.beginPath(); ctx.arc(bx, by, 17, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = info.color; ctx.beginPath(); ctx.arc(bx, by, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.arc(bx, by, 12, 0, Math.PI * 2); ctx.fill();
+    const im = R.uim(info.icon); if (im) { const s = 20 / Math.max(im.width, im.height); ctx.drawImage(im, Math.round(bx - im.width * s / 2), Math.round(by - im.height * s / 2), im.width * s, im.height * s); }
+    const room = Gm.reward.room !== 'standard' ? S.roomInfo(Gm.reward).name.toUpperCase() : '';
+    if (room) { ctx.font = '7px "Press Start 2P", monospace'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = h.INK; ctx.strokeText(room, bx, by - 22); ctx.fillStyle = '#ffe9a0'; ctx.fillText(room, bx, by - 22); }
+    ctx.restore();
+  };
+  S.drawEnemy = function (ctx, e) { // ctx is at the enemy's feet: elite ring + tag, write-up pips, On Hold padlock
+    const T = G().time, EX = DD.render.h ? DD.render.h.EX : 45, top = -e.def.hgt - 18;
+    if (e.elite) {
+      const c = e.elite.color;
+      ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.6 + 0.3 * Math.sin(T * 5); ctx.beginPath(); ctx.ellipse(0, 0, e.r * EX * 1.25, e.r * EX * 0.62, 0, 0, Math.PI * 2); ctx.stroke();
+      if (e.elite.id === 'manager') { ctx.globalAlpha = 0.12; ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(0, 0, e.elite.aura * EX, e.elite.aura * EX * 0.5, 0, 0, Math.PI * 2); ctx.fill(); }
+      if (e.policy) { ctx.globalAlpha = 0.5; ctx.strokeStyle = '#8fe8ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, -e.def.hgt * 0.5, e.r * 56 + 6, e.def.hgt * 0.6, 0, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.globalAlpha = 1; ctx.font = '7px "Press Start 2P", monospace'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#0b0e14';
+      const name = e.elite.name.toUpperCase(); ctx.strokeText(name, 0, top - 6); ctx.fillStyle = c; ctx.fillText(name, 0, top - 6);
+      ctx.restore();
+    }
+    if (e.writeUps > 0) { for (let i = 0; i < 3; i++) { ctx.fillStyle = '#0b0e14'; ctx.fillRect(-13 + i * 9, top + 2, 8, 8); ctx.fillStyle = i < e.writeUps ? '#e8829e' : '#3a2a30'; ctx.fillRect(-12 + i * 9, top + 3, 6, 6); } }
+    if (e.holdT > 0) { const im = DD.render.uim('padlock'); if (im) ctx.drawImage(im, -8, top - 26, 16, 19); }
+  };
+})();
+
+</script>
+<script>
 /* hub.js — the Sub-Basement Mailroom (meta-progression hub) and the career ledger.
  *
  *   title ─START SHIFT─▶ slot ─▶ MAILROOM (G.phase 'hub') ─freight elevator─▶ floor 1 … ─death─▶ EXIT INTERVIEW
@@ -4250,7 +4802,8 @@
   H.rank = (id) => (M().upg[id] || 0);
   H.upgCost = (u) => u.base * (H.rank(u.id) + 1);
   H.has = (group, id) => !!(M()[group] && M()[group][id]);
-  H.activeMods = () => C().it.filter((m) => M().itOn[m.id] && M().itOwned[m.id]);
+  H.rankOk = (need) => !need || DD.sys.rankIdx() >= need; // Quarterly Targets need Supervisor, variants need Associate
+  H.activeMods = () => C().it.filter((m) => M().itOn[m.id] && M().itOwned[m.id] && H.rankOk(m.rank));
 
   // stats / start values a new shift gets from the career
   H.careerMods = function () {
@@ -4268,6 +4821,9 @@
     G.bossHpMul = mods.reduce((s, x) => s + (x.bossHp || 0), 0);
     G.modSev = mods.reduce((s, x) => s + (x.sev || 0), 0);
     G.mods = mods.map((x) => x.id);
+    const vo = {}, mv = M().variantOn || {}; // Commendation Board variants: one per weapon, owned + rank allows it
+    if (H.rankOk(1)) for (const w in mv) if (mv[w] && M().variants && M().variants[mv[w]]) vo[w] = mv[w];
+    D().variantOn = vo;
     const st = M().starter; D().weapon = st && D().weapons[st] && (st === 'posterClub' || H.has('starters', st)) ? st : 'posterClub';
     if (mods.some((x) => x.startBoon)) { const b = DD.pick(D().boons); P.addBoon(b); }
   };
@@ -4296,7 +4852,7 @@
     dir.state = 'clear'; dir.def = def; dir.queue = []; dir.markers = []; dir.wave = -1;
     G.exit = W.exitFrom(def.elevator, 'FREIGHT ELEVATOR', 'freight');
     G.floorLabel = 'Sub-Basement • Mailroom'; G.waveLabel = 'Elevator up when ready';
-    DD.ui.hide(); DD.ui.banner('SUB-BASEMENT MAILROOM', 'Severance desk, commendation board, IT, Stevie. Elevator up when ready.', 2600);
+    DD.ui.hide(); DD.ui.banner('SUB-BASEMENT MAILROOM', 'Job title: ' + DD.sys.rankLine() + '. Elevator up when ready.', 2600);
   };
   H.leave = function () { // freight elevator: start the shift with whatever the career gives
     const G = DD.game; G.exit = null;
@@ -4346,6 +4902,17 @@
           card({ icon: w.icon, name: w.name, desc: w.desc || '', tag: on ? 'EQUIPPED' : own ? 'UNLOCKED' : 'LOCKED', price: on ? '✓' : own ? 'EQUIP' : s.cost + ' ★', poor: !own && m.commend < s.cost, sold: on,
             act: () => { if (!own) { if (m.commend < s.cost) return 'Not enough commendations.'; m.commend -= s.cost; m.starters[s.id] = 1; } m.starter = s.id; save(); return w.name + ' requisitioned for your next shift.'; } });
         }
+        // weapon variants: from the rank of Associate. One variant per weapon is switched on at a time.
+        const okRank = H.rankOk(1), rk = C().ranks[1].name; m.variants = m.variants || {}; m.variantOn = m.variantOn || {};
+        for (const v of C().variants) {
+          const w = W[v.weapon]; if (!w) continue; const own = !!m.variants[v.id], on = own && m.variantOn[v.weapon] === v.id;
+          card({ icon: w.icon, name: v.name, desc: v.desc + ' (Variant of the ' + w.name + '.)', tag: !okRank ? 'NEEDS ' + rk.toUpperCase() : on ? 'VARIANT ON' : own ? 'VARIANT OFF' : 'VARIANT', price: !okRank ? '—' : own ? (on ? 'SWITCH OFF' : 'SWITCH ON') : v.cost + ' ★', poor: okRank && !own && m.commend < v.cost, on,
+            act: () => {
+              if (!okRank) return 'Variants open up at the rank of ' + rk + '.';
+              if (!own) { if (m.commend < v.cost) return 'Not enough commendations.'; m.commend -= v.cost; m.variants[v.id] = 1; m.variantOn[v.weapon] = v.id; save(); return v.name + ' issued. It replaces the ' + w.name + ' whenever you carry one.'; }
+              m.variantOn[v.weapon] = on ? null : v.id; save(); return v.name + (on ? ' switched off.' : ' switched on.');
+            } });
+        }
       } else if (use === 'stevie') {
         ctx.title = 'STEVIE — DAY OFF'; ctx.face = 'stv_shrug_big'; ctx.note = 'Paid in SEVERANCE. Permanent perks at every lunch break.';
         for (const s of C().stevie) {
@@ -4354,10 +4921,11 @@
             act: () => { if (own) return 'Already on the menu.'; if (m.severance < s.cost) return 'Bring more severance, chief.'; m.severance -= s.cost; m.stevie[s.id] = 1; save(); return 'Stevie writes "' + s.name + '" on a napkin and pins it up.'; } });
         }
       } else if (use === 'it') {
-        ctx.title = 'IT SUPPORT — RUN MODIFIERS'; ctx.face = 'it_cross'; ctx.note = 'Unlock with COMMENDATIONS, toggle before a shift. Active modifiers raise severance.';
+        ctx.title = 'IT SUPPORT — RUN MODIFIERS + QUARTERLY TARGETS'; ctx.face = 'it_cross'; ctx.note = 'Unlock with COMMENDATIONS, toggle before a shift. Active modifiers raise severance. Quarterly Targets need the rank of ' + C().ranks[3].name + '.';
         for (const it of C().it) {
-          const own = H.has('itOwned', it.id), on = own && H.has('itOn', it.id);
-          card({ icon: 'keycard', name: it.name, desc: it.desc + (it.sev ? ' Severance +' + Math.round(it.sev * 100) + '%.' : ''), tag: on ? 'ACTIVE' : own ? 'OFF' : 'LOCKED', price: own ? (on ? 'DISABLE' : 'ENABLE') : it.cost + ' ★', poor: !own && m.commend < it.cost, on,
+          const own = H.has('itOwned', it.id), on = own && H.has('itOn', it.id), okR = H.rankOk(it.rank), rk = it.rank ? C().ranks[it.rank].name : '';
+          if (!okR) { card({ icon: 'stopwatch', name: it.name, desc: it.desc + ' (Quarterly Target.)', tag: 'NEEDS ' + rk.toUpperCase(), price: '—', poor: false, act: () => 'Quarterly Targets are for ' + rk + 's and up. Clear more floors.' }); continue; }
+          card({ icon: it.rank ? 'stopwatch' : 'keycard', name: it.name, desc: it.desc + (it.sev ? ' Severance +' + Math.round(it.sev * 100) + '%.' : ''), tag: (it.rank ? 'TARGET · ' : '') + (on ? 'ACTIVE' : own ? 'OFF' : 'LOCKED'), price: own ? (on ? 'DISABLE' : 'ENABLE') : it.cost + ' ★', poor: !own && m.commend < it.cost, on,
             act: () => { if (!own) { if (m.commend < it.cost) return 'Need more commendations.'; m.commend -= it.cost; m.itOwned[it.id] = 1; m.itOn[it.id] = 1; save(); return it.name + ' installed. Do not tell Compliance.'; } m.itOn[it.id] = on ? 0 : 1; save(); return it.name + (on ? ' disabled.' : ' enabled.'); } });
         }
       }
@@ -5353,6 +5921,7 @@
   const UIM = {};
   const uim = (k) => { let i = UIM[k]; if (!i) { i = UIM[k] = new Image(); i.src = (DD.uiArt && DD.uiArt[k]) || ''; } return i.complete && i.width ? i : null; };
   R.uim = uim;
+  R.h = { P3: (x, y, z) => P3(x, y, z), groundCircle: (g, x, y, r) => groundCircle(g, x, y, r), INK, EX }; // for systems.js
   function blit(key, x, y, scale, rot, alpha, ax, ay) { // draw a UI-art image centred (or anchored at ax/ay 0..1) on a screen point
     const im = uim(key); if (!im) return;
     ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (rot) ctx.rotate(rot); if (alpha !== undefined) ctx.globalAlpha = alpha;
@@ -5546,6 +6115,7 @@
       ctx.restore();
     }
     if (e.burnT > 0) for (let i = 0; i < 3; i++) { const ph = e.clock * 9 + i * 2.1, fh = ((ph % 2) / 2); ctx.fillStyle = i % 2 ? '#ffd35a' : '#ff7a2a'; ctx.globalAlpha = 1 - fh; ctx.beginPath(); ctx.arc(Math.sin(ph * 2) * 8, -e.def.hgt * 0.35 - fh * 26, 5 - fh * 3, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
+    if (e.spawnT <= 0) DD.sys.drawEnemy(ctx, e); // elite tag, write-up pips, On Hold
     if (e.hp < e.maxHp && e.spawnT <= 0 && e.def.role !== 'Elite' && !boss) {
       const bw = Math.max(28, e.r * 64), by = -e.def.hgt - 10;
       ctx.fillStyle = INK; ctx.fillRect(-bw / 2 - 2, by - 2, bw + 4, 8);
@@ -6265,7 +6835,7 @@
       ctx.translate(-Math.round(iso.camSX * zd) / zd, -Math.round(iso.camSY * zd) / zd); }
     ctx.drawImage(ground.c, ground.ox, ground.oy);
     ctx.drawImage(dcv, ground.ox, ground.oy);
-    drawDoors(); drawObstacleShadows(); drawLitter();
+    drawDoors(); DD.sys.drawGround(ctx); drawObstacleShadows(); drawLitter();
     drawHazards(); drawRings(); drawMarkers();
     for (const e of DD.enemies.list) if (e.tele && !e.dead) { const z = W.tiers.length ? W.elevAt(e.tele.x, e.tele.y) : 0; if (z) { ctx.save(); ctx.translate(0, -z); drawTele(e.tele); ctx.restore(); } else drawTele(e.tele); }
     drawReticle(); drawLobTargets();
@@ -6294,7 +6864,7 @@
     for (const it of items) it.f();
     ctx.drawImage(front, ground.ox, ground.oy); // front cut-away walls: nothing can stand in front of them, so they are cached and drawn last
     if (P.swing) lift(P.x, P.y, () => drawSlash(P.swing, P))();
-    drawTethers(); drawFx(); drawGlows(); drawAtmos(); drawFloats(); drawPrompts();
+    drawTethers(); drawFx(); DD.sys.drawTop(ctx); drawGlows(); drawAtmos(); drawFloats(); drawPrompts();
     if (DD.dev.hitboxes) drawHitboxes();
     ctx.restore();
 
@@ -6339,6 +6909,14 @@
   };
 
   function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+  // department chip on a review card: the department, its status, and how many you already hold (→ set bonus at 2 / 3)
+  function deptChip(b) {
+    const D = DD.DATA, P = DD.player;
+    if (b.req) return '<div class="dchip" style="--c:' + D.tagColors.Combo + '">COMBO · ' + b.req.map((t) => '<b style="color:' + D.tagColors[t] + '">' + esc(D.departments[t].name) + '</b>').join(' + ') + '</div>';
+    const d = D.departments[b.tag]; if (!d) return '';
+    const n = (P.tagCounts[b.tag] || 0) + 1, tb = D.tagBonuses[b.tag] && D.tagBonuses[b.tag][n];
+    return '<div class="dchip" style="--c:' + d.color + '"><b>' + esc(d.name.toUpperCase()) + '</b> · ' + esc(d.status) + (tb ? '<br><small>' + n + ' owned: ' + esc(tb.desc) + '</small>' : '') + '</div>';
+  }
   function tagChip(tag) { return '<span class="chip" style="--c:' + DD.DATA.tagColors[tag] + '">' + esc(tag) + '</span>'; }
 
   // ── Performance Review (service elevator, after every floor) ─────────────
@@ -6347,7 +6925,8 @@
     const D = DD.DATA, P = DD.player, G = DD.game, art = (k) => (DD.uiArt && DD.uiArt[k]) || '';
     let choices = ctx.choices;
     const render = () => {
-      $('review-sub').textContent = ctx.sub || ('SERVICE ELEVATOR · FLOOR ' + ctx.from + ' → ' + (ctx.from + 1) + ' · SIGN ONE PACKAGE (1 / 2 / 3)');
+      const dpt = ctx.dept && D.departments[ctx.dept];
+      $('review-sub').textContent = ctx.sub || ('SERVICE ELEVATOR · FLOOR ' + ctx.from + ' → ' + (ctx.from + 1) + (dpt ? ' · ' + dpt.name.toUpperCase() + ' REVIEW' : '') + ' · SIGN ONE PACKAGE (1 / 2 / 3)');
       $('btn-reroll').style.display = ctx.noReroll ? 'none' : '';
       $('rv-sev').textContent = '$' + P.sev; $('rv-tix').textContent = (G.floorKills || 0) + '/' + (G.ticketGoal || 0);
       $('btn-reroll').disabled = P.sev < D.rerollCost;
@@ -6357,7 +6936,7 @@
         const stat = b.desc.split('. ')[0].replace(/\.$/, ''), flav = b.desc.slice(stat.length).replace(/^\.\s*/, '') || 'Approved by Facilities.';
         return '<button class="bcard" data-i="' + i + '" style="--trim:' + L.trim + ';--face:' + L.face + ';--ink:' + L.ink + '">' +
           '<img class="emb" src="' + art(emb) + '" alt=""><span class="rar">' + b.rarity + '</span>' +
-          '<h3>' + esc(b.name) + '</h3><div class="sub">(' + esc((b.sub || b.slot || b.tag)) + ')</div>' +
+          '<h3>' + esc(b.name) + '</h3><div class="sub">(' + esc((b.sub || b.slot || b.tag)) + ')</div>' + deptChip(b) +
           (b.rt ? '<div class="flav" style="color:#a02828">RED TAPE: ' + esc(b.rt.name) + ' — ' + esc(b.rt.desc) + '</div>' : '') +
           '<div class="stat">' + esc(stat) + '</div><div class="flav">' + esc(flav) + '</div>' +
           '<div class="ben">BENEFIT: ' + L.label.toUpperCase() + '</div><span class="sbtn">[ SELECT BENEFIT ]</span></button>';
@@ -6451,8 +7030,13 @@
       healBtn.disabled = DD.player.sev < D.run.healCost || DD.player.hp >= DD.player.maxHp;
       $('bp-heat').textContent = G.heat ? 'Heat ' + G.heat + ': +' + Math.round(G.heat * D.run.heatThreat * 100) + '% enemies, +' + G.heat * 25 + '% Budget, rarer updates.' : 'No Overtime Clause signed.';
     };
-    $('bp-cards').innerHTML = ctx.options.map((b, i) =>
-      '<button class="card bp" data-i="' + i + '"><div class="card-top"><span class="slot">Blueprint</span><span class="key">' + (i + 1) + '</span></div><h3>' + esc(b.name) + '</h3><p>' + esc(b.desc) + '</p><div class="card-foot"><span class="rar">Descend →</span></div></button>').join('');
+    const art = (k) => (DD.uiArt && DD.uiArt[k]) || '';
+    $('bp-cards').innerHTML = ctx.options.map((b, i) => {
+      const n = b.next, ri = n && DD.sys.rewardInfo(n), rm = n && DD.sys.roomInfo(n);
+      const nx = n ? '<div class="bp-next"><div class="bp-rw" style="--c:' + ri.color + '"><img src="' + art(ri.icon) + '" alt=""><span><b>EXIT PAYS: ' + esc(ri.name.toUpperCase()) + '</b><small>' + esc(ri.desc) + '</small></span></div>' +
+        (n.room !== 'standard' ? '<div class="bp-rm"><b>' + esc(rm.name.toUpperCase()) + '</b><small>' + esc(rm.desc) + '</small></div>' : '') + '</div>' : '';
+      return '<button class="card bp" data-i="' + i + '"><div class="card-top"><span class="slot">Blueprint</span><span class="key">' + (i + 1) + '</span></div><h3>' + esc(b.name) + '</h3><p>' + esc(b.desc) + '</p>' + nx + '<div class="card-foot"><span class="rar">Descend →</span></div></button>';
+    }).join('');
     $('bp-cards').querySelectorAll('.card').forEach((el) => el.addEventListener('click', () => { DD.audio.play('ui'); UI.hide(); ctx.onChoose(ctx.options[+el.dataset.i]); }));
     $('btn-heat').onclick = () => { G.heat = Math.min(D.run.maxHeat, G.heat + 1); DD.audio.play('alarm'); render(); };
     $('btn-heal').onclick = () => { if (DD.player.sev >= D.run.healCost && DD.player.hp < DD.player.maxHp) { DD.player.sev -= D.run.healCost; DD.player.hp++; DD.audio.play('pick'); render(); } };
@@ -6511,14 +7095,15 @@
       setIfChanged('ot', $('status'), chips, true); }
     setIfChanged('heat', $('heat'), G.heat ? 'HEAT ' + G.heat : '');
     setIfChanged('floor', $('floorName'), G.floorLabel || '');
-    setIfChanged('wave', $('waveInfo'), (G.waveLabel || 'STAND BY').toUpperCase());
+    setIfChanged('wave', $('waveInfo'), ((DD.sys && DD.sys.waveLabel()) || G.waveLabel || 'STAND BY').toUpperCase());
     const pk = P.boons.map((b) => b.id).join(',');
     if (cache.boons !== pk) {
       cache.boons = pk;
       $('patents').innerHTML = P.boons.map((b) => '<span class="pchip" style="--c:' + D.tagColors[b.tag] + '" title="' + esc(b.name + ': ' + b.desc) + '">' + esc(b.name) + '</span>').join('');
     }
-    const syn = Object.keys(P.tagCounts).filter((t) => P.tagCounts[t] >= 2).map((t) => t + ' ' + P.tagCounts[t]).join(' · ');
-    setIfChanged('syn', $('synergy'), syn ? 'Synergy: ' + syn : '');
+    // departments held (set bonus at 2 and 3, marked ★)
+    const syn = Object.keys(P.tagCounts).filter((t) => D.departments[t]).sort((a, b) => P.tagCounts[b] - P.tagCounts[a]).map((t) => '<b style="color:' + D.tagColors[t] + '">' + t + ' ' + P.tagCounts[t] + (P.tagCounts[t] >= 2 ? '★' : '') + '</b>').join(' · ');
+    setIfChanged('syn', $('synergy'), syn ? 'Departments: ' + syn : '', true);
     $('hint').classList.toggle('on', G.floorN === 1 && G.state === 'run' && G.time < 14);
   };
 
@@ -6578,7 +7163,8 @@
     for (const k in meta.perks) if (map[k]) meta.upg[map[k]] = Math.max(meta.upg[map[k]] || 0, meta.perks[k]);
     meta.perks = {}; meta.migrated = 1;
   }
-  meta.record.bosses = meta.record.bosses || 0;
+  meta.record.bosses = meta.record.bosses || 0; meta.record.floors = meta.record.floors || 0; // lifetime floors cleared → job title
+  meta.memos = meta.memos || {}; meta.variants = meta.variants || {}; meta.variantOn = meta.variantOn || {};
   const saveMeta = () => store.set('dyscorp.meta', meta);
   saveMeta();
   M.meta = meta; M.saveMeta = saveMeta;
@@ -6593,7 +7179,7 @@
   M.autosave = function () { // called at the start of every floor
     const g = G(), p = P(); if (g.state === 'title' || p.dead) return;
     slots[curSlot] = { run: { floorN: g.floorN, heat: g.heat, bp: g.bp.id, boons: p.boons.map((b) => b.id), hp: p.hp, bonusHp: p.bonusHp || 0, donuts: p.donuts || 0, phase: g.phase === 'breakroom' ? 'breakroom' : 'floor', sev: p.sev, weapon: D().weapon, utility: D().utility, kills: g.runStats.kills, sevTotal: g.runStats.sev, bosses: g.runStats.bosses || 0, underPar: g.runStats.underPar || 0, time: g.time,
-      redTape: (p.redTape || []).map((r) => ({ id: r.id, left: r.left })), mods: g.mods || [] }, stamp: Date.now() };
+      redTape: (p.redTape || []).map((r) => ({ id: r.id, left: r.left })), mods: g.mods || [], reward: g.reward || null }, stamp: Date.now() };
     saveSlots();
   };
   function slotLabel(i) {
@@ -6640,7 +7226,9 @@
     const g = G(), p = P(), Dd = D();
     p.bonusHp = r.bonusHp; p.donuts = r.donuts || 0; p.reset(); DD.fx.reset(); DD.input.reset();
     p.perkMods = DD.hub.careerMods().mods;
-    const extra = DD.sideroom.allPerks();
+    const extra = DD.sideroom.allPerks().concat(DD.sys.allDuoCards()); // closet perks, exploits, combo upgrades
+    DD.sys.newRun(); g.next = r.phase === 'breakroom' ? null : r.reward || null; // the floor resumes with the reward it was rolled with
+    const vo = {}; for (const w in meta.variantOn) if (meta.variantOn[w] && meta.variants[meta.variantOn[w]] && DD.hub.rankOk(1)) vo[w] = meta.variantOn[w]; Dd.variantOn = vo;
     for (const id of r.boons) { const b = Dd.boons.find((x) => x.id === id) || extra.find((x) => x.id === id); if (b) p.boons.push(b); }
     const rts = Dd.sideRooms.server.redTape; p.redTape = (r.redTape || []).map((x) => { const t = rts.find((y) => y.id === x.id); return t && Object.assign({}, t, { left: x.left }); }).filter(Boolean);
     const its = Dd.career.it.filter((x) => (r.mods || []).indexOf(x.id) >= 0);
@@ -6777,13 +7365,16 @@
           (seen ? '<span class="lk">' + esc(e.role).toUpperCase() + ' · ' + e.hp + ' HP · $' + e.sev + '</span>' + esc(DOSSIER[id]) : '<span class="lk">Meet this employee on shift to open the file.</span>') + '</div>';
       }).join('') + '</div>';
     } else if (filesTab === 'benefits') {
-      h = '<div class="filegrid">' + Dd.boons.map((b) => {
+      h = '<div class="filegrid">' + Dd.boons.concat(DD.sys.allDuoCards()).map((b) => {
         const n = meta.picked[b.id] || 0, line = Dd.benefits[b.benefit];
         return '<div class="fcard' + (n ? '' : ' locked') + '"><img src="' + art(b.icon) + '" alt=""><h5>' + (n ? esc(b.name) : '???') + '</h5><span class="lk" style="color:' + line.trim + '">' + line.label.toUpperCase() + ' · ' + b.rarity.toUpperCase() + '</span>' + (n ? esc(b.desc) + '<span class="lk">Signed ' + n + 'x</span>' : 'Not yet offered at a review.') + '</div>';
       }).join('') + '</div>';
     } else {
       const r = meta.record;
-      h = '<div class="ledger">' + [['Shifts worked', r.shifts], ['Highest floor reached', r.best], ['Tickets solved (all time)', r.tickets], ['Budget earned (all time)', '$' + r.budget], ['Managers let go', r.bosses], ['Severance on file', '$' + meta.severance], ['Commendations', meta.commend + ' ★']].map((x) => '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') + '</div>';
+      const C = Dd.career, read = C.memos.filter((m) => meta.memos[m.id]);
+      h = '<div class="ledger">' + [['Job title', DD.sys.rankLine()], ['Floors cleared (all time)', r.floors || 0], ['Memos on file', read.length + ' / ' + C.memos.length], ['Shifts worked', r.shifts], ['Highest floor reached', r.best], ['Tickets solved (all time)', r.tickets], ['Budget earned (all time)', '$' + r.budget], ['Managers let go', r.bosses], ['Severance on file', '$' + meta.severance], ['Commendations', meta.commend + ' ★']].map((x) => '<div><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>').join('') + '</div>' +
+        '<div class="filegrid">' + C.ranks.map((k, i) => '<div class="fcard' + (DD.sys.rankIdx() >= i ? '' : ' locked') + '"><h5>' + esc(k.name) + ' <span class="tag-lvl">' + k.floors + ' floors</span></h5>' + esc(k.unlock || 'A nicer nameplate.') + '</div>').join('') +
+        C.memos.map((m) => '<div class="fcard' + (meta.memos[m.id] ? '' : ' locked') + '"><h5>' + (meta.memos[m.id] ? 'MEMO: ' + esc(m.title) : 'MEMO: ???') + '</h5>' + (meta.memos[m.id] ? esc(m.text) : 'Not found yet. Memos turn up on the carpet.') + '</div>').join('') + '</div>';
     }
     $('files-body').innerHTML = h;
   }
@@ -6828,6 +7419,8 @@
     const g = G(), r = meta.record;
     if (g.phase === 'hub') return { severance: 0, commend: 0, floors: 0, bosses: 0 }; // quitting from the mailroom pays nothing
     const pay = DD.hub.payout(); DD.hub.bank(pay);
+    const before = DD.sys.rankIdx(); r.floors = (r.floors || 0) + pay.floors; const after = DD.sys.rankIdx();
+    pay.promoted = after > before ? D().career.ranks[after] : null;
     r.tickets += g.runStats.kills; r.budget += g.runStats.sev; r.best = Math.max(r.best, g.floorN); r.bosses += g.runStats.bosses || 0; saveMeta();
     slots[curSlot] = null; saveSlots();
     return pay;
@@ -6842,7 +7435,7 @@
     $('term-img').hidden = !!won; $('ei-won').hidden = !won; // no FIRED stamp on a win
     $('term-img').src = art('fired'); $('ei-face').src = won ? $('hud-portrait').src : art('severed'); // a win keeps the plain ID photo $('ei-cash').src = art('cash'); $('ei-medal').src = art('medal');
     const fl = D().floors[(g.floorN - 1) % D().floors.length];
-    $('dead-stats').innerHTML = [[won ? 'FLOORS CLEARED' : 'FLOOR REACHED', String(g.floorN)], ['LAST FLOOR', fl.name.toUpperCase()], ['TICKETS SOLVED', g.runStats.kills], ['MANAGERS LET GO', g.runStats.bosses || 0], ['FLOORS UNDER PAR', g.runStats.underPar || 0], ['BUDGET EARNED', '$' + g.runStats.sev], ['TIME WORKED', mmss(g.time)]].map((x) => '<div><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>').join('');
+    $('dead-stats').innerHTML = [[won ? 'FLOORS CLEARED' : 'FLOOR REACHED', String(g.floorN)], ['LAST FLOOR', fl.name.toUpperCase()], ['TICKETS SOLVED', g.runStats.kills], ['MANAGERS LET GO', g.runStats.bosses || 0], ['FLOORS UNDER PAR', g.runStats.underPar || 0], ['BUDGET EARNED', '$' + g.runStats.sev], ['TIME WORKED', mmss(g.time)], ['JOB TITLE', pay.promoted ? 'PROMOTED: ' + pay.promoted.name.toUpperCase() : DD.sys.rank().name.toUpperCase()]].concat(pay.promoted && pay.promoted.unlock ? [['UNLOCKED', pay.promoted.unlock.toUpperCase()]] : []).map((x) => '<div><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>').join('');
     $('ei-sev').textContent = '+$' + pay.severance; $('ei-com').textContent = '+' + pay.commend + ' ★';
     $('ei-bank').textContent = 'ON FILE: $' + meta.severance + ' SEVERANCE · ' + meta.commend + ' ★ COMMENDATIONS';
     stack.length = 0; DD.ui.show('dead'); DD.audio.play('stamp'); focusFirst('dead');
@@ -6923,6 +7516,7 @@
     for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(DD.rand() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
     return list;
   }
+  dir.buildWave = buildWave; // systems.js: Stay Late builds one more wave
   dir.start = function (def) {
     dir.def = def; dir.wave = -1; dir.queue = []; dir.markers = []; dir.state = 'intro'; dir.t = 1.4; dir.idle = 0; dir.relT = 0;
     dir.plan = def.waves.map(buildWave); // planned up front so the HUD can show TICKETS x / total
@@ -6938,6 +7532,9 @@
   };
   function nextWave() {
     dir.wave++;
+    if (dir.wave >= dir.def.waves.length && G.phase === 'floor' && DD.sys.holdWaves()) { // All-Hands Meeting: the last wave goes round again
+      dir.wave = dir.def.waves.length - 1; dir.plan[dir.wave] = buildWave(dir.def.waves[dir.wave]);
+    }
     if (dir.wave >= dir.def.waves.length) {
       dir.state = 'clear'; G.clearT = 0; DD.fx.float(DD.player.x, DD.player.y, 'WAVES CLEARED', '#ffd35a', 26); heal();
       if (G.phase === 'side') { DD.sideroom.onWavesDone(); return; }
@@ -6960,7 +7557,7 @@
     }
   }
   function reinforce(dt) { // MANDATORY OVERTIME: the building keeps sending people up
-    const OT = D().overtime; if (!G.overtime || G.phase !== 'floor') return;
+    const OT = D().overtime; if (!G.overtime || G.phase !== 'floor' || DD.sys.stayOn()) return; // Stay Late is one wave, not an endless one
     dir.otT = (dir.otT || 0) - dt;
     if (dir.otT <= 0) { dir.otT = OT.reinforceEvery; if (DD.enemies.aliveCount() + dir.markers.length < D().run.maxAlive + OT.extraAlive) addMarker(DD.pick(OT.reinforce)); }
   }
@@ -6988,7 +7585,7 @@
   G.newRun = function () {
     DD.player.bonusHp = 0; DD.player.donuts = 0; DD.player.reset(); DD.fx.reset(); DD.input.reset();
     D().weapon = 'posterClub'; D().utility = 'stapler'; G.floorN = 1; G.heat = 0; G.bp = D().blueprints[0]; G.time = 0; G.timeScale = 1; G.runStats = { kills: 0, sev: 0, bosses: 0, underPar: 0 };
-    DD.player.redTape = []; G.modThreat = 0; G.parMul = 1; G.bossHpMul = 0; G.modSev = 0; G.mods = []; G.slowT = 0;
+    DD.player.redTape = []; G.modThreat = 0; G.parMul = 1; G.bossHpMul = 0; G.modSev = 0; G.mods = []; G.slowT = 0; DD.sys.newRun();
     G.loadFloor(); DD.audio.unlock(); DD.audio.play('ui');
   };
 
@@ -7034,7 +7631,7 @@
       G.exit = { x: best.x, y: best.y, r: 1.2, t: 0, in: 0 };
     }
     G.waveLabel = 'Floor clear — reach the exit';
-    if (G.phase === 'floor') DD.sideroom.rollDoors(G.floorN);
+    if (G.phase === 'floor') { DD.sideroom.rollDoors(G.floorN); DD.sys.onExitOpen(); }
     DD.ui.banner('EXIT OPEN', DD.sideroom.doors.length ? 'Exit is open. A side door just unlocked.' : 'Find the glowing door to continue', 2200, true);
   };
   // The floor's exit door is chosen when the floor loads: on a back wall, clear of furniture, reachable from the spawn
@@ -7083,7 +7680,7 @@
     const defs = D().floors, def = defs[(G.floorN - 1) % defs.length], W = DD.world, P = DD.player;
     W.load(def, G.floorN, G.bp);
     DD.enemies.clear(); DD.combat.clear(); DD.hazards.reset(); DD.fx.reset(); DD.input.reset();
-    DD.props.reset(); DD.bosses.reset(); DD.sideroom.reset(); DD.props.spawnFloor(def); planExit(); DD.sideroom.plan(G.floorN);
+    DD.props.reset(); DD.bosses.reset(); DD.sideroom.reset(); DD.props.spawnFloor(def); planExit(); DD.sideroom.plan(G.floorN); DD.sys.onFloorLoad();
     G.par = Math.round((def.par || 0) * (G.parMul || 1)); G.overtime = false; G.clockOff = false; G.clockAt = 0; G.bossBeaten = false; G.slowT = 0; dir.otT = 0;
     P.x = W.w / 2; P.y = W.h / 2 + 5; P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.charges = P.maxCharges(); P.invuln = 1; P.iframe = 0;
     W.resolve(P);
@@ -7096,7 +7693,7 @@
   };
 
   // Performance Review: one benefits package per line (mobility / offense / defense), weighted by rarity
-  function rollReview(exclude) {
+  function rollReview(exclude, opts) {
     const owned = new Set(DD.player.boons.map((b) => b.id)), skip = new Set((exclude || []).map((b) => b.id));
     const boost = G.bp.rarityBoost + G.heat * 0.6, rw = D().rarityWeights, out = [];
     const weight = (b) => rw[b.rarity] * (b.rarity === 'common' ? Math.max(0.3, 1 - 0.25 * boost) : 1 + 0.5 * boost);
@@ -7106,29 +7703,41 @@
       if (!pool.length) pool = D().boons.filter((b) => !owned.has(b.id) && out.indexOf(b) < 0);
       if (pool.length) out.push(DD.weighted(pool.map((b) => [b, weight(b)])));
     }
-    return out;
+    return DD.sys.shapeReview(out, opts); // department review swaps in two of that department; a combo upgrade may take a slot
   }
+  G.rollReview = rollReview;
 
   G.toReward = function () {
     // the last floor's exit ends the shift: Exit Interview with a full payout instead of a fifth lap of the building
     if (G.floorN >= D().floors.length) { G.state = 'won'; G.runStats.won = true; DD.menus.onWin(); return; }
     G.state = 'reward';
-    const choices = rollReview();
-    if (!choices.length) { G.toBlueprint(); return; }
-    DD.ui.showReview({
-      choices, from: G.floorN,
-      reroll: (cur) => { const P = DD.player, c = D().rerollCost; if (P.sev < c) return null; P.sev -= c; return rollReview(cur); },
-      onPick: (b) => { DD.player.addBoon(b); if (DD.menus) DD.menus.notePicked(b.id); DD.breakroom.enter(); }, // NEXT: the lunch break
-    });
+    if (G.phase === 'floor' || G.phase === 'side') DD.sys.onExitReached(); // fire drill, budget / health rewards
+    const r = G.reward || {}, opts = { dept: r.reward === 'dept' ? r.dept : null, combo: r.reward === 'combo' };
+    review(opts, null);
   };
+  // one Performance Review; bonus picks (meeting, audit, Stay Late) chain more reviews before the lunch break
+  function review(opts, sub) {
+    const choices = rollReview(null, opts);
+    if (!choices.length) { G.bonusPicks = 0; DD.breakroom.enter(); return; }
+    DD.ui.showReview({
+      choices, from: G.floorN, sub, dept: opts.dept,
+      reroll: (cur) => { const P = DD.player, c = D().rerollCost; if (P.sev < c) return null; P.sev -= c; return rollReview(cur, opts); },
+      onPick: (b) => {
+        DD.player.addBoon(b); if (DD.menus) DD.menus.notePicked(b.id);
+        if (G.bonusPicks > 0) { G.bonusPicks--; review({}, 'BONUS REVIEW · ' + (G.bonusPicks + 1) + ' LEFT · SIGN ONE PACKAGE (1 / 2 / 3)'); }
+        else DD.breakroom.enter(); // NEXT: the lunch break
+      },
+    });
+  }
 
 
   G.toBlueprint = function () {
     G.state = 'blueprint';
     const opts = D().blueprints.slice(); for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(DD.rand() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+    const options = opts.slice(0, 2).map((bp) => Object.assign({}, bp, { next: DD.sys.rollNext(G.floorN + 1) })); // each card also names the next floor's reward + room
     DD.ui.showBlueprint({
-      line: DD.pick(D().daedalusLines), options: opts.slice(0, 2),
-      onChoose: (bp) => { G.bp = bp; G.floorN++; G.loadFloor(); },
+      line: DD.pick(D().daedalusLines), options,
+      onChoose: (bp) => { G.next = bp.next; G.bp = D().blueprints.find((b) => b.id === bp.id) || bp; G.floorN++; G.loadFloor(); },
     });
   };
 
@@ -7140,7 +7749,7 @@
     DD.player.x = DD.world.w / 2; DD.player.y = DD.world.h / 2 + 5;
   };
   G.onPlayerDeath = function () { G.deadT = 1.3; G.timeScale = 0.3; DD.fx.addShake(14); };
-  G.skipFloor = function () { if (G.objective) G.objective.have = G.objective.need; for (const e of DD.enemies.list) e.dead = true; dir.queue = []; dir.markers = []; dir.wave = dir.def.waves.length - 1; dir.state = 'between'; dir.t = 0; };
+  G.skipFloor = function () { if (DD.sys.meet) DD.sys.meet.left = 0; if (G.objective) G.objective.have = G.objective.need; for (const e of DD.enemies.list) e.dead = true; dir.queue = []; dir.markers = []; dir.wave = dir.def.waves.length - 1; dir.state = 'between'; dir.t = 0; };
   G.pause = function (on) {
     if (on && G.state === 'run') { G.state = 'paused'; DD.menus.showPause(); }
     else if (!on && G.state === 'paused') { G.state = 'run'; DD.ui.hide(); DD.input.reset(); }
@@ -7154,7 +7763,7 @@
     DD.enemies.update(dt);
     DD.combat.update(dt);
     DD.hazards.update(dt); DD.live.update(dt); DD.world.update(dt); DD.loot.update(dt); DD.breakroom.update(dt);
-    DD.props.update(dt); DD.bosses.update(dt); DD.hub.update(dt);
+    DD.props.update(dt); DD.bosses.update(dt); DD.hub.update(dt); DD.sys.update(dt);
     dir.update(dt);
     DD.fx.update(dt);
     // MANDATORY OVERTIME: past par with the exit still shut

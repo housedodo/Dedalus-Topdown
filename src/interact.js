@@ -31,8 +31,9 @@
   // ── interactive props ──
   L.propBreak = function (o, cx, cy) {
     const F = DD.fx, H = DD.hazards, C = DD.combat, P = DD.player, W = DD.world, fx = o.fx;
-    const hitEnemies = (r, dmg, o2) => { for (const e of DD.enemies.list) { if (e.dead || e.spawnT > 0) continue; if (Math.hypot(e.x - cx, e.y - cy) < r + e.r) C.damageEnemy(e, dmg, Object.assign({ kb: 0.8, ang: Math.atan2(e.y - cy, e.x - cx), poise: 2, hitstop: 0.03 }, o2)); } };
+    const hitEnemies = (r, dmg, o2) => { for (const e of DD.enemies.list) { if (e.dead || e.spawnT > 0) continue; if (Math.hypot(e.x - cx, e.y - cy) < r + e.r) C.damageEnemy(e, dmg * DD.sys.propMul(), Object.assign({ kb: 0.8, ang: Math.atan2(e.y - cy, e.x - cx), poise: 2, hitstop: 0.03 }, o2)); } };
     const chain = (r, dmg) => { for (const q of W.obstacles.slice()) if (q.brk && q !== o && Math.hypot(q.x + q.w / 2 - cx, q.y + q.h / 2 - cy) < r) W.hurtObstacle(q, dmg); };
+    if (fx) DD.sys.onPropBreak(cx, cy);
     if (fx === 'toner') {
       F.puff(cx, cy, '#15171a', 16, 4, 0.9, 12); F.puff(cx, cy, '#3a3c40', 10, 3, 0.9, 10); F.float(cx, cy, 'TONER SPILL', '#c9ccd2', 13);
       H.add({ type: 'cloud', fx: 'toner', x: cx, y: cy, r: 2.0, t: 0, life: 6, tickT: 0 });

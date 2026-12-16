@@ -23,7 +23,8 @@
   H.rank = (id) => (M().upg[id] || 0);
   H.upgCost = (u) => u.base * (H.rank(u.id) + 1);
   H.has = (group, id) => !!(M()[group] && M()[group][id]);
-  H.activeMods = () => C().it.filter((m) => M().itOn[m.id] && M().itOwned[m.id]);
+  H.rankOk = (need) => !need || DD.sys.rankIdx() >= need; // Quarterly Targets need Supervisor, variants need Associate
+  H.activeMods = () => C().it.filter((m) => M().itOn[m.id] && M().itOwned[m.id] && H.rankOk(m.rank));
 
   // stats / start values a new shift gets from the career
   H.careerMods = function () {
@@ -41,6 +42,9 @@
     G.bossHpMul = mods.reduce((s, x) => s + (x.bossHp || 0), 0);
     G.modSev = mods.reduce((s, x) => s + (x.sev || 0), 0);
     G.mods = mods.map((x) => x.id);
+    const vo = {}, mv = M().variantOn || {}; // Commendation Board variants: one per weapon, owned + rank allows it
+    if (H.rankOk(1)) for (const w in mv) if (mv[w] && M().variants && M().variants[mv[w]]) vo[w] = mv[w];
+    D().variantOn = vo;
     const st = M().starter; D().weapon = st && D().weapons[st] && (st === 'posterClub' || H.has('starters', st)) ? st : 'posterClub';
     if (mods.some((x) => x.startBoon)) { const b = DD.pick(D().boons); P.addBoon(b); }
   };
@@ -69,7 +73,7 @@
     dir.state = 'clear'; dir.def = def; dir.queue = []; dir.markers = []; dir.wave = -1;
     G.exit = W.exitFrom(def.elevator, 'FREIGHT ELEVATOR', 'freight');
     G.floorLabel = 'Sub-Basement • Mailroom'; G.waveLabel = 'Elevator up when ready';
-    DD.ui.hide(); DD.ui.banner('SUB-BASEMENT MAILROOM', 'Severance desk, commendation board, IT, Stevie. Elevator up when ready.', 2600);
+    DD.ui.hide(); DD.ui.banner('SUB-BASEMENT MAILROOM', 'Job title: ' + DD.sys.rankLine() + '. Elevator up when ready.', 2600);
   };
   H.leave = function () { // freight elevator: start the shift with whatever the career gives
     const G = DD.game; G.exit = null;
@@ -119,6 +123,17 @@
           card({ icon: w.icon, name: w.name, desc: w.desc || '', tag: on ? 'EQUIPPED' : own ? 'UNLOCKED' : 'LOCKED', price: on ? '✓' : own ? 'EQUIP' : s.cost + ' ★', poor: !own && m.commend < s.cost, sold: on,
             act: () => { if (!own) { if (m.commend < s.cost) return 'Not enough commendations.'; m.commend -= s.cost; m.starters[s.id] = 1; } m.starter = s.id; save(); return w.name + ' requisitioned for your next shift.'; } });
         }
+        // weapon variants: from the rank of Associate. One variant per weapon is switched on at a time.
+        const okRank = H.rankOk(1), rk = C().ranks[1].name; m.variants = m.variants || {}; m.variantOn = m.variantOn || {};
+        for (const v of C().variants) {
+          const w = W[v.weapon]; if (!w) continue; const own = !!m.variants[v.id], on = own && m.variantOn[v.weapon] === v.id;
+          card({ icon: w.icon, name: v.name, desc: v.desc + ' (Variant of the ' + w.name + '.)', tag: !okRank ? 'NEEDS ' + rk.toUpperCase() : on ? 'VARIANT ON' : own ? 'VARIANT OFF' : 'VARIANT', price: !okRank ? '—' : own ? (on ? 'SWITCH OFF' : 'SWITCH ON') : v.cost + ' ★', poor: okRank && !own && m.commend < v.cost, on,
+            act: () => {
+              if (!okRank) return 'Variants open up at the rank of ' + rk + '.';
+              if (!own) { if (m.commend < v.cost) return 'Not enough commendations.'; m.commend -= v.cost; m.variants[v.id] = 1; m.variantOn[v.weapon] = v.id; save(); return v.name + ' issued. It replaces the ' + w.name + ' whenever you carry one.'; }
+              m.variantOn[v.weapon] = on ? null : v.id; save(); return v.name + (on ? ' switched off.' : ' switched on.');
+            } });
+        }
       } else if (use === 'stevie') {
         ctx.title = 'STEVIE — DAY OFF'; ctx.face = 'stv_shrug_big'; ctx.note = 'Paid in SEVERANCE. Permanent perks at every lunch break.';
         for (const s of C().stevie) {
@@ -127,10 +142,11 @@
             act: () => { if (own) return 'Already on the menu.'; if (m.severance < s.cost) return 'Bring more severance, chief.'; m.severance -= s.cost; m.stevie[s.id] = 1; save(); return 'Stevie writes "' + s.name + '" on a napkin and pins it up.'; } });
         }
       } else if (use === 'it') {
-        ctx.title = 'IT SUPPORT — RUN MODIFIERS'; ctx.face = 'it_cross'; ctx.note = 'Unlock with COMMENDATIONS, toggle before a shift. Active modifiers raise severance.';
+        ctx.title = 'IT SUPPORT — RUN MODIFIERS + QUARTERLY TARGETS'; ctx.face = 'it_cross'; ctx.note = 'Unlock with COMMENDATIONS, toggle before a shift. Active modifiers raise severance. Quarterly Targets need the rank of ' + C().ranks[3].name + '.';
         for (const it of C().it) {
-          const own = H.has('itOwned', it.id), on = own && H.has('itOn', it.id);
-          card({ icon: 'keycard', name: it.name, desc: it.desc + (it.sev ? ' Severance +' + Math.round(it.sev * 100) + '%.' : ''), tag: on ? 'ACTIVE' : own ? 'OFF' : 'LOCKED', price: own ? (on ? 'DISABLE' : 'ENABLE') : it.cost + ' ★', poor: !own && m.commend < it.cost, on,
+          const own = H.has('itOwned', it.id), on = own && H.has('itOn', it.id), okR = H.rankOk(it.rank), rk = it.rank ? C().ranks[it.rank].name : '';
+          if (!okR) { card({ icon: 'stopwatch', name: it.name, desc: it.desc + ' (Quarterly Target.)', tag: 'NEEDS ' + rk.toUpperCase(), price: '—', poor: false, act: () => 'Quarterly Targets are for ' + rk + 's and up. Clear more floors.' }); continue; }
+          card({ icon: it.rank ? 'stopwatch' : 'keycard', name: it.name, desc: it.desc + (it.sev ? ' Severance +' + Math.round(it.sev * 100) + '%.' : ''), tag: (it.rank ? 'TARGET · ' : '') + (on ? 'ACTIVE' : own ? 'OFF' : 'LOCKED'), price: own ? (on ? 'DISABLE' : 'ENABLE') : it.cost + ' ★', poor: !own && m.commend < it.cost, on,
             act: () => { if (!own) { if (m.commend < it.cost) return 'Need more commendations.'; m.commend -= it.cost; m.itOwned[it.id] = 1; m.itOn[it.id] = 1; save(); return it.name + ' installed. Do not tell Compliance.'; } m.itOn[it.id] = on ? 0 : 1; save(); return it.name + (on ? ' disabled.' : ' enabled.'); } });
         }
       }

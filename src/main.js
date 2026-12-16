@@ -34,6 +34,7 @@
     for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(DD.rand() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
     return list;
   }
+  dir.buildWave = buildWave; // systems.js: Stay Late builds one more wave
   dir.start = function (def) {
     dir.def = def; dir.wave = -1; dir.queue = []; dir.markers = []; dir.state = 'intro'; dir.t = 1.4; dir.idle = 0; dir.relT = 0;
     dir.plan = def.waves.map(buildWave); // planned up front so the HUD can show TICKETS x / total
@@ -49,6 +50,9 @@
   };
   function nextWave() {
     dir.wave++;
+    if (dir.wave >= dir.def.waves.length && G.phase === 'floor' && DD.sys.holdWaves()) { // All-Hands Meeting: the last wave goes round again
+      dir.wave = dir.def.waves.length - 1; dir.plan[dir.wave] = buildWave(dir.def.waves[dir.wave]);
+    }
     if (dir.wave >= dir.def.waves.length) {
       dir.state = 'clear'; G.clearT = 0; DD.fx.float(DD.player.x, DD.player.y, 'WAVES CLEARED', '#ffd35a', 26); heal();
       if (G.phase === 'side') { DD.sideroom.onWavesDone(); return; }
@@ -71,7 +75,7 @@
     }
   }
   function reinforce(dt) { // MANDATORY OVERTIME: the building keeps sending people up
-    const OT = D().overtime; if (!G.overtime || G.phase !== 'floor') return;
+    const OT = D().overtime; if (!G.overtime || G.phase !== 'floor' || DD.sys.stayOn()) return; // Stay Late is one wave, not an endless one
     dir.otT = (dir.otT || 0) - dt;
     if (dir.otT <= 0) { dir.otT = OT.reinforceEvery; if (DD.enemies.aliveCount() + dir.markers.length < D().run.maxAlive + OT.extraAlive) addMarker(DD.pick(OT.reinforce)); }
   }
@@ -99,7 +103,7 @@
   G.newRun = function () {
     DD.player.bonusHp = 0; DD.player.donuts = 0; DD.player.reset(); DD.fx.reset(); DD.input.reset();
     D().weapon = 'posterClub'; D().utility = 'stapler'; G.floorN = 1; G.heat = 0; G.bp = D().blueprints[0]; G.time = 0; G.timeScale = 1; G.runStats = { kills: 0, sev: 0, bosses: 0, underPar: 0 };
-    DD.player.redTape = []; G.modThreat = 0; G.parMul = 1; G.bossHpMul = 0; G.modSev = 0; G.mods = []; G.slowT = 0;
+    DD.player.redTape = []; G.modThreat = 0; G.parMul = 1; G.bossHpMul = 0; G.modSev = 0; G.mods = []; G.slowT = 0; DD.sys.newRun();
     G.loadFloor(); DD.audio.unlock(); DD.audio.play('ui');
   };
 
@@ -145,7 +149,7 @@
       G.exit = { x: best.x, y: best.y, r: 1.2, t: 0, in: 0 };
     }
     G.waveLabel = 'Floor clear — reach the exit';
-    if (G.phase === 'floor') DD.sideroom.rollDoors(G.floorN);
+    if (G.phase === 'floor') { DD.sideroom.rollDoors(G.floorN); DD.sys.onExitOpen(); }
     DD.ui.banner('EXIT OPEN', DD.sideroom.doors.length ? 'Exit is open. A side door just unlocked.' : 'Find the glowing door to continue', 2200, true);
   };
   // The floor's exit door is chosen when the floor loads: on a back wall, clear of furniture, reachable from the spawn
@@ -194,7 +198,7 @@
     const defs = D().floors, def = defs[(G.floorN - 1) % defs.length], W = DD.world, P = DD.player;
     W.load(def, G.floorN, G.bp);
     DD.enemies.clear(); DD.combat.clear(); DD.hazards.reset(); DD.fx.reset(); DD.input.reset();
-    DD.props.reset(); DD.bosses.reset(); DD.sideroom.reset(); DD.props.spawnFloor(def); planExit(); DD.sideroom.plan(G.floorN);
+    DD.props.reset(); DD.bosses.reset(); DD.sideroom.reset(); DD.props.spawnFloor(def); planExit(); DD.sideroom.plan(G.floorN); DD.sys.onFloorLoad();
     G.par = Math.round((def.par || 0) * (G.parMul || 1)); G.overtime = false; G.clockOff = false; G.clockAt = 0; G.bossBeaten = false; G.slowT = 0; dir.otT = 0;
     P.x = W.w / 2; P.y = W.h / 2 + 5; P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.charges = P.maxCharges(); P.invuln = 1; P.iframe = 0;
     W.resolve(P);
@@ -207,7 +211,7 @@
   };
 
   // Performance Review: one benefits package per line (mobility / offense / defense), weighted by rarity
-  function rollReview(exclude) {
+  function rollReview(exclude, opts) {
     const owned = new Set(DD.player.boons.map((b) => b.id)), skip = new Set((exclude || []).map((b) => b.id));
     const boost = G.bp.rarityBoost + G.heat * 0.6, rw = D().rarityWeights, out = [];
     const weight = (b) => rw[b.rarity] * (b.rarity === 'common' ? Math.max(0.3, 1 - 0.25 * boost) : 1 + 0.5 * boost);
@@ -217,29 +221,41 @@
       if (!pool.length) pool = D().boons.filter((b) => !owned.has(b.id) && out.indexOf(b) < 0);
       if (pool.length) out.push(DD.weighted(pool.map((b) => [b, weight(b)])));
     }
-    return out;
+    return DD.sys.shapeReview(out, opts); // department review swaps in two of that department; a combo upgrade may take a slot
   }
+  G.rollReview = rollReview;
 
   G.toReward = function () {
     // the last floor's exit ends the shift: Exit Interview with a full payout instead of a fifth lap of the building
     if (G.floorN >= D().floors.length) { G.state = 'won'; G.runStats.won = true; DD.menus.onWin(); return; }
     G.state = 'reward';
-    const choices = rollReview();
-    if (!choices.length) { G.toBlueprint(); return; }
-    DD.ui.showReview({
-      choices, from: G.floorN,
-      reroll: (cur) => { const P = DD.player, c = D().rerollCost; if (P.sev < c) return null; P.sev -= c; return rollReview(cur); },
-      onPick: (b) => { DD.player.addBoon(b); if (DD.menus) DD.menus.notePicked(b.id); DD.breakroom.enter(); }, // NEXT: the lunch break
-    });
+    if (G.phase === 'floor' || G.phase === 'side') DD.sys.onExitReached(); // fire drill, budget / health rewards
+    const r = G.reward || {}, opts = { dept: r.reward === 'dept' ? r.dept : null, combo: r.reward === 'combo' };
+    review(opts, null);
   };
+  // one Performance Review; bonus picks (meeting, audit, Stay Late) chain more reviews before the lunch break
+  function review(opts, sub) {
+    const choices = rollReview(null, opts);
+    if (!choices.length) { G.bonusPicks = 0; DD.breakroom.enter(); return; }
+    DD.ui.showReview({
+      choices, from: G.floorN, sub, dept: opts.dept,
+      reroll: (cur) => { const P = DD.player, c = D().rerollCost; if (P.sev < c) return null; P.sev -= c; return rollReview(cur, opts); },
+      onPick: (b) => {
+        DD.player.addBoon(b); if (DD.menus) DD.menus.notePicked(b.id);
+        if (G.bonusPicks > 0) { G.bonusPicks--; review({}, 'BONUS REVIEW · ' + (G.bonusPicks + 1) + ' LEFT · SIGN ONE PACKAGE (1 / 2 / 3)'); }
+        else DD.breakroom.enter(); // NEXT: the lunch break
+      },
+    });
+  }
 
 
   G.toBlueprint = function () {
     G.state = 'blueprint';
     const opts = D().blueprints.slice(); for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(DD.rand() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+    const options = opts.slice(0, 2).map((bp) => Object.assign({}, bp, { next: DD.sys.rollNext(G.floorN + 1) })); // each card also names the next floor's reward + room
     DD.ui.showBlueprint({
-      line: DD.pick(D().daedalusLines), options: opts.slice(0, 2),
-      onChoose: (bp) => { G.bp = bp; G.floorN++; G.loadFloor(); },
+      line: DD.pick(D().daedalusLines), options,
+      onChoose: (bp) => { G.next = bp.next; G.bp = D().blueprints.find((b) => b.id === bp.id) || bp; G.floorN++; G.loadFloor(); },
     });
   };
 
@@ -251,7 +267,7 @@
     DD.player.x = DD.world.w / 2; DD.player.y = DD.world.h / 2 + 5;
   };
   G.onPlayerDeath = function () { G.deadT = 1.3; G.timeScale = 0.3; DD.fx.addShake(14); };
-  G.skipFloor = function () { if (G.objective) G.objective.have = G.objective.need; for (const e of DD.enemies.list) e.dead = true; dir.queue = []; dir.markers = []; dir.wave = dir.def.waves.length - 1; dir.state = 'between'; dir.t = 0; };
+  G.skipFloor = function () { if (DD.sys.meet) DD.sys.meet.left = 0; if (G.objective) G.objective.have = G.objective.need; for (const e of DD.enemies.list) e.dead = true; dir.queue = []; dir.markers = []; dir.wave = dir.def.waves.length - 1; dir.state = 'between'; dir.t = 0; };
   G.pause = function (on) {
     if (on && G.state === 'run') { G.state = 'paused'; DD.menus.showPause(); }
     else if (!on && G.state === 'paused') { G.state = 'run'; DD.ui.hide(); DD.input.reset(); }
@@ -265,7 +281,7 @@
     DD.enemies.update(dt);
     DD.combat.update(dt);
     DD.hazards.update(dt); DD.live.update(dt); DD.world.update(dt); DD.loot.update(dt); DD.breakroom.update(dt);
-    DD.props.update(dt); DD.bosses.update(dt); DD.hub.update(dt);
+    DD.props.update(dt); DD.bosses.update(dt); DD.hub.update(dt); DD.sys.update(dt);
     dir.update(dt);
     DD.fx.update(dt);
     // MANDATORY OVERTIME: past par with the exit still shut

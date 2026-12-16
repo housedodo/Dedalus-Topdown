@@ -17,6 +17,7 @@ const CHECKS = [
   ['smoke',     'smoke.js',    [],     /NO ERRORS/,                         /FAIL/],
   ['layout',    'layout.js',   [],     /LAYOUT OK[\s\S]*|NO ERRORS[\s\S]*LAYOUT OK/, /LAYOUT ISSUES|ERRORS /],
   ['held',      'held.js',     [],     /HELD OK[\s\S]*|NO ERRORS[\s\S]*HELD OK/, /HELD FAIL/],
+  ['systems',   'systems.js',  [],     /NO ERRORS[\s\S]*SYSTEMS OK/,      /SYSTEMS FAIL/],
   ['career',    'pillars.js',  [],     /back in the mailroom[\s\S]*NO ERRORS/, /FAIL|NO BOSS|NO EXIT/],
 ];
 

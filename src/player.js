@@ -10,7 +10,11 @@
   const AIM_OFF = 16; // px: aim at chest height, not at the feet
 
   function blankStats() {
-    return { lightDmg: 0, heavyDmg: 0, dashStrike: 0, dashCharges: 0, dashRecharge: 0, dashDamage: 0, burnDps: 0, burnTime: 0, slowOnHit: 0, crit: 0, maxHp: 0, healOnClear: 0, sev: 0, escCd: 0, escRadius: 0, staples: 0, pierce: 0, killExplode: 0, moveSpeed: 0, attackSpeed: 0, kb: 0, resist: 0, waveShield: 0, coffeeBonus: 0, maxHpPct: 0 };
+    return { lightDmg: 0, heavyDmg: 0, dashStrike: 0, dashCharges: 0, dashRecharge: 0, dashDamage: 0, burnDps: 0, burnTime: 0, slowOnHit: 0, crit: 0, maxHp: 0, healOnClear: 0, sev: 0, escCd: 0, escRadius: 0, staples: 0, pierce: 0, killExplode: 0, moveSpeed: 0, attackSpeed: 0, kb: 0, resist: 0, waveShield: 0, coffeeBonus: 0, maxHpPct: 0,
+      // departments (systems.js)
+      writeUp: 0, writeUpHeavy: 0, termDmg: 0, termHeal: 0, termPay: 0, replyAll: 0, writeSlow: 0, chainChance: 0, chainN: 0, chainDmg: 0, chainSlam: 0, chainPay: 0,
+      slamAlways: 0, slamDmg: 0, slamWrite: 0, slamPay: 0, slamHold: 0, propDmg: 0, interest: 0, killPay: 0, critPay: 0, critMul: 0,
+      reflect: 0, dashReflect: 0, closePay: 0, holdOnEsc: 0, holdChance: 0 };
   }
   P.blankStats = blankStats;
   const addMods = (S, mods) => { for (const k in mods) S[k] = (S[k] || 0) + mods[k]; };
@@ -47,7 +51,8 @@
   P.maxCharges = () => DD.DATA.player.dash.charges + P.stats.dashCharges;
 
   // the equipped primary / utility (weapons.js schema in data.js); old save ids map through weaponAlias
-  const weapon = () => { const D = DD.DATA; return D.weapons[D.weapon] || D.weapons[D.weaponAlias[D.weapon]] || D.weapons.posterClub; };
+  // a Commendation Board variant (career.variants) is merged in by systems.js and cached
+  const weapon = () => { const D = DD.DATA, id = D.weapons[D.weapon] ? D.weapon : D.weapons[D.weaponAlias[D.weapon]] ? D.weaponAlias[D.weapon] : 'posterClub'; return DD.sys ? DD.sys.applyVariant(D.weapons[id], id) : D.weapons[id]; };
   const utility = () => { const D = DD.DATA; return D.utilities[D.utility] || D.utilities.stapler; };
   P.weapon = weapon; P.utility = utility;
   const buf = () => DD.DATA.player.buffer;
@@ -68,6 +73,7 @@
       const base = w.light[idx];
       dmg = base.dmg * (1 + S.lightDmg);
       a = Object.assign({}, base);
+      if (idx === w.light.length - 1 && w.light.length > 1) { a.finisher = true; a.hitstop += 0.03; a.shake = (a.shake || 2) + 2; a.kb *= 1.25; dmg *= 1.1; } // chain finisher: the last swing lands harder
       if (G.time < P.strikeUntil) { // Dash Strike: the first swing out of a dash hits harder and wider
         const ds = w.dashStrike;
         strike = true; dmg *= ds.dmgMul * (1 + S.dashStrike);
@@ -127,8 +133,9 @@
       const d = Math.hypot(e.x - P.x, e.y - P.y);
       if (d < R + e.r) {
         const ang = Math.atan2(e.y - P.y, e.x - P.x);
-        DD.combat.playerHit(e, D.dmg, { kb: D.kb, ang, poise: 5, stagger: D.stagger, hitstop: 0, shake: 0 });
+        DD.combat.playerHit(e, D.dmg, { kb: D.kb, ang, poise: 5, stagger: D.stagger, hitstop: 0, shake: 0, esc: true });
         if (!e.dead && e.def.poise === 0) DD.combat.stagger(e, D.stagger);
+        if (!e.dead && S.holdOnEsc > 0) DD.sys.hold(e, S.holdOnEsc); // Cease and Desist
       }
     }
     const ps = DD.combat.projs; // Escalate also deletes enemy bullets: it is the panic button
@@ -144,7 +151,7 @@
       if (d > a.range + e.r) continue;
       if (d > e.r + 0.45 && Math.abs(DD.angleDiff(P.atkAng, Math.atan2(dy, dx))) > a.arc / 2) continue;
       P.hitSet.add(e);
-      let dmg = a.dmg, o = { kb: a.kb * (a.kb > 0 ? 1 + P.stats.kb : 1), ang: P.atkAng, poise: a.poise, hitstop: a.hitstop, shake: a.shake, stagger: a.hitstun, callout: a.callout, paper: a.paper, heavy: a.kind === 'heavy' };
+      let dmg = a.dmg, o = { kb: a.kb * (a.kb > 0 ? 1 + P.stats.kb : 1), ang: P.atkAng, poise: a.poise, hitstop: a.hitstop, shake: a.shake, stagger: a.hitstun, callout: a.callout || (a.finisher ? 'whack' : undefined), paper: a.paper, heavy: a.kind === 'heavy', finisher: a.finisher };
       if (a.ticks > 1) o.ang = Math.atan2(dy, dx); // spins knock outward
       if (a.sweet && d >= a.range * a.sweet.from) { dmg *= a.sweet.mul; o.callout = 'whack'; o.sweet = a.sweet.text; } // whip tip
       if (DD.combat.playerHit(e, dmg, o) && a.recoil) W_.move(P, -Math.cos(P.atkAng) * a.recoil, -Math.sin(P.atkAng) * a.recoil); // stapler kick-back
@@ -189,7 +196,7 @@
     const ml = Math.hypot(mx, my), smul = ml; // world speed factor: 1 for left/right, 1.4 for straight up/down
     if (ml > 0) { mx /= ml; my /= ml; }
     P.moving = ml > 0; P.mdir.x = mx; P.mdir.y = my;
-    const speed = (P.moving ? smul : 1) * D.speed * (1 + S.moveSpeed) * DD.hazards.slowAt(P.x, P.y) * (P.overtime > 0 ? 0.88 : 1);
+    const speed = (P.moving ? smul : 1) * D.speed * (1 + S.moveSpeed) * DD.hazards.slowAt(P.x, P.y) * (P.overtime > 0 ? 0.88 : 1) * DD.sys.playerSlow();
     const wet = DD.hazards.at('wet', P.x, P.y); // wet floor: momentum carries, stopping and turning slide
     const walk = (mul) => {
       const tx = P.moving ? mx * speed * mul : 0, ty = P.moving ? my * speed * mul : 0, k = wet ? Math.min(1, dt * 2.4) : 1;
@@ -260,7 +267,8 @@
         else if (P.t < aEnd) {
           if (!P.swingStarted) {
             P.swingStarted = true;
-            P.swing = { ang: P.atkAng, range: a.range, arc: a.arc, t: 0, T: a.active + 0.14, kind: a.kind, strike: a.strike, w: weapon(), spin: a.ticks > 1, counter: a.counter };
+            P.swing = { ang: P.atkAng, range: a.range, arc: a.arc, t: 0, T: a.active + 0.14, kind: a.kind, strike: a.strike, w: weapon(), spin: a.ticks > 1, counter: a.counter, finisher: a.finisher };
+            if (a.finisher) DD.fx.ring(P.x, P.y, 0.4, a.range * 0.8, '#ffe9a0', 0.18, 2);
             DD.audio.play(a.kind === 'heavy' ? 'heavy' : 'swing');
           }
           const lsp = a.lunge / a.active;
