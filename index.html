@@ -57,7 +57,7 @@
   #stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 50; background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 3px, rgba(0,0,0,.05) 3px 4px); }
   /* art cohesion grade: one shared colour finish over the whole world (sprite sheets, procedural fixtures, FX) so the
      sources read as one palette: a touch less saturation and contrast, a warm fluorescent-office cast. The HUD is DOM and stays crisp. */
-  #game { filter: saturate(0.86) contrast(0.94) sepia(0.07) brightness(1.02); }
+  #game { filter: saturate(0.86) contrast(0.94) sepia(0.07) brightness(1.02); image-rendering: pixelated; image-rendering: crisp-edges; }
   .hud-bl { position: absolute; bottom: 18px; left: max(16px, env(safe-area-inset-left, 0px)); display: flex; align-items: flex-end; gap: 14px; }
   .hud-br { position: absolute; bottom: 18px; right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 8px; justify-items: end; max-width: 46vw; }
   .vitals { display: grid; gap: 7px; }
@@ -373,7 +373,7 @@
   .win.lunch { width: min(900px, 96vw); }
   .lunch-body { display: grid; grid-template-columns: minmax(150px, 230px) minmax(0, 1fr); gap: 14px; padding: 14px 16px 6px; }
   .lunch-cook { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: linear-gradient(#e9dfc6 0 88%, #b8ad96 88% 89%, #d8cdb2 89%); border: 2px solid #1c2230; padding: 8px 6px 0; min-height: 260px; overflow: hidden; }
-  .lunch-cook img { width: 100%; max-width: 200px; display: block; image-rendering: pixelated; }
+  .lunch-cook img { width: 100%; max-width: 200px; display: block; image-rendering: auto; } /* painted portraits scale smoothly; nearest-neighbour made them blocky */
   .lunch-cook .neon { position: static; order: -1; align-self: flex-end; margin-bottom: auto; flex: none; /* in flow above the bubble, so the bubble never covers it */ font: 400 15px/0.95 var(--chi); color: #ff7a6a; text-shadow: 0 0 6px rgba(255,90,70,.8); border: 2px solid #5fd0ff; box-shadow: 0 0 6px rgba(95,208,255,.7); padding: 3px 5px; letter-spacing: .06em; background: #1c2230; animation: blink 2.4s steps(1) infinite; }
   .bubble { align-self: stretch; position: relative; background: #fffaf0; border: 2px solid #1c2230; padding: 8px 10px; font: 10px/1.6 var(--micro); color: var(--navy); letter-spacing: .03em; margin-bottom: 8px; min-height: 52px; }
   .bubble::after { content: ''; position: absolute; left: 50%; bottom: -10px; border: 8px solid transparent; border-top-color: #1c2230; border-bottom: 0; }
@@ -696,6 +696,7 @@
 <script src="src/art.js"></script>
 <script src="src/decor.js"></script>
 <script src="src/sprites.js"></script>
+<script src="src/itsprites.js"></script>
 <script src="src/render.js"></script>
 <script src="src/ui.js"></script>
 <script src="src/menus.js"></script>

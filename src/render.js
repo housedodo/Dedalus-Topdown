@@ -207,6 +207,12 @@
       if (st === 'cast') return ['attack', Math.min(4, Math.floor(pr * 5)), 0];
       return mv ? ['walk', lp(8, 4), 0] : ['idle', lp(5, 4), 0];
     }
+    if (k.startsWith('it_')) { // IT department: four painted poses (idle, wind-up, attack, hurt); walking = idle with a step bob
+      if (hit || st === 'stun') return ['hit', 0, 0];
+      if (st === 'windup' || st === 'cwind' || st === 'cast' || (st === 'swing' && pr < 0.6)) return ['wind', 0, 0];
+      if (st === 'lunge' || st === 'swing' || st === 'charge' || (st === 'recover' && e.t < 0.35)) return ['attack', 0, 0];
+      return mv ? ['idle', 0, Math.abs(Math.sin(T * 9)) * 3] : ['idle', 0, Math.round(Math.sin(T * 2.5) * 0.6)];
+    }
     // vp
     if (st === 'stun') return ['hit', e.t < 0.35 ? 0 : 2 + (Math.floor(T * 3) % 2), 0];
     if (st === 'swing') return ['slam', pr < 0.85 ? 0 : 1, 0];
@@ -356,6 +362,11 @@
       for (let i = 0; i < tr.length; i += 2) { const q = P3(tr[i], tr[i + 1], 20); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); } ctx.lineTo(x, y - 20); ctx.stroke();
       ctx.save(); ctx.translate(x, y - 20); ctx.rotate(Math.atan2((p.vx + p.vy) * 16, (p.vx - p.vy) * 32));
       ctx.fillStyle = '#fff4c8'; ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.fillRect(-8, -2.6, 16, 5.2); ctx.strokeRect(-8, -2.6, 16, 5.2); ctx.restore();
+    } else if (p.look === 'crt') { // Server Closet Clerk: a tumbling beige CRT monitor
+      ctx.save(); ctx.translate(x, y - 22); ctx.rotate(p.t * 7);
+      ctx.fillStyle = '#d9d2b8'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.fillRect(-9, -8, 18, 15); ctx.strokeRect(-9, -8, 18, 15);
+      ctx.fillStyle = '#3c5a52'; ctx.fillRect(-6, -5, 12, 9); ctx.fillStyle = '#8fc4a8'; ctx.fillRect(-5, -4, 4, 2);
+      ctx.fillStyle = '#b8b09a'; ctx.fillRect(-5, 7, 10, 3); ctx.restore();
     } else {
       const n = tr.length / 2;
       for (let i = 0; i < n; i++) { const q = P3(tr[i * 2], tr[i * 2 + 1], 18), k = (i + 1) / n; ctx.globalAlpha = k * 0.7; ctx.fillStyle = '#c93a9a'; ctx.beginPath(); ctx.arc(q[0], q[1] + (1 - k) * -4, 2 + k * 6, 0, TAU); ctx.fill(); ctx.globalAlpha = k * 0.8; ctx.fillStyle = '#ff9a52'; ctx.beginPath(); ctx.arc(q[0], q[1], 1 + k * 3.4, 0, TAU); ctx.fill(); }
@@ -451,6 +462,13 @@
         ctx.fillStyle = 'rgba(20,26,46,' + (0.15 + 0.4 * k).toFixed(2) + ')'; poly(ctx, [P3(h.x - s2, h.y - s2), P3(h.x + s2, h.y - s2), P3(h.x + s2, h.y + s2), P3(h.x - s2, h.y + s2)]); ctx.fill();
         ctx.strokeStyle = '#ff5a46'; ctx.lineWidth = 2; poly(ctx, [P3(h.x - h.r, h.y - h.r), P3(h.x + h.r, h.y - h.r), P3(h.x + h.r, h.y + h.r), P3(h.x - h.r, h.y + h.r)]); ctx.stroke();
         const z = (1 - k) * 260, q = P3(h.x, h.y, z); ctx.fillStyle = '#e8e4d6'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(q[0], q[1] - 14); ctx.lineTo(q[0] + 28, q[1]); ctx.lineTo(q[0], q[1] + 14); ctx.lineTo(q[0] - 28, q[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (h.type === 'audit') { // IT Auditor: ACCESS DENIED field (slows the player)
+        const f = DD.clamp((h.life - h.t) / 0.6, 0, 1), pul = 0.5 + 0.5 * Math.sin(t * 6); ctx.globalAlpha = f;
+        ctx.fillStyle = 'rgba(160,40,40,' + (0.16 + 0.06 * pul).toFixed(2) + ')'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
+        ctx.setLineDash([6, 5]); ctx.strokeStyle = '#d84a4a'; ctx.lineWidth = 2.4; groundCircle(ctx, h.x, h.y, h.r); ctx.stroke(); ctx.setLineDash([]);
+        const q = P3(h.x, h.y, 0); ctx.font = '8px "Press Start 2P", monospace'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = INK;
+        ctx.strokeText('ACCESS DENIED', q[0], q[1] + 3); ctx.fillStyle = '#ff9e9e'; ctx.fillText('ACCESS DENIED', q[0], q[1] + 3);
+        ctx.globalAlpha = 1;
       } else if (h.type === 'debris') {
         const f = DD.clamp((h.life - h.t) / 0.8, 0, 1); ctx.globalAlpha = f;
         ctx.fillStyle = 'rgba(200,196,182,0.75)'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
@@ -1008,7 +1026,7 @@
     ctx.restore();
     if (DD.game.overtime && DD.game.phase === 'floor' && !DD.game.clockOff && DD.game.state !== 'title') { // MANDATORY OVERTIME: red emergency lighting
       const pulse = 0.5 + 0.5 * Math.sin(DD.game.time * 4.2);
-      ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(255,' + Math.round(150 + 30 * pulse) + ',' + Math.round(140 + 30 * pulse) + ')'; ctx.fillRect(0, 0, vw, vh); ctx.restore();
+      ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgb(255,' + Math.round(158 + 40 * pulse) + ',' + Math.round(158 + 40 * pulse) + ')'; // pulses #ff9e9e <-> #ffc6c6 (render contract) ctx.fillRect(0, 0, vw, vh); ctx.restore();
       ctx.globalAlpha = 0.18 + 0.16 * pulse; ctx.fillStyle = vigR; ctx.fillRect(0, 0, vw, vh); ctx.globalAlpha = 1;
     }
     if (DD.fx.hurtFlash > 0) { ctx.fillStyle = 'rgba(255,40,30,' + (DD.fx.hurtFlash * 0.3).toFixed(3) + ')'; ctx.fillRect(0, 0, vw, vh); }

@@ -16,7 +16,7 @@
 
   H.slowAt = (x, y) => {
     let m = 1;
-    for (const h of H.list) if ((h.type === 'coffee' || h.type === 'debris') && Math.hypot(x - h.x, y - h.y) < h.r) m = Math.min(m, h.slow || 0.7);
+    for (const h of H.list) if ((h.type === 'coffee' || h.type === 'debris' || h.type === 'audit') && Math.hypot(x - h.x, y - h.y) < h.r) m = Math.min(m, h.slow || 0.7);
     return m;
   };
 
@@ -105,7 +105,7 @@
           for (const e of DD.enemies.list) if (!e.dead && e.spawnT <= 0 && Math.hypot(e.x - h.x, e.y - h.y) < h.r + e.r) DD.combat.damageEnemy(e, 2, {});
           H.add({ type: 'debris', x: h.x, y: h.y, r: 1.0, t: 0, life: 4, slow: 0.65 });
         }
-      } else if (h.type === 'debris') {
+      } else if (h.type === 'debris' || h.type === 'audit') { // audit: IT Auditor's ACCESS DENIED field, slows the player
         if (h.t >= h.life) { H.list.splice(i, 1); continue; }
       } else if (h.type === 'cable') {
         if (h.state === 'tele') { if (h.t >= h.tele) { h.state = 'active'; h.t = 0; h.tickT = 0; DD.fx.addShake(2); } }

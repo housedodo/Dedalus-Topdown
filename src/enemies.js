@@ -165,10 +165,49 @@
           if (e.t >= e.dur) {
             for (let i = 0; i < d.count; i++) {
               const a = e.lock + (i - (d.count - 1) / 2) * d.spread;
-              DD.combat.fireProj({ x: e.x, y: e.y, ang: a, speed: d.speed, dmg: d.dmg, r: 0.2, life: 3, color: '#ff5a6e' });
+              DD.combat.fireProj({ x: e.x, y: e.y, ang: a, speed: d.speed, dmg: d.dmg, r: d.r || 0.2, life: 3, color: d.color || '#ff5a6e', look: d.look });
             }
             DD.audio.play('shoot');
             e.state = 'recover'; e.t = 0; e.tele = null;
+          }
+          break;
+        case 'recover':
+          e.t += dt;
+          if (e.t >= d.recover) { e.state = 'move'; e.cd = d.cd * DD.rr(0.85, 1.15); }
+          break;
+      }
+    },
+  };
+
+  // ───────────────────────── AUDITOR (IT Compliance) ─────────────────────────
+  // keeps its distance; scans the player (telegraph ring follows, then locks), then stamps an ACCESS DENIED field that
+  // slows the player for a few seconds and deals 1 if they are still inside when it lands
+  AI.auditor = {
+    init(e) { e.state = 'move'; e.cd = DD.rr(1.2, 2.4); e.orbit = DD.rand() < 0.5 ? -1 : 1; },
+    reset(e) { e.state = 'move'; e.cd = Math.max(e.cd, 0.8); },
+    update(e, dt) {
+      const P = DD.player, d = e.def.auditor;
+      const dx = P.x - e.x, dy = P.y - e.y, dist = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
+      switch (e.state) {
+        case 'move': {
+          e.face = ang;
+          let mv = ang + (e.orbit * Math.PI) / 2, sp = speedOf(e) * 0.7;
+          if (dist < d.keepD - 1.5) { mv = ang + Math.PI; sp = speedOf(e); }
+          else if (dist > d.keepD + 2.5) { mv = ang; sp = speedOf(e) * 0.9; }
+          if (walk(e, mv, sp, dt)) e.orbit *= -1;
+          e.cd -= dt;
+          if (e.cd <= 0 && dist < d.range) { e.state = 'windup'; e.t = 0; e.dur = d.windup * tempo(); e.cx = P.x; e.cy = P.y; }
+          break;
+        }
+        case 'windup':
+          e.t += dt; e.face = Math.atan2(e.cy - e.y, e.cx - e.x);
+          if (e.t < e.dur * 0.6) { e.cx += (P.x - e.cx) * Math.min(1, dt * 4); e.cy += (P.y - e.cy) * Math.min(1, dt * 4); } // tracks, then locks
+          e.tele = { kind: 'circle', x: e.cx, y: e.cy, r: d.radius, t: e.t, T: e.dur };
+          if (e.t >= e.dur) {
+            e.tele = null; e.state = 'recover'; e.t = 0;
+            DD.hazards.add({ type: 'audit', x: e.cx, y: e.cy, r: d.radius, t: 0, life: d.life, slow: d.slow });
+            DD.fx.ring(e.cx, e.cy, 0.3, d.radius, '#ff5a6e', 0.35, 4); DD.fx.float(e.cx, e.cy, 'ACCESS DENIED', '#ff8a8a', 15); DD.audio.play('block');
+            if (hitCircle(e.cx, e.cy, d.radius * 0.8)) DD.combat.hurtPlayer(d.dmg, e.cx, e.cy);
           }
           break;
         case 'recover':

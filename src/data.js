@@ -174,6 +174,32 @@
         hp: 46, r: 0.95, speed: 3.1, cost: 8, sev: 30, poise: 12, kbResist: 0.9, hgt: 84, gore: '#7a1c24', title: 'VP of Hunting — Overtime Review',
         elite: { cd: 1.0, chargeWindup: 1.0, chargeSpeed: 16, stunTime: 1.5, swingWindup: 0.45, swingRange: 3.0, swingArc: deg(130), dmg: 1, chargeDmg: 2 },
       },
+      // ── IT DEPARTMENT (tools/build_it.py cuts assets/it-dept-sheet.webp). Server-room staff; they also turn up on floors 3-4.
+      it_help: {
+        name: 'Help Desk Junior', role: 'Rushdown', ai: 'rusher', shape: 'it_help', color: '#7fa6d0',
+        hp: 3, r: 0.34, speed: 3.6, cost: 1, sev: 3, poise: 0, kbResist: 0, hgt: 68, gore: '#8a1f2a',
+        rusher: { range: 3.2, windup: 0.7, lungeSpeed: 10, lungeTime: 0.24, recover: 0.9, cd: 1.7 },
+      },
+      it_clerk: {
+        name: 'Server Closet Clerk', role: 'Ranged', ai: 'shooter', shape: 'it_clerk', color: '#b8443a',
+        hp: 4, r: 0.36, speed: 2.9, cost: 2, sev: 5, poise: 0, kbResist: 0.2, hgt: 68, gore: '#8a1f2a',
+        shooter: { minD: 4.5, maxD: 8, cd: 3.4, windup: 0.95, count: 1, spread: 0, speed: 6.5, dmg: 1, recover: 0.7, r: 0.34, color: '#d9d2b8', look: 'crt' },
+      },
+      it_admin: {
+        name: 'Sysadmin', role: 'Bruiser', ai: 'bruiser', shape: 'it_admin', color: '#5a6a3a',
+        hp: 12, r: 0.6, speed: 2.4, cost: 3, sev: 8, poise: 3, kbResist: 0.7, hgt: 72, gore: '#8a1f2a',
+        bruiser: { range: 2.8, windup: 0.95, radius: 1.9, reach: 1.2, dmg: 1, recover: 0.9, cd: 1.5, scaldLife: 2.0 },
+      },
+      it_audit: {
+        name: 'IT Auditor', role: 'Debuffer', ai: 'auditor', shape: 'it_audit', color: '#c9c2b0',
+        hp: 5, r: 0.34, speed: 2.7, cost: 3, sev: 7, poise: 0, kbResist: 0, hgt: 68, gore: '#8a1f2a', paper: true,
+        auditor: { keepD: 6.5, range: 10, cd: 4.2, windup: 1.0, radius: 1.8, life: 3.5, slow: 0.55, dmg: 1, recover: 0.8 },
+      },
+      it_cio: {
+        name: 'CIO Sterling', role: 'Elite', ai: 'elite', shape: 'it_cio', color: '#2a3550', title: 'Chief Information Officer — CIO Sterling',
+        hp: 40, r: 0.7, speed: 3.0, cost: 8, sev: 28, poise: 10, kbResist: 0.9, hgt: 82, gore: '#7a1c24',
+        elite: { cd: 1.1, chargeWindup: 1.0, chargeSpeed: 14, stunTime: 1.4, swingWindup: 0.5, swingRange: 2.8, swingArc: deg(140), dmg: 1, chargeDmg: 2 },
+      },
       // ── FLOOR BOSSES (bosses.js). role 'Boss' = boss bar + intro card + defeat pose; boss.frames maps AI poses → DD.uiArt keys.
       //    Two phases each: the second starts at boss.phase2 (fraction of HP) with a banner. All attacks telegraph on the floor.
       linda: {
@@ -333,8 +359,8 @@
         waves: [
           { budget: 9, pool: { intern: 3, harpy: 1, siren: 1 } },
           { budget: 11, pool: { intern: 3, harpy: 2, siren: 1 } },
-          { budget: 13, pool: { intern: 2, harpy: 2, siren: 2, talos: 1 } },
-          { budget: 15, pool: { intern: 2, harpy: 2, siren: 2, talos: 1 } },
+          { budget: 13, pool: { intern: 2, harpy: 2, siren: 2, talos: 1, it_help: 2, it_clerk: 1 } },
+          { budget: 15, pool: { intern: 2, harpy: 2, siren: 2, talos: 1, it_help: 2, it_clerk: 1, it_audit: 1 } },
         ],
       },
       {
@@ -371,9 +397,9 @@
         rules: [{ type: 'cable', every: 4.5 }, { type: 'ceiling', every: 6 }, { type: 'alarm', every: 8, theme: 'fire' }],
         boss: 'sterling', par: 220, props: { chairs: [4, 6], coolers: [1, 1], cabinets: [2, 4] },
         waves: [
-          { budget: 10, pool: { intern: 3, harpy: 2, talos: 1, siren: 1 } },
-          { budget: 13, pool: { intern: 3, harpy: 2, talos: 2, siren: 1 } },
-          { budget: 12, pool: { intern: 2, harpy: 2, talos: 1, siren: 1 } },
+          { budget: 10, pool: { intern: 3, harpy: 2, talos: 1, siren: 1, it_help: 2, it_clerk: 1 } },
+          { budget: 13, pool: { intern: 2, harpy: 2, talos: 1, siren: 1, it_admin: 2, it_audit: 1, it_cio: 1 } },
+          { budget: 12, pool: { intern: 2, harpy: 2, talos: 1, siren: 1, it_clerk: 1, it_audit: 1 } },
         ],
       },
     ],
@@ -472,7 +498,7 @@
           { id: 'sc_staples',  name: 'Bulk Staples',    icon: 'w_staplerf', benefit: 'offense', tag: 'Perk', rarity: 'rare', desc: 'Stapler fires +3 staples.', mods: { staples: 3 } },
           { id: 'sc_bands',    name: 'Rubber Band Ball', icon: 'tie',      benefit: 'offense',  tag: 'Perk', rarity: 'rare', desc: '+30% knockback and heavy attacks +20% damage.', mods: { kb: 0.3, heavyDmg: 0.2 } },
         ] },
-      server: { floors: 2, // Red Tape lasts this many floors
+      server: { floors: 2, audit: 0.5, auditBudget: 8, // Red Tape lasts this many floors; audit = chance IT storms in after the exploit
         exploits: [
           { id: 'sx_overclock', name: 'Overclocked Hardware', icon: 'postertube', benefit: 'offense', tag: 'Network', rarity: 'epic', desc: '+50% attack damage.', mods: { lightDmg: 0.5, heavyDmg: 0.5 } },
           { id: 'sx_root',      name: 'Root Access',          icon: 'thermos',    benefit: 'mobility', tag: 'Network', rarity: 'epic', desc: '+2 dash charges.', mods: { dashCharges: 2 } },

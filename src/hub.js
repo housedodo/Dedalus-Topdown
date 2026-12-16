@@ -120,7 +120,7 @@
             act: () => { if (!own) { if (m.commend < s.cost) return 'Not enough commendations.'; m.commend -= s.cost; m.starters[s.id] = 1; } m.starter = s.id; save(); return w.name + ' requisitioned for your next shift.'; } });
         }
       } else if (use === 'stevie') {
-        ctx.title = 'STEVIE — DAY OFF'; ctx.face = 'stv_shrug'; ctx.note = 'Paid in SEVERANCE. Permanent perks at every lunch break.';
+        ctx.title = 'STEVIE — DAY OFF'; ctx.face = 'stv_shrug_big'; ctx.note = 'Paid in SEVERANCE. Permanent perks at every lunch break.';
         for (const s of C().stevie) {
           const own = H.has('stevie', s.id);
           card({ icon: s.icon, name: s.name, desc: s.desc, tag: own ? 'ON THE MENU' : 'PERMANENT', price: own ? '✓' : '$' + s.cost, poor: !own && m.severance < s.cost, sold: own,

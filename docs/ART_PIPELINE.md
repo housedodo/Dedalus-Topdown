@@ -78,12 +78,9 @@ remove edge fringes, scale it to the 74 px person and wire it into the game.
 
 ## What the build does to your art
 
-`tools/artfx.py` runs on every sprite, so you don't need to hand-match these:
+`tools/artfx.py` runs on every sprite: light pixels on the cut-out edge become the outline ink `#111b24`, so a white or pink fringe never shows on dark carpet. Detail, colours and resolution are otherwise kept as painted. (A 2 px re-grid and palette flatten was tried in v22 and removed in v24: it made the art too pixelated.)
 
-- light pixels on the cut-out edge become the outline ink `#111b24`;
-- UI-sheet props, the booth and Stevie are snapped to a 2 px art-pixel grid and flattened to about 32–40 colours with no dither.
-
-Fine detail smaller than 2 game pixels (thin text, 1 px highlights) will not survive. Paint signage letters at least 3 art pixels tall.
+Magenta sheets (`#FF00FF`) are keyed out with despill: edge pixels that still lean magenta become the outline ink. New enemy sheets follow the IT-department layout (`tools/build_it.py`): one row per character, four poses per row (idle, wind-up, attack, hurt), a title line above each row.
 
 ## Reference palette (sampled from the game)
 

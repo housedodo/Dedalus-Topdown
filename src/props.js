@@ -58,6 +58,7 @@
     }
     for (let i = 0, n = roll(cfg.coolers); i < n; i++) {
       const s = place(W, 'wcooler', true, 0.9, 3); if (!s) continue;
+      if (W.obstacles.some((o) => /cooler/.test(o.spr || '') && Math.hypot(o.x + o.w / 2 - (s.x + s.w / 2), o.y + o.h / 2 - (s.y + s.h / 2)) < 2.8)) continue; // two [F] DRINK prompts would overlap
       W.obstacles.push(base(s, { spr: 'wcooler', cooler: true, brk: true, hp: 3, maxHp: 3, fx: 'puddle', z: 60 }));
     }
     for (let i = 0, n = roll(cfg.cabinets); i < n; i++) {

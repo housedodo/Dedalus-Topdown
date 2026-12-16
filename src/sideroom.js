@@ -107,7 +107,7 @@
       DD.game.waveLabel = 'Ambush!';
     } else closetLoot();
   };
-  S.onWavesDone = function () { if (S.ambush) { S.placeExit(); closetLoot(); } }; // main.js: side-room waves finished
+  S.onWavesDone = function () { if (S.ambush) { S.placeExit(); if (S.kind === 'supply') closetLoot(); } }; // main.js: side-room waves finished
   S.useTerminal = function (o) {
     if (S.used) { DD.fx.float(o.x + o.w / 2, o.y + o.h / 2, 'ACCESS REVOKED', '#ff8a7a', 14); return; }
     const P = DD.player, sv = CFG().server, owned = new Set(P.boons.map((b) => b.id));
@@ -119,6 +119,13 @@
       P.redTape = (P.redTape || []).concat([{ id: b.rt.id, name: b.rt.name, desc: b.rt.desc, mods: b.rt.mods, left: sv.floors }]); P.recompute();
       DD.ui.banner('RED TAPE: ' + b.rt.name.toUpperCase(), b.rt.desc + ' Expires in ' + sv.floors + ' floors.', 2200);
       DD.game.waveLabel = 'Exit when ready';
+      if (DD.rand() < (sv.audit || 0)) { // the compliance warning was real: the IT department comes through the door
+        S.ambush = true; DD.game.exit = null; DD.fx.addShake(8);
+        DD.ui.banner('COMPLIANCE AUDIT', 'IT has noticed the unauthorized change', 1800); DD.audio.play('alarm');
+        const th = 1 + D().run.threatPerDepth * (DD.game.floorN - 1), late = DD.game.floorN >= 3;
+        DD.director.start({ waves: [{ budget: (sv.auditBudget || 8) * th, pool: late ? { it_help: 2, it_clerk: 2, it_admin: 1, it_audit: 1, it_cio: 1 } : { it_help: 3, it_clerk: 2, it_audit: 1 } }] });
+        DD.game.waveLabel = 'IT audit!';
+      }
     });
   };
 })();
