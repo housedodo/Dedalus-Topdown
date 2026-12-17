@@ -58,7 +58,7 @@
   M.autosave = function () { // called at the start of every floor
     const g = G(), p = P(); if (g.state === 'title' || p.dead) return;
     slots[curSlot] = { run: { floorN: g.floorN, heat: g.heat, bp: g.bp.id, boons: p.boons.map((b) => b.id), hp: p.hp, bonusHp: p.bonusHp || 0, donuts: p.donuts || 0, phase: g.phase === 'breakroom' ? 'breakroom' : 'floor', sev: p.sev, weapon: D().weapon, utility: D().utility, kills: g.runStats.kills, sevTotal: g.runStats.sev, bosses: g.runStats.bosses || 0, underPar: g.runStats.underPar || 0, time: g.time,
-      redTape: (p.redTape || []).map((r) => ({ id: r.id, left: r.left })), mods: g.mods || [], reward: g.reward || null }, stamp: Date.now() };
+      redTape: (p.redTape || []).map((r) => ({ id: r.id, left: r.left })), mods: g.mods || [], reward: g.reward || null, look: DD.render.look }, stamp: Date.now() };
     saveSlots();
   };
   function slotLabel(i) {
@@ -67,9 +67,12 @@
     const fl = D().floors[(s.run.floorN - 1) % D().floors.length];
     return { name: 'SHIFT ' + (i + 1), sub: (s.run.phase === 'breakroom' ? 'LUNCH · ' : '') + 'FLOOR ' + s.run.floorN + ' · ' + fl.name.toUpperCase() + ' · $' + s.run.sev + ' · ' + mmss(s.run.time) };
   }
+  // the ID-card photo follows the employee: generated from their sheet (src/players.js), the painted one otherwise
+  const faceOf = (look) => { const a = DD.render.lookArt(look || 'male'); return (a && a.face) || art('portrait'); };
+  function showFace() { $('hud-portrait').src = faceOf(DD.render.look); }
   function slotHtml(i, big) {
     const L = slotLabel(i);
-    return '<button class="slot" data-slot="' + i + '"><span class="face">' + (L.empty ? '' : '<img src="' + art('portrait') + '" alt="">') + '</span>' +
+    return '<button class="slot" data-slot="' + i + '"><span class="face">' + (L.empty ? '' : '<img src="' + faceOf(slots[i].run.look) + '" alt="">') + '</span>' +
       '<span>' + L.name + '<small>' + esc(L.sub) + '</small></span>' + (big && !L.empty ? '<span class="del" data-del="' + i + '">SHRED</span>' : '') + '</button>';
   }
   function renderTitleSlots() { $('title-slots').innerHTML = [0, 1, 2].map((i) => slotHtml(i)).join(''); bindSlotClicks($('title-slots'), 'resume'); }
@@ -89,19 +92,79 @@
     }));
     root.querySelectorAll('.slot').forEach((el) => el.addEventListener('click', () => {
       const i = +el.dataset.slot, has = slots[i] && slots[i].run;
-      if (mode === 'resume' && !has) { stampAt(el, () => startNew(i)); return; }
-      if (mode === 'start' && has) { confirm('OVERWRITE TIME CARD', 'Shift ' + (i + 1) + ' has a run in progress. Punch a new card over it?', () => startNew(i)); return; }
-      stampAt(el, () => (has && mode === 'resume' ? resume(i) : startNew(i)));
+      if (mode === 'resume' && !has) { stampAt(el, () => openPick(i)); return; }
+      if (mode === 'start' && has) { confirm('OVERWRITE TIME CARD', 'Shift ' + (i + 1) + ' has a run in progress. Punch a new card over it?', () => openPick(i)); return; }
+      stampAt(el, () => (has && mode === 'resume' ? resume(i) : openPick(i)));
     }));
   }
   // a new shift starts in the Mailroom; the freight elevator there calls hub.leave → newRun → applyCareer → onShiftStart
-  function startNew(i) {
+  function startNew(i, look) {
     curSlot = i; stack.length = 0; slots[i] = null; saveSlots();
+    if (look) DD.render.setLook(look); // a restart after a defeat keeps whoever was working
+    showFace();
     DD.input.reset(); DD.hub.enter(); DD.audio.unlock(); DD.audio.play('ui');
   }
+  // ── SELECT EMPLOYEE: picked for every new shift; the painted backdrop is the mockup with its cards emptied ──
+  let pickSlot = 0, pickSel = 'male', pickRaf = 0;
+  const pickLooks = () => Array.prototype.map.call(document.querySelectorAll('#screen-pick .pick-card'), (b) => b.dataset.look).filter((k) => DD.render.lookArt(k));
+  const pickImgs = {};
+  function pickLayout() {
+    const geo = DD.uiArt.select_geo, pc = (v, of) => (100 * v / of) + '%';
+    $('pick-bg').src = art('select_bg'); $('pick-hand').src = art('select_hand');
+    document.querySelectorAll('#screen-pick .pick-card').forEach((b) => {
+      const g = geo.cards[b.dataset.look]; if (!g) { b.style.display = 'none'; return; }
+      const [x0, y0, x1, y1] = g.card, [sx0, sy0, sx1, sy1] = g.screen, cv = b.querySelector('canvas');
+      Object.assign(b.style, { left: pc(x0, geo.w), top: pc(y0, geo.h), width: pc(x1 - x0, geo.w), height: pc(y1 - y0, geo.h) });
+      Object.assign(cv.style, { left: pc(sx0 - x0, x1 - x0), top: pc(sy0 - y0, y1 - y0), width: pc(sx1 - sx0, x1 - x0), height: pc(sy1 - sy0, y1 - y0) });
+      cv.width = sx1 - sx0; cv.height = sy1 - sy0;
+      const a = DD.render.lookArt(b.dataset.look);
+      if (a && a.portrait && !pickImgs[b.dataset.look]) { const im = new Image(); im.src = a.portrait.src; pickImgs[b.dataset.look] = im; }
+    });
+  }
+  function pickSelect(k) {
+    if (!DD.render.lookArt(k)) return; pickSel = k;
+    const geo = DD.uiArt.select_geo, h = geo.hand, g = geo.cards[k], dx = g.card[0] - geo.cards.male.card[0];
+    document.querySelectorAll('#screen-pick .pick-card').forEach((b) => b.classList.toggle('sel', b.dataset.look === k));
+    Object.assign($('pick-hand').style, { left: (100 * (h.x + dx) / geo.w) + '%', top: (100 * h.y / geo.h) + '%', width: (100 * h.w / geo.w) + '%' });
+  }
+  function pickDraw(T) { // idle portraits: feet where the mockup stood them, a soft floor shadow, 8 fps breathing
+    document.querySelectorAll('#screen-pick .pick-card').forEach((b) => {
+      const k = b.dataset.look, a = DD.render.lookArt(k), im = pickImgs[k], cv = b.querySelector('canvas'), c = cv.getContext('2d');
+      c.clearRect(0, 0, cv.width, cv.height); if (!a || !a.portrait || !im || !im.complete) return;
+      const p = a.portrait, s = (cv.height * 0.83) / p.h, f = Math.floor(T / 125) % p.n, w = p.w * s, h = p.h * s, fx = cv.width / 2, fy = cv.height * 0.92;
+      c.imageSmoothingEnabled = false;
+      c.fillStyle = 'rgba(10, 16, 26, .35)'; c.beginPath(); c.ellipse(fx, fy - 2, w * 0.42, h * 0.035, 0, 0, Math.PI * 2); c.fill();
+      c.drawImage(im, f * p.w, 0, p.w, p.h, Math.round(fx - w / 2), Math.round(fy - h), Math.round(w), Math.round(h));
+    });
+    if (DD.ui.current() === 'pick') pickRaf = requestAnimationFrame(pickDraw);
+  }
+  function openPick(i) {
+    pickSlot = i; const L = pickLooks();
+    if (L.length < 2) { startNew(i, L[0]); return; }
+    stack.length = 0; pickLayout(); pickSelect(L.indexOf(meta.look) >= 0 ? meta.look : L[0]);
+    push('pick'); cancelAnimationFrame(pickRaf); pickRaf = requestAnimationFrame(pickDraw);
+  }
+  function pickConfirm() {
+    meta.look = pickSel; saveMeta(); DD.audio.play('stamp');
+    startNew(pickSlot, pickSel);
+  }
+  function pickKeys(e) {
+    const L = pickLooks(), i = L.indexOf(pickSel);
+    if (/^(ArrowLeft|KeyA|ArrowRight|KeyD|Tab)$/.test(e.code)) { pickSelect(L[(i + (/Left|KeyA/.test(e.code) ? L.length - 1 : 1)) % L.length]); DD.audio.play('ui'); return true; }
+    if (e.code === 'Enter' || e.code === 'Space') { pickConfirm(); return true; }
+    if (e.code === 'Escape') { back(); return true; }
+    return false;
+  }
+  document.querySelectorAll('#screen-pick .pick-card').forEach((b) => {
+    b.addEventListener('mouseenter', () => { if (pickSel !== b.dataset.look) { pickSelect(b.dataset.look); DD.audio.play('ui'); } });
+    b.addEventListener('click', () => { pickSelect(b.dataset.look); pickConfirm(); });
+  });
+  M.openPick = openPick;
+
   M.onShiftStart = function () { meta.record.shifts++; saveMeta(); M.autosave(); };
   function resume(i) {
     const r = slots[i].run; curSlot = i; stack.length = 0;
+    DD.render.setLook(r.look || 'male'); showFace();
     const g = G(), p = P(), Dd = D();
     p.bonusHp = r.bonusHp; p.donuts = r.donuts || 0; p.reset(); DD.fx.reset(); DD.input.reset();
     p.perkMods = DD.hub.careerMods().mods;
@@ -341,6 +404,7 @@
       rebinding = null; renderHandbook(); return;
     }
     const cur = DD.ui.current();
+    if (cur === 'pick' && pickKeys(e)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (cur === 'title' && menuKeys(e, 'title', $('menu-list'), (a) => ACT[a]())) { e.preventDefault(); return; }
     if (cur === 'pause' && e.code !== 'Escape' && e.code !== 'KeyP' && menuKeys(e, 'pause', $('pause-list'), (a) => PACT[a]())) { e.preventDefault(); return; }
     if (cur === 'slots' && /^Digit[1-3]$/.test(e.code)) { const el = $('slot-cards').querySelectorAll('.slot')[+e.code.slice(5) - 1]; if (el) el.click(); return; }
@@ -351,7 +415,7 @@
 
   M.boot = function () {
     $('stamp-img').src = art('stamp'); $('ic-dice').src = art('dice');
-    $('hud-portrait').src = art('portrait'); $('ic-q').src = art('stapler'); $('ic-e').src = art('postertube');
+    showFace(); $('ic-q').src = art('stapler'); $('ic-e').src = art('postertube');
     applySettings(); M.showTitle();
   };
   M.hideStamp = hideStamp;

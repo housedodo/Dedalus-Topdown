@@ -25,7 +25,7 @@
       x: 0, y: 0, r: D.radius, hp: D.hp, maxHp: D.hp, aim: 0, state: 'free', t: 0, combo: 0, atk: null, atkAng: 0, hitSet: null,
       charges: D.dash.charges, dashDir: 0, iframe: 0, invuln: 0, flash: 0, qcd: 0, ecd: 0, chargeT: 0, strikeUntil: -1, lastEnd: -9,
       boons: [], stats: blankStats(), sev: 0, trail: [], trailT: 0, swing: null, dead: false, mouseW: { x: 0, y: 0 }, moving: false, walkT: 0,
-      overtime: 0, tagCounts: {}, shield: 0, guardT: 0, counterUntil: 0, mdir: { x: 0, y: 0 }, strikeAtk: false,
+      overtime: 0, tagCounts: {}, shield: 0, hurtT: 0, guardT: 0, counterUntil: 0, mdir: { x: 0, y: 0 }, strikeAtk: false,
     });
     P.recompute();
   };
@@ -171,7 +171,7 @@
   P.update = function (dt) {
     if (P.dead) return;
     const D = DD.DATA.player, S = P.stats, I = DD.input, G = DD.game, W = DD.world;
-    P.invuln = Math.max(0, P.invuln - dt); P.iframe = Math.max(0, P.iframe - dt); P.flash = Math.max(0, P.flash - dt);
+    P.hurtT = Math.max(0, (P.hurtT || 0) - dt); P.invuln = Math.max(0, P.invuln - dt); P.iframe = Math.max(0, P.iframe - dt); P.flash = Math.max(0, P.flash - dt);
     P.qcd = Math.max(0, P.qcd - dt); P.ecd = Math.max(0, P.ecd - dt);
     const maxCh = P.maxCharges();
     if (P.charges < maxCh) P.charges = Math.min(maxCh, P.charges + dt * (P.overtime > 0 ? 0.55 : 1) / (D.dash.recharge * Math.max(0.25, 1 + S.dashRecharge)));

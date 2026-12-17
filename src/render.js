@@ -188,18 +188,31 @@
 
   // ── pixel-art sprites ────────────────────────────────────────────────────
   const SP = {};
+  function loadOne(k, d, hand) {
+    const img = new Image(), o = (SP[k] = { d, img, white: null, ready: false, hand: hand || null });
+    img.onload = () => {
+      try { o.img = DD.crisp(img, { hard: true, cw: d.cw, ch: d.ch }); } catch (e) { o.img = img; } // hard edges + full outline, like the props
+      o.ready = true; const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d'); g.drawImage(o.img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); o.white = c; // hit-flash silhouette
+    };
+    img.src = d.src;
+  }
   function loadSprites() {
     for (const k in (DD.spriteData || {})) {
       const ov = DD.overrides || {}, d0 = DD.spriteData[k], d = ov.characters && ov.characters[k] ? Object.assign({}, d0, { src: ov.characters[k] }) : d0; // redesigned atlas (src/overrides.js) wins
-      const img = new Image(), o = (SP[k] = { d, img, white: null, ready: false, hand: (ov.hand && ov.hand[k]) || d0.hand || null });
-      img.onload = () => {
-        try { o.img = DD.crisp(img, { hard: true, cw: d.cw, ch: d.ch }); } catch (e) { o.img = img; } // hard edges + full outline, like the props
-        o.ready = true; const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-        const g = c.getContext('2d'); g.drawImage(o.img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); o.white = c; // hit-flash silhouette
-      };
-      img.src = d.src;
+      loadOne(k, d, (ov.hand && ov.hand[k]) || d0.hand);
     }
+    R.setLook(R.look);
   }
+  // The playable look (src/players.js, chosen on the SELECT EMPLOYEE screen) replaces the player atlas and its grips.
+  R.looks = () => Object.keys(DD.playerArt || {});
+  R.look = 'male';
+  R.setLook = function (name) {
+    const L = DD.playerArt || {}, k = L[name] ? name : L.male ? 'male' : Object.keys(L)[0];
+    if (!k) return; R.look = k;
+    const a = L[k]; loadOne('player', { cw: a.cw, ch: a.ch, anims: a.anims, src: a.src }, a.hand);
+  };
+  R.lookArt = (name) => (DD.playerArt || {})[name] || null;
   loadSprites();
   function spr(key, anim, frame, flash) {
     const o = SP[key]; if (!o || !o.ready) return false;
@@ -348,12 +361,14 @@
     let pp = null;
     if (SP.player && SP.player.ready) {
       const a = P.atk, T = G.time;
-      if (P.state === 'dash') pp = ['dodge', Math.min(3, Math.floor(DD.clamp(P.t / DD.DATA.player.dash.time, 0, 0.999) * 4))];
+      const An = SP.player.d.anims, n = (k) => (An[k] ? An[k].n : 1), at = (k, u) => Math.min(n(k) - 1, Math.floor(DD.clamp(u, 0, 0.999) * n(k)));
+      if (P.state === 'dash') pp = ['dodge', at('dodge', P.t / DD.DATA.player.dash.time)];
       else if (P.state === 'charge') pp = ['slash', 1];
-      else if (P.state === 'attack' && a) {
-        const e1 = a.startup, e2 = a.startup + a.active;
-        pp = P.t < e1 ? ['slash', P.t / e1 < 0.5 ? 0 : 1] : P.t < e2 ? ['slash', 2] : ['slash', P.t < e2 + a.recover * 0.5 ? 3 : 4];
-      } else pp = P.moving ? ['run', Math.floor(P.walkT * 0.8)] : ['idle', Math.floor(T * 5) % 4];
+      else if (P.state === 'attack' && a) { // the swing spreads over the slash row: first third wind-up, middle the hit, last third recovery
+        const e1 = a.startup, e2 = a.startup + a.active, ph = P.t < e1 ? P.t / e1 : P.t < e2 ? 1 + (P.t - e1) / a.active : 2 + (P.t - e2) / Math.max(a.recover, 1e-3);
+        pp = ['slash', at('slash', ph / 3)];
+      } else if (P.hurtT > 0 && An.hit) pp = ['hit', at('hit', 1 - P.hurtT / 0.36)];
+      else pp = P.moving ? ['run', Math.floor(P.walkT * 0.2 * n('run'))] : ['idle', Math.floor(T * 1.25 * n('idle')) % n('idle')];
     }
     if (pp) { spr('player', pp[0], pp[1], P.flash > 0); if (P.state !== 'guard') drawHeld('player', pp[0], pp[1], P.weapon()); } else A.shapes.player(ctx, P, H);
     ctx.restore();

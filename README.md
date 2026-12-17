@@ -31,16 +31,18 @@ Space, Q, E and F can be rebound in the Employee Handbook.
 ## A shift, start to finish
 
 ```
-title ─▶ time-card slot ─▶ SUB-BASEMENT MAILROOM ─freight elevator─▶ Floor 1 … Floor 4
-                                  ▲                                       │ waves → floor boss → exit door
-                                  │                                       │   (+ maybe a Supply Closet / Server Room door)
-                                  │                                       ▼
-                                  │                Performance Review ─▶ Stevie's Burger Joint ─elevator─▶ floor plan ─▶ next floor
-                                  │                                       │
-                                  └──── EXIT INTERVIEW ("YOU'RE FIRED") ◀─┘ HP 0: severance and commendations banked
+title ─▶ time-card slot ─▶ SELECT EMPLOYEE ─▶ SUB-BASEMENT MAILROOM ─freight elevator─▶ Floor 1 … Floor 4
+                                                     ▲                                       │ waves → floor boss → exit door
+                                                     │                                       │   (+ maybe a Supply Closet / Server Room door)
+                                                     │                                       ▼
+                                                     │                Performance Review ─▶ Stevie's Burger Joint ─elevator─▶ floor plan ─▶ next floor
+                                                     │                                       │
+                                                     └──── EXIT INTERVIEW ("YOU'RE FIRED") ◀─┘ HP 0: severance and commendations banked
 ```
 
 - **Title**: the lobby at 5 PM in the rain. A red APPROVED rubber stamp is the menu cursor.
+- **Select Employee**: every new shift picks who clocks in (male or female employee; ← → or hover, Enter or click).
+  The pick is saved with the time card and preselected next time; the HUD ID photo follows it.
 - **Save slots**: three punch-card time cards. Autosave at the start of every floor and on entering the breakroom.
 - **Main menu**: Start Shift, Resume Work, Employee Handbook (audio channels incl. music, key rebinding, pixel scale,
   CRT filter), Personnel Files (Career Ledger, staff dossiers, benefits catalogue, service record), Clock Out.
@@ -187,7 +189,7 @@ Classic scripts on a global `DD` namespace (works from `file://`), in load order
 | Simulation | `world` (arena, collision, wall door spots), `hazards`, `combat`, `player`, `enemies`, `bosses` |
 | Interaction | `interact`, `loot` ([F] targets and prompts) |
 | Rooms | `breakroom`, `props`, `sideroom`, `systems` (departments, rooms, elites, Stay Late, alarm, memos, ranks, variants), `hub` |
-| Drawing | `art`, `decor` (baked room shell), `sprites`, `render` (depth-sorted frame) |
+| Drawing | `art`, `decor` (baked room shell), `sprites`, `players` (the playable looks), `render` (depth-sorted frame) |
 | Screens and flow | `ui` (HUD, in-run screens), `menus` (front end, saves, career ledger), `main` (run state machine), `dev` |
 
 - **[docs/SYSTEMS.md](docs/SYSTEMS.md)**: data schemas, state machine and transitions, and implementation steps for
@@ -211,6 +213,13 @@ plus optional `callout`, `paper`, `recoil`, `sweet`, and on heavies `fullMul`, `
   `src/sets/interactives.js`. The style guide for new mockups and the step-by-step worksheet (with `tools/set_grid.py`,
   `tools/set_shot.js`, `tools/set_compare.py`, `tools/set_shift.py` and `tools/fix_sign_letter.py`) are in
   [docs/SET_PIECES.md](docs/SET_PIECES.md).
+- `python3 tools/build_player_sheet.py assets/sheets/player-sheet-05.webp male` (and `player-sheet-06-female.webp
+  female`) turns a player animation sheet (4 rows x 6 labelled cells on magenta: idle, run, attack, dash/slide/hit)
+  into `assets/players/NAME.png` + `.json` (atlas: idle 6, run 6, slash 6, dodge 3, hit 3, with per-frame grip
+  points), the idle portrait strip and the HUD ID photo, and regenerates `src/players.js`. The letter opener and keys
+  baked into every frame are cut out, so the equipped weapon is drawn in the hand instead; a frame whose grip the
+  detector gets wrong is pinned in the tool's `FIX` table. `python3 tools/build_select_backdrop.py` turns
+  `assets/sheets/select-employee-mockup.webp` into the SELECT EMPLOYEE backdrop and pointer (`src/selectart.js`).
 - `python3 tools/build_lunch_backdrop.py` cuts the kitchen behind Stevie's portrait in the lunch counter window out of
   the breakroom mockup into `src/lunchart.js`.
 - Internal enemy ids `styx`, `harpy`, `talos`, `siren` are legacy keys only and never shown to players.

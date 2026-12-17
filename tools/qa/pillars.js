@@ -18,9 +18,10 @@ let dbg = null;
   const shot = (n) => page.screenshot({ path: OUT + '/' + n + '.png' });
   const log = (...a) => console.log(...a);
   await page.evaluate(() => { const m = DD.menus.meta; m.severance = 600; m.commend = 20; DD.menus.saveMeta(); });
-  // title → START SHIFT → slot 1 → Mailroom
+  // title → START SHIFT → slot 1 → SELECT EMPLOYEE (keep the first card) → Mailroom
   await page.click('[data-act="start"]'); await page.waitForSelector('#screen-slots.on');
-  await page.click('#slot-cards .slot'); await page.waitForTimeout(400);
+  await page.click('#slot-cards .slot'); await page.waitForSelector('#screen-pick.on');
+  await page.keyboard.press('Enter'); await page.waitForTimeout(400);
   const cf = await page.$('#screen-confirm.on'); if (cf) await page.click('#cf-yes');
   await page.waitForFunction(() => DD.game.phase === 'hub' && DD.game.state === 'run', null, { timeout: 4000 });
   await page.waitForTimeout(1500); await shot('01-mailroom');

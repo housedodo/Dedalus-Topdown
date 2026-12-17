@@ -6,7 +6,7 @@
   const $ = (id) => document.getElementById(id);
   // HUD icons cut from the level-builder sheet (tiles.js)
   for (const k in (DD.iconData || {})) document.documentElement.style.setProperty('--ic-' + k, 'url(' + DD.iconData[k] + ')');
-  const SCREENS = ['title', 'slots', 'handbook', 'files', 'clockout', 'reward', 'shop', 'blueprint', 'dead', 'pause', 'inventory', 'runreview', 'confirm', 'desk'];
+  const SCREENS = ['title', 'slots', 'handbook', 'files', 'clockout', 'reward', 'shop', 'blueprint', 'dead', 'pause', 'inventory', 'runreview', 'confirm', 'desk', 'pick'];
   let rewardPick = null, cache = {}, bannerTimer = 0;
 
   UI.show = (id) => { for (const s of SCREENS) $('screen-' + s).classList.toggle('on', s === id); if (id !== 'title' && id !== 'pause' && DD.menus) DD.menus.hideStamp(); };

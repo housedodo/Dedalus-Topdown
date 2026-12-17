@@ -415,6 +415,24 @@
      the bubble over it, white menu cards, tan special rows with gold price tags, a dashed rule, a gold close button.
      Scoped to #screen-shop: the Mailroom desks (#screen-desk) keep the shared .lunch-* look above. */
   #screen-shop .win.lunch { width: min(660px, 96vw); }
+  /* SELECT EMPLOYEE: the painted backdrop fills the stage; cards, frame and pointer sit on it in backdrop % */
+  .screen.pick { background: #0c1118; padding: 0; overflow: hidden; }
+  .pick-stage { position: relative; width: min(100vw, calc(100vh * 1344 / 756)); aspect-ratio: 1344 / 756; }
+  .pick-bg { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; user-select: none; pointer-events: none; }
+  .pick-card { position: absolute; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; outline: none; }
+  .pick-card canvas { position: absolute; image-rendering: pixelated; pointer-events: none; }
+  .pick-card::before { content: ''; position: absolute; inset: -3.6% -5.6%; border: 3px solid transparent; border-radius: 4px; pointer-events: none; transition: border-color .12s, box-shadow .12s; }
+  .pick-card::after { content: ''; position: absolute; inset: -4.6% -6.6%; pointer-events: none; opacity: 0; transition: opacity .12s;
+    background: linear-gradient(#ffd864, #ffd864) left top / 9% 5px no-repeat, linear-gradient(#ffd864, #ffd864) left top / 5px 6% no-repeat,
+      linear-gradient(#ffd864, #ffd864) right top / 9% 5px no-repeat, linear-gradient(#ffd864, #ffd864) right top / 5px 6% no-repeat,
+      linear-gradient(#ffd864, #ffd864) left bottom / 9% 5px no-repeat, linear-gradient(#ffd864, #ffd864) left bottom / 5px 6% no-repeat,
+      linear-gradient(#ffd864, #ffd864) right bottom / 9% 5px no-repeat, linear-gradient(#ffd864, #ffd864) right bottom / 5px 6% no-repeat; }
+  .pick-card.sel::before { border-color: #f7d77a; box-shadow: 0 0 14px 2px rgba(255, 210, 90, .75), inset 0 0 10px rgba(255, 210, 90, .45); }
+  .pick-card.sel::after { opacity: 1; filter: drop-shadow(0 0 4px rgba(255, 200, 80, .9)); }
+  .pick-card:hover:not(.sel)::before { border-color: rgba(247, 215, 122, .35); }
+  .pick-hand { position: absolute; width: 7%; pointer-events: none; image-rendering: pixelated; transition: left .14s ease-out; animation: pickpoint .7s ease-in-out infinite alternate; }
+  @keyframes pickpoint { from { transform: translateX(-12%); } to { transform: translateX(6%); } }
+  .pick-foot { position: absolute; left: 0; right: 0; bottom: .6%; text-align: center; font: 700 clamp(9px, 1.1vw, 14px) / 1 'Press Start 2P', ui-monospace, monospace; letter-spacing: .08em; color: #c9d3de; text-shadow: 0 2px 0 #0a0f16; pointer-events: none; }
   #screen-shop .win-bar b { font: 600 13px/1 var(--display); letter-spacing: .03em; }
   #screen-shop .win-bar b span { padding: 3px 10px; background: #f1e6cc; }
   #screen-shop .lunch-body { grid-template-columns: 168px minmax(0, 1fr); gap: 12px; padding: 10px 12px 2px; }
@@ -558,6 +576,17 @@
         <div class="slot-row big" id="slot-cards"></div>
         <div class="row-btns"><button class="pbtn" data-back>BACK</button></div>
       </div>
+    </div>
+  </section>
+
+  <!-- SELECT EMPLOYEE: who works this shift (backdrop src/selectart.js, portraits src/players.js) -->
+  <section class="screen pick" id="screen-pick">
+    <div class="pick-stage" id="pick-stage">
+      <img class="pick-bg" id="pick-bg" alt="">
+      <button class="pick-card" data-look="male" aria-label="Male employee"><canvas></canvas></button>
+      <button class="pick-card" data-look="female" aria-label="Female employee"><canvas></canvas></button>
+      <img class="pick-hand" id="pick-hand" alt="">
+      <div class="pick-foot">← → CHOOSE · ENTER CLOCK IN · ESC BACK</div>
     </div>
   </section>
 
@@ -723,6 +752,7 @@
 <script src="src/tiles.js"></script>
 <script src="src/uiart.js"></script>
 <script src="src/lunchart.js"></script>
+<script src="src/selectart.js"></script>
 <script src="src/overrides.js"></script>
 <script src="src/iso.js"></script>
 <script src="src/input.js"></script>
@@ -751,6 +781,7 @@
 <script src="src/sets/interactives.js"></script>
 <script src="src/decor.js"></script>
 <script src="src/sprites.js"></script>
+<script src="src/players.js"></script>
 <script src="src/itsprites.js"></script>
 <script src="src/render.js"></script>
 <script src="src/ui.js"></script>
