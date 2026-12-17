@@ -138,7 +138,7 @@
   G.placeExit = function () {
     if (G.phase === 'floor') stopClock();
     const W = DD.world, P = DD.player; let best = null;
-    if (G.phase === 'floor' && G.exitSpot) { G.exit = W.exitFrom(G.exitSpot, 'EXIT', G.exitSpot.door || 'exit'); G.exit.plate = G.exitSpot.plate || null; } // the door planned at load opens
+    if (G.phase === 'floor' && G.exitSpot) { G.exit = W.exitFrom(G.exitSpot, 'EXIT', G.exitSpot.door || 'exit'); G.exit.plate = G.exitSpot.plate || null; G.exit.setDoor = G.exitSpot.art || null; } // the door planned at load opens
     else { // fallback: a lit pad on the floor, as far from the player as possible
       for (let i = 0; i < 40; i++) {
         const p = W.randomFreePoint(0, 3, null), d = Math.hypot(p.x - P.x, p.y - P.y);
@@ -318,7 +318,7 @@
   }
   // a set-piece floor is one painted plate: the view never leaves it (render.js zooms so the plate covers the screen)
   function setClamp() {
-    const W = DD.world, S = W.def && W.def.set && DD.decor.set(W.def.set), iso = DD.iso; if (!S || G.phase !== 'floor') return;
+    const W = DD.world, S = W.def && W.def.set && DD.decor.set(W.def.set), iso = DD.iso; if (!S || (G.phase !== 'floor' && G.phase !== 'hub')) return;
     const z = iso.zoom, hw = iso.vw / 2 / z, hh = iso.vh / 2 / z, x0 = -S.a.origin[0], y0 = -S.a.origin[1], x1 = x0 + S.a.w, y1 = y0 + S.a.h;
     iso.camSX = hw * 2 >= S.a.w ? (x0 + x1) / 2 : DD.clamp(iso.camSX, x0 + hw, x1 - hw);
     iso.camSY = hh * 2 >= S.a.h ? (y0 + y1) / 2 : DD.clamp(iso.camSY, y0 + hh, y1 - hh);

@@ -243,7 +243,7 @@
       {
         id: 'styx', name: 'Ground Floor Atrium', tag: 'Floor 1', blurb: 'Reception is closed. Please take a number.',
         // a set piece: the lobby is one painted plate (assets/sets/atrium-mockup.webp, cleaned and cut up by
-        // tools/build_atrium.py into src/setart.js). Its fixtures, gates and walls come from assets/sets/atrium-props.json
+        // tools/build_set.py into src/sets/atrium.js). Its fixtures, gates and walls come from assets/sets/atrium-props.json
         // in absolute tiles from the back corner, so nothing here is mirrored, shrunk or scattered.
         set: 'atrium', size: { w: 23.55, h: 26.9 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 12,
         spawn: { x: 10.3, y: 12.8 }, bossAt: { x: 9.3, y: 4.5 }, // Linda keeps her seat behind the reception desk
@@ -264,38 +264,21 @@
         ],
       },
       {
-        id: 'bullpen', name: 'Open-Plan Bullpen', tag: 'Floor 2', blurb: 'Hot-desking was a mistake.', size: { w: 30, h: 30 },
-        scatter: { crate: [2, 3], cooler: [0, 1] },
-        palette: { carpet: '#4a6468', trim: '#2f6f72', wall: '#ece4ce', wallB: '#d9d0b8', edge: '#d6ccb2', base: '#2f343c', partition: '#5f8a8c', wood: '#8a5a34', sun: '255,240,196' },
-        decor: {
-          carpet: 'check', contrast: 0.85, wall: ['window', 'window', 'cork', 'window', 'clock', 'window'], wallB: ['window', 'cork', 'window', 'whiteboard', 'window'],
-          runners: [{ worn: true, cx0: -2.2, cx1: 2.2, cy0: -14, cy1: 14 }, { worn: true, cx0: -14, cx1: 14, cy0: -2.2, cy1: -0.8 }], litter: 18,
-          strip: { cabinet_grey: 4, copier: 1, cooler_a: 1, box_pallet: 1, printer: 1 },
-        },
-        obstacles: [
-          // cubicle rows either side of the main aisle
-          ...bank(-7.8, -10, 3), ...bank(-7.8, -4.6, 3, { alt: 1 }), ...bank(-7.8, 1.6, 3, { opt: true }),
-          ...bank(7.8, -4.6, 3, { alt: 1 }), ...bank(7.8, 1.6, 3), ...bank(7.8, 7.2, 3, { alt: 1, opt: true }), ...bank(7.8, 12.4, 3),
-          // manager's island at the head of the aisle
-          { kind: 'counter', cx: 0, cy: -10.4, w: 3.4, h: 1.2 },
-          // storage room (left corner): drywall, glazed front, a doorway in each
-          ...wall(-14.3, 7, -6.4, 7, [[-10.6, -8.6]]),
-          ...wall(-6.4, 7, -6.4, 14.3, [[9.6, 11.6]], { z: 26, extra: { glazed: 62 } }),
-          { spr: 'box_pallet', brk: true, cx: -12.6, cy: 9.4 }, { spr: 'box', brk: true, cx: -13.6, cy: 12.6 }, { spr: 'box_b', brk: true, cx: -11.6, cy: 13.4 },
-          { spr: 'cabinet_grey', cx: -13.6, cy: 8.2, flip: true }, { kind: 'server', brk: true, hp: 4, fx: 'shock', cx: -8, cy: 13.2, w: 0.9, h: 0.9, z: 70 },
-          // copy room (right corner): glass front, copier, printer, shredder, water cooler
-          ...wall(6.4, -14.3, 6.4, -7, [[-10.8, -8.8]]),
-          ...wall(6.4, -7, 14.3, -7, [[9.4, 11.4]], { z: 26, extra: { glazed: 62 } }),
-          { spr: 'copier', brk: true, obj: true, jammed: true, cx: 9.2, cy: -13 },
-          { spr: 'copier', brk: true, obj: true, jammed: true, cx: -3.6, cy: 4.4 }, { spr: 'copier', brk: true, obj: true, jammed: true, cx: 3.4, cy: -8.6 }, { spr: 'printer', brk: true, cx: 11.6, cy: -13.4 }, { spr: 'shredder', brk: true, cx: 13.4, cy: -11.2, flip: true },
-          { spr: 'cooler_b', brk: true, cx: 6.95, cy: -13.4 },
-          // break corner by the aisle
-          { spr: 'cooler_a', brk: true, cx: -3.6, cy: 13.4 }, { spr: 'cabinet_grey', cx: 1.6, cy: 13.8 },
-        ],
-        hazards: [{ type: 'cord', cx: 0.2, cy: -6.8, r: 1.0 }, { type: 'cord', cx: -4.4, cy: 4.4, r: 0.9 }, { type: 'cord', cx: 4.4, cy: 10, r: 0.9 }],
-        rules: [{ type: 'shredder', every: 5.5 }, { type: 'alarm', every: 9, theme: 'steam' }],
-        objective: { type: 'jammed', need: 3, label: 'Clear jammed Xerox stations' }, // smash the three jammed copiers
-        boss: 'gary', par: 180, props: { chairs: [4, 6], coolers: [1, 2], cabinets: [2, 3] },
+        id: 'bullpen', name: 'IT Server Room', tag: 'Floor 2', blurb: 'Have you tried turning it off and on again?',
+        // a set piece (assets/sets/servers-mockup.webp → tools/build_set.py → src/sets/servers.js): rack hall behind a glass
+        // partition, the Network Operations Centre and the repair bench. Its sheet-16 interactives are in servers-props.json:
+        // three sparking breaker boxes (the objective: hit each until it snaps shut), two server racks to loot, and glass
+        // doors in the partition that slide open for whoever walks up. The id stays 'bullpen' for saves and QA.
+        set: 'servers', size: { w: 31, h: 33 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 8,
+        spawn: { x: 13.8, y: 13.0 }, bossAt: { x: 6.0, y: 12.0 },
+        spots: { exit: { wall: 'a', t: 12.55, door: 'exit', art: 'exit' } }, // the painted door on the back wall; no side rooms
+        palette: { carpet: '#4a5a6a', trim: '#e0b030', wall: '#e8dcc0', wallB: '#d8ccb0', edge: '#c8bca0', base: '#2a3038', partition: '#5f7a8c', wood: '#8a5a34', sun: '200,230,255' },
+        decor: {},
+        obstacles: [],
+        hazards: [{ type: 'cord', cx: -2.0, cy: -10.5, r: 0.9 }, { type: 'cord', cx: -1.7, cy: 0.5, r: 0.9 }, { type: 'cord', cx: 9.0, cy: -5.0, r: 0.9 }],
+        rules: [{ type: 'alarm', every: 9, theme: 'steam' }],
+        objective: { type: 'jammed', need: 3, label: 'Reset sparking breaker boxes' }, // hit the three live breakers shut
+        boss: 'gary', par: 180,
         waves: [
           { budget: 9, pool: { intern: 3, harpy: 2 } },
           { budget: 12, pool: { intern: 3, harpy: 2, talos: 1 } },
@@ -303,42 +286,28 @@
         ],
       },
       {
-        id: 'callcenter', name: 'Call Center & HR Wing', tag: 'Floor 3', blurb: 'Your call is important to us. Please hold. Do not hold.', size: { w: 30, h: 30 },
-        scatter: { crate: [1, 2], cooler: [1, 1] },
+        id: 'callcenter', name: 'Call Center & HR Wing', tag: 'Floor 3', blurb: 'Your call is important to us. Please hold. Do not hold.',
+        // a set piece (assets/sets/callcenter-mockup.webp → tools/build_set.py → src/sets/callcenter.js; the mockup's twenty
+        // callers and Kane's sound rings are painted out). The mezzanine is two tiers 100 px up along both back walls, one
+        // flight of stairs down from each wing where the plate paints them; its props and railings carry z0 100.
+        set: 'callcenter', size: { w: 31, h: 33 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 10,
+        spawn: { x: 13.0, y: 12.0 }, bossAt: { x: 11.0, y: 8.5 },
+        spots: { exit: { wall: 'a', t: 15.9, door: 'exit' } }, // an office door under the CALL CENTER sign, up on the mezzanine
         palette: { carpet: '#6e2c3a', tierCarpet: '#7a3442', trim: '#8a5a34', wall: '#e8dcc4', wallB: '#d4c7ad', edge: '#d0c3a8', base: '#2f343c', partition: '#a49c88', wood: '#8a5a34', sun: '255,226,190' },
-        decor: {
-          carpet: 'check', contrast: 0.8, wall: ['foam', 'window', 'foam', 'sign', 'window', 'foam'], wallB: ['foam', 'window', 'foam', 'clock', 'glassdoor'], sign: 'CALL CENTER',
-          runners: [{ worn: true, cx0: -8.8, cx1: 14, cy0: -3.2, cy1: -1.6 }], litter: 14,
-          strip: { cabinet_grey: 3, cooler_b: 1, printer: 1 },
-        },
-        // mezzanine along both back walls: 6 tiles deep, 30 px up, one flight of stairs down from each wing
+        decor: {},
         tiers: [
-          { x0: 0, y0: 0, x1: 30, y1: 6, z: 30, stairs: [{ x0: 14, x1: 17, y0: 6, y1: 8.6, dir: 'y' }] },
-          { x0: 0, y0: 0, x1: 6, y1: 30, z: 30, stairs: [{ x0: 6, x1: 8.6, y0: 18, y1: 21, dir: 'x' }] },
+          { x0: 0, y0: 0, x1: 31, y1: 4.4, z: 100, stairs: [{ x0: 14.0, x1: 16.6, y0: 4.4, y1: 6.6, dir: 'y' }] },
+          { x0: 0, y0: 0, x1: 5.4, y1: 33, z: 100, stairs: [{ x0: 5.4, x1: 7.6, y0: 15.6, y1: 18.4, dir: 'x' }] },
         ],
         obstacles: [
-          // glass balustrade along the mezzanine edge, open at the stairs
-          { kind: 'railing', cx: -5, cy: -9.12, w: 8, h: 0.2 }, { kind: 'railing', cx: 8.2, cy: -9.12, w: 12.4, h: 0.2 },
-          { kind: 'railing', cx: -9.12, cy: -3, w: 0.2, h: 12 }, { kind: 'railing', cx: -9.12, cy: 10.2, w: 0.2, h: 8.4 },
-          // up on the mezzanine: a row of HR desks, a glass HR office, filing
-          ...bank(4.6, -12.4, 3, { opt: true }),
-          ...wall(10.4, -14.3, 10.4, -9.4, [[-12.4, -10.8]], { kind: 'glasswall', z: 62, extra: { brk: true } }),
-          { spr: 'desk_chair', brk: true, cx: 12.6, cy: -12.8 },
-          ...bank(-12.2, -2.2, 3, { vert: true, alt: 1 }),
-          { spr: 'cabinet_beige', cx: -13.6, cy: 8.6, flip: true }, { spr: 'desk_chair', brk: true, cx: -12.6, cy: 12, flip: true, opt: true },
-          // call floor: round glass booths and tight rows of desks
-          { kind: 'pod', brk: true, cx: -4.4, cy: -4.6, w: 2.2, h: 2.2, z: 62 }, { kind: 'pod', brk: true, cx: 3.2, cy: -5, w: 2.2, h: 2.2, z: 62, opt: true },
-          { kind: 'pod', brk: true, cx: -4, cy: 1.2, w: 2.2, h: 2.2, z: 62 },
-          ...bank(8.4, -0.2, 3), ...bank(8.4, 4.8, 3, { alt: 1 }), ...bank(8.4, 9.8, 3), ...bank(-0.6, 11.8, 3, { alt: 1, opt: true }),
-          { spr: 'printer', brk: true, cx: -6.8, cy: 13.8 }, { spr: 'cooler_b', brk: true, cx: 13.8, cy: 13.6 },
           // broadcasting arrays: PA towers that pulse sonic rings until they are smashed (one up on the mezzanine)
-          { kind: 'array', brk: true, obj: true, hp: 6, cx: -0.4, cy: -1.6, w: 0.9, h: 0.9, z: 96 }, { kind: 'array', brk: true, obj: true, hp: 6, cx: 3.4, cy: 7.4, w: 0.9, h: 0.9, z: 96 },
-          { kind: 'array', brk: true, obj: true, hp: 6, cx: -12.4, cy: 4.6, w: 0.9, h: 0.9, z: 96 },
+          { kind: 'array', brk: true, obj: true, hp: 6, cx: -3.0, cy: -7.0, w: 0.9, h: 0.9, z: 96 }, { kind: 'array', brk: true, obj: true, hp: 6, cx: -4.0, cy: 1.0, w: 0.9, h: 0.9, z: 96 },
+          { kind: 'array', brk: true, obj: true, hp: 6, cx: -7.5, cy: -13.9, w: 0.9, h: 0.9, z: 96 },
         ],
         hazards: [],
         rules: [{ type: 'ceiling', every: 4.5 }],
         objective: { type: 'arrays', need: 3, label: 'Deactivate broadcasting arrays' },
-        boss: 'kane', par: 200, props: { chairs: [3, 5], coolers: [1, 2], cabinets: [3, 4] },
+        boss: 'kane', par: 200,
         waves: [
           { budget: 9, pool: { intern: 3, harpy: 1, siren: 1 } },
           { budget: 11, pool: { intern: 3, harpy: 2, siren: 1 } },
@@ -347,37 +316,21 @@
         ],
       },
       {
-        id: 'tartarus', name: 'Executive Boardrooms', tag: 'Floor 4', blurb: 'The view is incredible. The meeting is mandatory.', size: { w: 30, h: 30 },
-        scatter: { server: [1, 2], cooler: [0, 1] },
-        palette: { carpet: '#7a2228', runner: '#5e1a1e', trim: '#d6b45a', wall: '#efe3c6', wallB: '#ddcfb0', wainscot: '#6b3a24', edge: '#cdbf9f', base: '#2a1a14', wood: '#6b3a24', leather: '#5a2a1a', sun: '255,214,160' },
-        decor: {
-          carpet: 'plain', contrast: 0.8, wallFirst: 'city', wall: ['city', 'city', 'picture', 'city'], wallB: ['city', 'picture', 'sign', 'city', 'clock'], sign: 'BOARD ROOM', outside: 'city',
-          runners: [{ cx0: -14, cx1: 14, cy0: -1.5, cy1: 1.5, tex: 'pattern' }, { cx0: -1.5, cx1: 1.5, cy0: 1.5, cy1: 14, tex: 'pattern' }], litter: 4,
-          strip: { cabinet_beige: 4, cooler_b: 1 },
-        },
-        obstacles: [
-          // two glass-walled boardrooms off the sky corridor, each with a door on the corridor and one on the side
-          ...wall(-14.3, -3, -3.4, -3, [[-9.4, -7.4]], { kind: 'glasswall', z: 76, extra: { brk: true } }),
-          ...wall(-3.4, -14.3, -3.4, -3, [[-7.4, -5.6]], { kind: 'glasswall', z: 76, extra: { brk: true } }),
-          { kind: 'table', cx: -8.8, cy: -8.6, w: 4.8, h: 1.4 },
-          ...wall(3.4, -3, 14.3, -3, [[7.4, 9.4]], { kind: 'glasswall', z: 76, extra: { brk: true } }),
-          ...wall(3.4, -14.3, 3.4, -3, [[-7.4, -5.6]], { kind: 'glasswall', z: 76, extra: { brk: true } }),
-          { kind: 'table', cx: 8.8, cy: -8.6, w: 1.4, h: 4.8 },
-          // two corner offices out front, glazed above a wood-panelled base
-          ...wall(-14.3, 5, -4, 5, [[-10.2, -8.2]], { z: 30, extra: { glazed: 72 } }),
-          ...wall(-4, 5, -4, 14.3, [[9, 11]], { z: 30, extra: { glazed: 72 } }),
-          { spr: 'desk_chair', brk: true, cx: -9.4, cy: 9.4 }, { spr: 'cabinet_beige', cx: -13.6, cy: 7.6, flip: true },
-          { kind: 'sofa', cx: -10, cy: 13.6, w: 2.8, h: 0.95, opt: true },
-          ...wall(4, 5, 14.3, 5, [[8.2, 10.2]], { z: 30, extra: { glazed: 72 } }),
-          ...wall(4, 5, 4, 14.3, [[9, 11]], { z: 30, extra: { glazed: 72 } }),
-          { spr: 'desk_chair', brk: true, cx: 10, cy: 8.2, flip: true }, { kind: 'sofa', cx: 13.4, cy: 11.6, w: 0.95, h: 2.8, opt: true }, { kind: 'ctable', cx: 11.2, cy: 11.6, w: 0.9, h: 1.6, opt: true },
-          { spr: 'cabinet_beige', cx: 6.6, cy: 13.8 },
-          // the sky corridor: palms and a secretary's desk
-          { kind: 'counter', cx: 0, cy: -10.6, w: 3.6, h: 1.2 },
-        ],
+        id: 'tartarus', name: 'Software Dev & QA Labs', tag: 'Floor 4', blurb: 'It works on my machine. Your machine is on fire.',
+        // a set piece (assets/sets/qalabs-mockup.webp → tools/build_set.py → src/sets/qalabs.js). The back wall is stepped: the
+        // QA alcove and the glass meeting room sit behind the QA LAB wall and are closed off; the hardware lab on the right is
+        // walled with one door that opens for whoever walks up. Objective: crack open the three test rigs (sheet-16 racks).
+        // The id stays 'tartarus' for saves and QA.
+        set: 'qalabs', size: { w: 31, h: 33 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 8,
+        spawn: { x: 13.5, y: 9.0 }, bossAt: { x: 9.0, y: 20.0 },
+        spots: { exit: { wall: 'a', t: 14.3, door: 'exit', art: 'exit' } }, // the DEBUG DEPT. double door on the back wall
+        palette: { carpet: '#3e4e5e', trim: '#8a5a34', wall: '#e8dcc0', wallB: '#d8ccb0', edge: '#c8bca0', base: '#232a33', partition: '#b0a68e', wood: '#8a5a34', sun: '220,235,255' },
+        decor: {},
+        obstacles: [],
         hazards: [],
         rules: [{ type: 'cable', every: 4.5 }, { type: 'ceiling', every: 6 }, { type: 'alarm', every: 8, theme: 'fire' }],
-        boss: 'sterling', par: 220, props: { chairs: [4, 6], coolers: [1, 1], cabinets: [2, 4] },
+        objective: { type: 'rigs', need: 3, label: 'Crack open the test rigs' },
+        boss: 'sterling', par: 220,
         waves: [
           { budget: 10, pool: { intern: 3, harpy: 2, talos: 1, siren: 1, it_help: 2, it_clerk: 1 } },
           { budget: 13, pool: { intern: 2, harpy: 2, talos: 1, siren: 1, it_admin: 2, it_audit: 1, it_cio: 1 } },
@@ -560,22 +513,21 @@
 
     // ───────────────────────── THE MAILROOM (hub.js) ─────────────────────────
     mailroom: {
-      id: 'mailroom', name: 'Sub-Basement Mailroom', tag: 'Hub', blurb: 'Everybody ends up in the mailroom eventually.', size: { w: 15, h: 15 }, mirror: false, noCoffee: true,
+      // a set piece (assets/sets/mailroom-mockup.webp → tools/build_set.py → src/sets/mailroom.js): the painted plate is
+      // the room. Its furniture, the breakroom walls and the off-plate floor come from assets/sets/mailroom-props.json;
+      // the pigeonholes left of the clerk carry use:'board' there. The freight elevator's doors are sheet-16 art fitted
+      // onto the painted doorway (doors[].id 'freight'): ajar while it waits, open while you stand in front of it.
+      id: 'mailroom', name: 'Sub-Basement Mailroom', tag: 'Hub', blurb: 'Everybody ends up in the mailroom eventually.',
+      set: 'mailroom', size: { w: 31, h: 33 }, edge: 0.3, mirror: false, noCoffee: true, spawn: { x: 4.4, y: 12.8 },
       palette: { carpet: '#8a8a84', runner: '#6a6a64', trim: '#e0b030', wall: '#c8c4b8', wallB: '#b8b4a8', edge: '#a8a498', base: '#2a2a28', wood: '#7a5a34', leather: '#5a3a20', sun: '255,236,200' },
-      decor: { carpet: 'plain', contrast: 0.9, wall: ['plain', 'cork', 'plain', 'clock'], wallB: ['plain', 'sign', 'plain'], sign: 'MAILROOM', litter: 6 },
-      obstacles: [
-        { spr: 'pigeonhole', use: 'board', cx: -4.4, cy: -6.2 }, { spr: 'pigeonhole', cx: -3.2, cy: -6.2 }, { spr: 'pigeonhole', cx: -2.0, cy: -6.2 },
-        { spr: 'conveyor', cx: 2.4, cy: -5.6 }, { spr: 'conveyor_l', cx: 5.2, cy: -4.4 },
-        { spr: 'mailcart', cx: -0.4, cy: -2.2 }, { spr: 'wirecart', cx: 1.2, cy: 0.6 },
-        { spr: 'pallet', cx: 5.8, cy: 2.0 }, { spr: 'palletjack', cx: 6.0, cy: 4.0 }, { spr: 'parcels', cx: 3.8, cy: 5.8 },
-        { spr: 'rack', cx: -6.2, cy: 2.2, flip: true }, { spr: 'mailbins', cx: -4.2, cy: 6.4 },
+      decor: {},
+      obstacles: [],
+      npcs: [ // NPCs: drawn from DD.uiArt (their art brings its own desk), solid footprint w x h at absolute tile x, y; [F] opens their panel
+        { id: 'clerk',  use: 'severance', art: ['clerk_desk', 'clerk_stamp'], x: 4.2, y: 5.6, w: 1.7, h: 0.9 },
+        { id: 'it',     use: 'it',        art: ['it_desk', 'it_desk', 'it_yell'], x: 12.2, y: 3.3, w: 0.9, h: 1.5 },
+        { id: 'stevie', use: 'stevie',    art: ['stv_sit', 'stv_drink', 'stv_shrug'], x: 18.9, y: 3.65, w: 0.8, h: 0.8 },
       ],
-      npcs: [ // NPCs: drawn from DD.uiArt, solid footprint w x h, [F] opens their desk panel
-        { id: 'clerk',  use: 'severance', art: ['clerk_desk', 'clerk_stamp'], cx: 0.6, cy: -4.2, w: 1.7, h: 0.9 },
-        { id: 'it',     use: 'it',        art: ['it_desk', 'it_desk', 'it_yell'], cx: -5.6, cy: -1.6, w: 0.9, h: 1.5 },
-        { id: 'stevie', use: 'stevie',    art: ['stv_sit', 'stv_drink', 'stv_shrug'], cx: 3.4, cy: 2.8, w: 0.8, h: 0.8 },
-      ],
-      elevator: { wall: 'b', t: 11.6 }, hazards: [], rules: [], waves: [],
+      elevator: { wall: 'b', t: 14.5, art: 'freight' }, hazards: [], rules: [], waves: [],
     },
 
     // ───────────────────────── SYSTEM UPDATES (boons) ─────────────────────────

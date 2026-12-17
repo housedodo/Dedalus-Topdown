@@ -84,17 +84,18 @@ Magenta sheets (`#FF00FF`) are keyed out with despill: edge pixels that still le
 
 ## Set pieces: a painted floor
 
-Floor 1 (`styx`, the Ground Floor Atrium) is not procedural: it is the painted mockup itself, laid on the engine's
-grid. A floor def opts in with `set: 'atrium'` plus a fixed `size`, `spawn`, `bossAt` and `spots` (exit, supply door,
-alarm). Rebuild after editing either JSON file:
+Floors 1-4 and the Mailroom hub are not procedural: each is its painted mockup, laid on the engine's grid. A floor
+def opts in with `set: 'NAME'` plus a fixed `size`, `spawn`, `bossAt` and `spots` (exit, supply door, alarm). The
+style guide for new mockups and the full worksheet are in [SET_PIECES.md](SET_PIECES.md). Rebuild after editing any
+of the room's JSON files:
 
 ```
-python3 tools/build_atrium.py [--debug OUTDIR]   # about 50 s; --debug writes plate.png, bg_open.png, cutouts.png
+python3 tools/build_set.py NAME [NAME ...] [--debug OUTDIR]   # about 1 min a room; --debug writes plate.png, bg_open.png, cutouts.png
 ```
 
-- **Grid.** The mockup must be exact 2:1 isometric (32 × 16 px per tile). `origin` in `atrium-props.json` is the
+- **Grid.** The mockup must be exact 2:1 isometric (32 × 16 px per tile). `origin` in `NAME-props.json` is the
   pixel of world (0,0); every footprint is in tiles.
-- **Cleanup** (`atrium-clean.json`, applied in order). A region is a rect or polygon `r` and one fill:
+- **Cleanup** (`NAME-clean.json`, applied in order). A region is a rect or polygon `r` and one fill:
   exemplar inpainting (default; `R` search radius, `box` source rect, `dist` locality, `redo` to refill pixels an
   earlier region wrote), `dx`/`dy` copy (`dark` copies only dark cool pixels: a chair without its floor), or `flat`
   with `col` and `noise`. Straight lines are rebuilt afterwards: `trim: [[sgn, c]]` slides the brass line

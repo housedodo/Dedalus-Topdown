@@ -13,6 +13,7 @@ const LIMITS = {
   pocketCells: 0,       // walkable 0.25-tile cells not connected to the main floor (trapped pockets)
   unreachable: 0,       // interactables / exits with no reachable cell inside their use radius
   tight: 6,             // gaps between props in 2r .. 2r + 0.45 (player squeezes, enemies jam); listed always, fail above 6
+                        // (procedural rooms only: a set piece's spacing is the painting's, so its lanes are listed for review)
   offwall: 0,           // wall furniture 0.05 .. 0.5 tiles off its wall
   clash: 0,             // different interactables within 2.4 tiles (one [F] press, two prompts)
   hidden: 0.04,         // share of walkable floor where the player is mostly covered by a prop in front
@@ -100,9 +101,15 @@ const LIMITS = {
     const uses = W.obstacles.filter((o) => o.use || (o.spr && /cooler|coffee/.test(o.spr))), clash = [];
     for (let a = 0; a < uses.length; a++) for (let c = a + 1; c < uses.length; c++) { const o = uses[a], q = uses[c];
       if (Math.hypot(o.x + o.w / 2 - q.x - q.w / 2, o.y + o.h / 2 - q.y - q.h / 2) < 2.4 && (o.use || o.spr) !== (q.use || q.spr)) clash.push((o.use || o.spr) + '+' + (q.use || q.spr)); }
-    const total = (W.w - 2 * m) * (W.h - 2 * m) / (s * s), open = A.sizes[main] / total;
+    // a set piece (def.set) is a painting: its rectangle includes void and closed-off rooms, which are 'block' obstacles,
+    // so its open share is measured against the painted floor (cells outside those blocks), not the bounding rectangle
+    let total = (W.w - 2 * m) * (W.h - 2 * m) / (s * s);
+    if (W.def.set) { const blk = W.obstacles.filter((o) => o.kind === 'block' && o.id === 'block'); total = 0;
+      for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const x = (i + 0.5) * s, y = (j + 0.5) * s;
+        if (x > m && y > m && x < W.w - m && y < W.h - m && !blk.some((o) => x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h)) total++; } }
+    const open = A.sizes[main] / Math.max(1, total);
     for (const o of shut) o.open = false;
-    return { room: W.def.id, mirrored: W.mirrored, size: W.w + 'x' + W.h, obstacles: W.obstacles.length, open: +open.toFixed(2),
+    return { room: W.def.id, set: !!W.def.set, mirrored: W.mirrored, size: W.w + 'x' + W.h, obstacles: W.obstacles.length, open: +open.toFixed(2),
       lanes: +(wideTotal ? wideMain / wideTotal : 1).toFixed(2), pockets, unreachable, tight, offwall, clash,
       hidden: +(hidden / Math.max(1, mainN)).toFixed(3), fades: true, hiders: Object.entries(hiders).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, n]) => k + ':' + n) };
   });
@@ -121,7 +128,7 @@ const LIMITS = {
   for (const r of rows) {
     const key = r.room + (r.mirrored ? '/m' : ''); if (seen.has(key)) continue; seen.add(key);
     const pc = r.pockets.reduce((a, p) => a + p.cells, 0);
-    const over = pc > LIMITS.pocketCells || r.unreachable.length > LIMITS.unreachable || r.tight.length > LIMITS.tight || r.offwall.length > LIMITS.offwall ||
+    const over = pc > LIMITS.pocketCells || r.unreachable.length > LIMITS.unreachable || (!r.set && r.tight.length > LIMITS.tight) || r.offwall.length > LIMITS.offwall ||
       r.clash.length > LIMITS.clash || (!r.fades && r.hidden > LIMITS.hidden) || (r.combat && r.open < LIMITS.minOpenRatio);
     if (over) bad++;
     console.log((over ? 'WARN ' : 'ok   ') + key.padEnd(14) + ' open ' + r.open + '  lanes ' + r.lanes + '  props ' + r.obstacles +

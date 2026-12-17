@@ -198,10 +198,13 @@ plus optional `callout`, `paper`, `recoil`, `sweet`, and on heavies `fullMul`, `
 - `python3 tools/build_tiles.py` (Pillow, numpy, scipy) cuts `assets/office-sheet.webp` into `src/tiles.js`.
 - `python3 tools/build_ui.py` cuts `assets/ui-sheet-*.jpg` (menus, weapons, FX, breakroom, Mailroom, bosses, props,
   overtime UI) into `src/uiart.js`.
-- `python3 tools/build_atrium.py` builds Floor 1 (a painted set piece) from `assets/sets/atrium-mockup.webp` into
-  `src/setart.js`: it removes the mockup's people by the regions in `atrium-clean.json`, cuts the props, gates and
-  front overlay listed in `atrium-props.json` into sprites, and writes collision. See
-  [docs/ART_PIPELINE.md](docs/ART_PIPELINE.md#set-pieces-a-painted-floor).
+- `python3 tools/build_set.py NAME [NAME ...]` builds a painted set piece (atrium = Floor 1, servers = Floor 2,
+  callcenter = Floor 3, qalabs = Floor 4, mailroom = the hub) from `assets/sets/NAME-mockup.webp` into
+  `src/sets/NAME.js`: it paints out the regions in `NAME-clean.json` (people, mock HUD), cuts the props listed in
+  `NAME-props.json` into depth-sorted sprites and writes collision, doors and interactives.
+  `python3 tools/build_interactives.py` cuts sheet 16 (doors, elevator, breakers, racks, turnstiles) into
+  `src/sets/interactives.js`. The style guide for new mockups and the step-by-step worksheet (with `tools/set_grid.py`,
+  `tools/set_shot.js` and `tools/set_compare.py`) are in [docs/SET_PIECES.md](docs/SET_PIECES.md).
 - Internal enemy ids `styx`, `harpy`, `talos`, `siren` are legacy keys only and never shown to players.
 
 ## Testing

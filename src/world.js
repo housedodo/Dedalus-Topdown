@@ -51,10 +51,16 @@
     const A = DD.setArt && DD.setArt[def.set], out = []; if (!A) return out;
     const mk = (p, kind) => {
       const [x0, y0, x1, y1] = p.col || p.at; // col: collision footprint where it differs from the cut-out's
-      return { kind, set: def.set, id: p.id, x: x0, y: y0, w: x1 - x0, h: y1 - y0, z: p.h || 40, brk: false, hp: 0, maxHp: 0, hitT: -9, v: DD.rand(), zb: 0, fixed: true,
-        gate: !!p.gate, open: false, drink: !!p.cooler };
+      const o = { kind, set: def.set, id: p.id, x: x0, y: y0, w: x1 - x0, h: y1 - y0, z: p.h || 40, brk: false, hp: 0, maxHp: 0, hitT: -9, v: DD.rand(), zb: 0, fixed: true,
+        gate: !!p.gate, open: p.solid === false, drink: !!p.cooler, glass: !!p.glass }; // solid:false = art only (railings over a tier edge the blocks already close)
+      if (p.use) o.use = p.use; // a hub desk or board: [F] opens its panel
+      if (p.coffee) Object.assign(o, { coffee: true, charges: 2 }); // a painted coffee maker: [F] brews, like the procedural machine
+      if (p.ia) { // an interactive from sheet 16 (DD.iaArt), drawn over the plate: breakers, racks. Hit it hp times and it
+        Object.assign(o, { art: p.ia, done: p.done || null, k: p.k || 1, obj: !!p.obj, brk: !!p.hp, hp: p.hp || 0, maxHp: p.hp || 0, spark: !!p.spark, cash: p.cash || 0 }); // swaps to its done art (it stays put)
+      }
+      return o;
     };
-    for (const p of A.props) out.push(mk(p, A.sprites[p.id] && p.sprite ? 'plate' : 'block'));
+    for (const p of A.props) out.push(mk(p, p.ia ? 'ia' : A.sprites[p.id] && p.sprite ? 'plate' : 'block'));
     for (const p of A.gates) out.push(mk(Object.assign({ gate: true }, p), 'plate'));
     for (const b of A.blocks || []) out.push(mk({ id: 'block', at: b }, 'block'));
     return out;
@@ -254,9 +260,12 @@
     return null;
   };
   const isGlass = (o) => o.kind === 'pod' || o.kind === 'glasswall';
+  // a set piece's painted doorway by id (DD.setArt[set].doors): the sheet-16 door art fitted onto it
+  W.setDoor = function (id) { const A = W.def && W.def.set && DD.setArt && DD.setArt[W.def.set]; return (A && id && (A.doors || []).find((d) => d.id === id)) || null; };
   W.breakObstacle = function (o) {
     const i = W.obstacles.indexOf(o); if (i < 0) return;
-    W.obstacles.splice(i, 1);
+    if (o.done) { o.art = o.done; o.done = null; o.brk = false; o.spark = false; o.spent = true; } // an interactive swaps to its done art and stays
+    else W.obstacles.splice(i, 1);
     const cx = o.x + o.w / 2, cy = o.y + o.h / 2, F = DD.fx, glass = isGlass(o);
     F.addShake(glass ? 6 : 4); F.addHitstop(0.04);
     F.decal(glass ? 'glass' : 'debris', cx, cy, Math.max(o.w, o.h) * 0.8, glass ? '#b8dcf0' : '#c9c4b4');
@@ -268,6 +277,7 @@
     if (o.fx && DD.live) DD.live.propBreak(o, cx, cy);
     if (DD.props) DD.props.onBreak(o, cx, cy); // wreck sprites, paper storm
     if (o.obj && DD.game.objectiveHit) DD.game.objectiveHit(cx, cy);
+    if (o.cash) { DD.player.sev += o.cash; F.float(cx, cy - 0.5, '+$' + o.cash, '#ffd35a', 15); } // a looted rack pays out
     if (DD.live) DD.live.blast(cx, cy, 2.6, 5);
     if (glass) { // the shatter bursts outward and cuts anything standing near
       for (const e of DD.enemies.list) {

@@ -949,7 +949,8 @@
     const T = DD.game.time, zb = DD.world.wallBase(X.wall), o = X.wall === 'a' ? P3(X.wt, 0.02, zb) : P3(0.02, X.wt, zb), k = Math.min(1, X.t * 2), op = DD.clamp(X.in / 0.35, 0, 1);
     const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
     const W = X.door === 'freight' ? 60 : X.door === 'exit' ? 40 : 52, H = X.plate ? X.plate.h : X.door === 'exit' ? 70 : 74;
-    if (X.plate) { // a set piece's painted elevator: the plate's own doors slide apart while you stand in front of them
+    if (X.setDoor) { if (X.locked) return; } // a set piece's painted doorway: its sheet-16 door art is drawn by drawSetDoors
+    else if (X.plate) { // a set piece's painted elevator: the plate's own doors slide apart while you stand in front of them
       if (X.locked) return;
       const pl = X.plate, tm = (pl.t0 + pl.t1) / 2, gap = op * (pl.t1 - pl.t0) * 0.4;
       const Q = (a, b) => (X.wall === 'a' ? [P3(a, 0.02, zb), P3(b, 0.02, zb), P3(b, 0.02, zb + H), P3(a, 0.02, zb + H)] : [P3(0.02, a, zb), P3(0.02, b, zb), P3(0.02, b, zb + H), P3(0.02, a, zb + H)]);
@@ -999,11 +1000,47 @@
     if (X.door === 'exit' && (!X.label || X.label === 'EXIT')) return;
     ctx.save(); ctx.font = '700 18px Oswald, "Arial Narrow", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.strokeText(X.label || 'EXIT', lx, ly); ctx.fillStyle = '#ffe9a0'; ctx.fillText(X.label || 'EXIT', lx, ly); ctx.restore();
   }
+  // ── set-piece doors: sheet-16 door art (DD.iaArt) fitted onto a painted doorway ─────────────────────────────
+  // door = { quad: [TL, TR, BL] plate px, art: { closed, opening, open, ... }, painted, flip, role: 'exit' | 'side', side }.
+  // The art's own frame corners (iaArt quad) map onto the doorway by one affine transform; flip mirrors the art first
+  // (sheet 16 draws its doors on a right-hand wall). Nothing is drawn while the door is in the state the plate shows.
+  function doorState(d) {
+    const G = DD.game;
+    if (d.role === 'exit') { const X = G.exit; if (!X || X.locked) return 'closed'; return DD.clamp(X.in / 0.35, 0, 1) >= 0.5 ? 'open' : 'opening'; }
+    if (d.role === 'auto') { // glass doors that slide open for whoever walks up to them
+      const near = (a) => Math.hypot(a.x - d.at[0], a.y - d.at[1]) < 2.4;
+      return near(DD.player) || DD.enemies.list.some((e) => !e.dead && near(e)) ? 'open' : 'closed';
+    }
+    if (d.role === 'side') return DD.sideroom.doors.some((s) => s.kind === d.side) ? 'open' : 'closed';
+    return d.state || d.painted;
+  }
+  function drawSetDoor(d, st) {
+    const key = d.art && d.art[st], a = key && DD.iaArt && DD.iaArt[key], im = key && DD.decor.ia(key); if (!im || !a) return;
+    const org = DD.world.def && DD.setArt[DD.world.def.set].origin, q = d.quad.map((p) => [p[0] - org[0], p[1] - org[1]]);
+    let s = a.quad;
+    if (d.flip) { const [tl, tr, bl] = s, w = a.w; s = [[w - tr[0], tr[1]], [w - tl[0], tl[1]], [w - (tr[0] + bl[0] - tl[0]), tr[1] + bl[1] - tl[1]]]; }
+    const ux = s[1][0] - s[0][0], uy = s[1][1] - s[0][1], vx = s[2][0] - s[0][0], vy = s[2][1] - s[0][1], det = ux * vy - uy * vx;
+    const Ux = q[1][0] - q[0][0], Uy = q[1][1] - q[0][1], Vx = q[2][0] - q[0][0], Vy = q[2][1] - q[0][1];
+    const ia = vy / det, ib = -vx / det, ic = -uy / det, id = ux / det; // [u v]^-1
+    let m = [Ux * ia + Vx * ic, Uy * ia + Vy * ic, Ux * ib + Vx * id, Uy * ib + Vy * id]; // [U V][u v]^-1 as (a b c d)
+    let e = q[0][0] - (m[0] * s[0][0] + m[2] * s[0][1]), f = q[0][1] - (m[1] * s[0][0] + m[3] * s[0][1]);
+    ctx.save(); ctx.transform(m[0], m[1], m[2], m[3], e, f);
+    if (d.flip) { ctx.translate(a.w, 0); ctx.scale(-1, 1); }
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(im, 0, 0); ctx.restore();
+  }
+  function drawSetDoors() {
+    const Wd = DD.world.def, A = Wd && Wd.set && DD.setArt && DD.setArt[Wd.set]; if (!A || !A.doors) return;
+    for (const d of A.doors) { const st = doorState(d); if (st && st !== d.painted) drawSetDoor(d, st); }
+  }
+  R.doorState = doorState;
   function drawDoors() {
-    const G = DD.game, X = G.exit; if (X && X.wall) drawWallExit(X);
-    else if (!X && G.phase === 'floor' && G.exitSpot) drawWallExit({ wall: G.exitSpot.wall, wt: G.exitSpot.t, t: 0, in: 0, door: 'exit', locked: true, plate: G.exitSpot.plate });
+    const G = DD.game, X = G.exit; drawSetDoors();
+    if (X && X.wall) drawWallExit(X);
+    else if (!X && G.phase === 'floor' && G.exitSpot) drawWallExit({ wall: G.exitSpot.wall, wt: G.exitSpot.t, t: 0, in: 0, door: 'exit', locked: true, plate: G.exitSpot.plate, setDoor: G.exitSpot.art });
     const S = DD.sideroom; if (!S.doors.length || DD.game.phase !== 'floor') return;
+    const spots = DD.world.def.spots || {};
     for (const d of S.doors) {
+      if (spots[d.kind] && spots[d.kind].art) continue; // a painted doorway: drawSetDoors shows it open
       const im = uim(d.kind === 'supply' ? 'door_supply' : 'door_server'); if (!im) continue;
       const t = d.wall === 'a' ? d.x : d.y, k = d.k || 0.78, w = im.width * k, h = im.height * k;
       const zb = DD.world.wallBase(d.wall), o = d.wall === 'a' ? P3(t, 0.02, zb) : P3(0.02, t, zb);

@@ -84,6 +84,7 @@ let dbg = null;
       await page.waitForSelector('#screen-reward.on', { timeout: 8000 }); await shot('14-side-pick-' + kind);
       await page.keyboard.press('Digit1'); await page.waitForTimeout(300);
       for (let k = 0; k < 4 && await page.$('#screen-reward.on'); k++) { await page.keyboard.press('Digit1'); await page.waitForTimeout(300); } // chained bonus picks
+      if (await page.evaluate(() => DD.sideroom.ambush && !DD.game.exit)) { log('audit!'); await page.waitForTimeout(800); await page.evaluate(() => DD.game.skipFloor()); } // the server's compliance audit fires after the pick
       log('after side', JSON.stringify(await page.evaluate(() => ({ boons: DD.player.boons.map((b) => b.id), red: DD.player.redTape, hp: DD.player.maxHp }))));
       viaSide = true;
     }

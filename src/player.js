@@ -215,7 +215,7 @@
       }
       for (const o of W.obstacles) {
         if (!I.buffered('f', 0.25)) break; // one press, one fixture: a cooler above already took it
-        if (o.kind !== 'coffee') continue;
+        if (o.kind !== 'coffee' && !o.coffee) continue; // the procedural machine, or a painted one on a set piece
         if (Math.hypot(P.x - (o.x + o.w / 2), P.y - (o.y + o.h / 2)) > 2.1) continue;
         I.consume('f');
         if (o.charges > 0 && P.hp < P.maxHp) {

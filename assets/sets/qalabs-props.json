@@ -1,0 +1,43 @@
+{
+ "origin": [641.5, -13.25],
+ "_doc": "Floor 4, Software Development & QA Labs (docs/SET_PIECES.md). The back wall is stepped: wall a (y = 0) is the DEBUG DEPT. wall; the QA LAB wall stands 6 tiles in front of it, so x < 13.8, y < 6 is blocked (the QA alcove and the glass meeting room).",
+ "props": [
+  {"id": "cu_a", "scr": [420, 265, 305, 470, 150], "sprite": true, "h": 55},
+  {"id": "cu_b", "scr": [270, 320, 195, 357, 197], "sprite": true, "h": 52},
+  {"id": "cu_c", "scr": [95, 415, 0, 185, 288], "sprite": true, "h": 52},
+  {"id": "cu_d", "scr": [680, 372, 505, 770, 185], "sprite": true},
+  {"id": "cu_e", "scr": [520, 485, 315, 637, 262], "sprite": true},
+  {"id": "cu_f", "scr": [330, 580, 125, 465, 345], "sprite": true},
+  {"id": "cu_g1", "scr": [900, 722, 640, 1035, 505], "sprite": true, "h": 60},
+  {"id": "cu_g2", "scr": [680, 756, 470, 850, 580], "sprite": true, "h": 60},
+  {"id": "desk_l", "scr": [40, 552, 0, 97, 455], "sprite": true},
+  {"id": "wb_1", "scr": [165, 620, 118, 200, 505], "sprite": true},
+  {"id": "wb_2", "scr": [470, 665, 425, 505, 540], "sprite": true},
+  {"id": "wb_3", "scr": [625, 580, 580, 672, 455], "sprite": true},
+  {"id": "box_y", "scr": [455, 557, 435, 477, 515], "sprite": true, "h": 30},
+  {"id": "trash_1", "scr": [722, 377, 708, 737, 345], "sprite": true},
+  {"id": "trash_2", "scr": [162, 281, 148, 176, 245], "sprite": true},
+  {"id": "plant_p", "scr": [848, 272, 835, 862, 215], "sprite": true},
+  {"id": "lab_wall_l1", "at": [16.85, 6.0, 17.2, 11.4], "h": 110, "sprite": true, "whole": true},
+  {"id": "lab_wall_l2", "at": [16.85, 12.9, 17.2, 14.5], "h": 110, "sprite": true, "whole": true},
+  {"id": "lab_wall_f", "at": [17.2, 14.2, 31, 14.55], "h": 110, "sprite": true, "whole": true},
+  {"id": "lab_wall_b", "at": [17.2, 5.6, 31, 5.95], "h": 110, "sprite": true, "whole": true},
+  {"id": "lab_d1", "scr": [920, 445, 858, 1030, 300], "sprite": true},
+  {"id": "lab_d2", "scr": [1180, 482, 1030, 1230, 335], "sprite": true},
+  {"id": "lab_d3", "scr": [1010, 560, 905, 1125, 430], "sprite": true, "h": 55},
+  {"id": "lab_shelf", "scr": [840, 467, 808, 865, 345], "sprite": true, "whole": true},
+  {"id": "k_counter", "scr": [1240, 282, 1172, 1282, 190], "sprite": true, "coffee": true},
+  {"id": "k_vending", "scr": [1320, 337, 1280, 1344, 210], "sprite": true, "whole": true},
+  {"id": "k_table", "scr": [1185, 347, 1135, 1225, 300], "sprite": true, "h": 30},
+  {"id": "k_bins", "scr": [1300, 400, 1262, 1338, 345], "sprite": true},
+  {"id": "rig_1", "at": [25.0, 7.0, 25.7, 7.7], "h": 100, "ia": "server_rack_door_closed", "done": "server_rack_open_looted", "k": 0.9, "hp": 4, "obj": true, "cash": 6},
+  {"id": "rig_2", "at": [13.6, 6.6, 14.3, 7.3], "h": 100, "ia": "server_rack_door_closed", "done": "server_rack_open_looted", "k": 0.9, "hp": 4, "obj": true, "cash": 6},
+  {"id": "rig_3", "at": [11.2, 24.4, 11.9, 25.1], "h": 100, "ia": "server_rack_door_closed", "done": "server_rack_open_looted", "k": 0.9, "hp": 4, "obj": true, "cash": 6}
+ ],
+ "blocks": [[0, 0, 13.4, 6.15], [27.0, 14.55, 31, 18.0], [24.65, 18.95, 26.0, 20.5]],
+ "edge": {"size": [31, 33], "m": [6, 24, 6, 40], "step": 0.5, "hud": [[0, 668, 292, 756], [290, 660, 540, 756], [1180, 630, 1344, 756]]},
+ "doors": [
+  {"id": "exit", "quad": [[1066, 103], [1135, 138], [1066, 205]], "art": {"opening": "server_door_open", "open": "server_door_open"}, "painted": "closed", "role": "exit"},
+  {"id": "lab_door", "quad": [[752, 393], [798, 370], [752, 450]], "at": [16.6, 12.15], "art": {"open": "office_door_open", "closed": "office_door_closed"}, "painted": "closed", "flip": true, "role": "auto"}
+ ]
+}

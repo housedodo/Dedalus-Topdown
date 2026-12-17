@@ -15,7 +15,8 @@ const OUT = OUTDIR, FL = process.argv[2] || '3';
       const G = DD.game, W = DD.world; G.floorN = f; G.loadFloor();
       const sp = G.exitSpot; if (!sp) return { f, spot: null };
       const s = W.wallSpot(sp.wall, sp.t), side = DD.sideroom.planned.map((d) => Math.hypot(d.x - s.x, d.y - s.y).toFixed(1));
-      return { f, wall: sp.wall, t: +sp.t.toFixed(1), reach: W.reachable(W.w / 2, W.h / 2 + 5, s.x, s.y, 0.4), mir: !!W.mirror, sideDist: side };
+      // a set piece walks from its spawn (the centre of a painted room can be a closed-off room)
+      return { f, wall: sp.wall, t: +sp.t.toFixed(1), reach: W.def.set ? W.reachable(W.spawn.x, W.spawn.y, s.x, s.y, 0.4) : W.reachable(W.w / 2, W.h / 2 + 5, s.x, s.y, 0.4), mir: !!W.mirror, sideDist: side };
     }, f);
     rows.push(r);
   }

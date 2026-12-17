@@ -64,14 +64,15 @@
     G.floorN = 1; G.bp = D().blueprints[0];
     W.load(def, 1, G.bp);
     H.npcs = def.npcs.map((n) => {
-      const o = { kind: 'npc', npc: n, x: W.w / 2 + n.cx - n.w / 2, y: W.h / 2 + n.cy - n.h / 2, w: n.w, h: n.h, z: 60, brk: false, hp: 0, maxHp: 0, hitT: -9, zb: 0, use: n.use, frame: 0, ft: DD.rr(2, 4), line: '', lineT: 0 };
+      const cx = def.set ? n.x : W.w / 2 + n.cx, cy = def.set ? n.y : W.h / 2 + n.cy; // a set piece places them in absolute tiles
+      const o = { kind: 'npc', npc: n, x: cx - n.w / 2, y: cy - n.h / 2, w: n.w, h: n.h, z: 60, brk: false, hp: 0, maxHp: 0, hitT: -9, zb: 0, use: n.use, frame: 0, ft: DD.rr(2, 4), line: '', lineT: 0 };
       o.draw = drawNpc; W.obstacles.push(o); return o;
     });
     DD.enemies.clear(); DD.combat.clear(); DD.hazards.reset(); DD.fx.reset(); DD.input.reset(); DD.loot.reset(); DD.props.reset(); DD.bosses.reset(); DD.sideroom.reset();
-    P.dead = false; P.x = W.w / 2; P.y = W.h / 2 + 3.4; P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.invuln = 0.5; P.iframe = 0; P.vx = P.vy = 0;
+    P.dead = false; P.x = def.spawn ? W.spawn.x : W.w / 2; P.y = def.spawn ? W.spawn.y : W.h / 2 + 3.4; P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.invuln = 0.5; P.iframe = 0; P.vx = P.vy = 0;
     W.resolve(P); DD.render.buildGround(); DD.live.reset(W);
     dir.state = 'clear'; dir.def = def; dir.queue = []; dir.markers = []; dir.wave = -1;
-    G.exit = W.exitFrom(def.elevator, 'FREIGHT ELEVATOR', 'freight');
+    G.exit = W.exitFrom(def.elevator, 'FREIGHT ELEVATOR', 'freight'); G.exit.setDoor = def.elevator.art || null;
     G.floorLabel = 'Sub-Basement • Mailroom'; G.waveLabel = 'Elevator up when ready';
     DD.ui.hide(); DD.ui.banner('SUB-BASEMENT MAILROOM', 'Job title: ' + DD.sys.rankLine() + '. Elevator up when ready.', 2600);
   };

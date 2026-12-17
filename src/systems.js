@@ -83,7 +83,7 @@
     S.reset();
     Gm.reward = Gm.next || S.rollNext(Gm.floorN); Gm.next = null;
     if (Gm.reward.room === 'meeting') S.meet = { left: D().roomTypes.meeting.time, on: false };
-    if (mods().indexOf('beans') >= 0) for (const o of W.obstacles) if (o.kind === 'coffee') o.charges = 0; // Coffee Shortage
+    if (mods().indexOf('beans') >= 0) for (const o of W.obstacles) if (o.kind === 'coffee' || o.coffee) o.charges = 0; // Coffee Shortage
     planAlarm(); planMemo();
     const rm = S.roomInfo(Gm.reward);
     if (Gm.reward.room !== 'standard') setTimeout(() => { if (Gm.state === 'run' && Gm.phase === 'floor') DD.ui.banner(rm.name.toUpperCase(), rm.desc, 2600, true); }, 2700);
