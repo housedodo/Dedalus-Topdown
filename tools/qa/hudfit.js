@@ -25,7 +25,7 @@ const { chromium } = require('playwright');
         const w = fits('waveInfo'), bx = document.querySelector('.wavebox'), box = bx.getBoundingClientRect(), cs = getComputedStyle(bx), inner = bx.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); w.ok = w.ok && w.sw <= inner + 1; w.cw = Math.round(inner);
         out.push({ slot: 'wave', text: L, ok: w.ok && (!cr || box.right < cr.left - 8), sw: w.sw, cw: w.cw, right: Math.round(box.right), clockLeft: cr && Math.round(cr.left) });
       }
-      for (const id of ['floorName', 'objective', 'clockLabel', 'clockTime']) { const f = fits(id); if (f) out.push({ slot: id, text: document.getElementById(id).textContent, ok: f.ok, sw: f.sw, cw: f.cw }); }
+      for (const id of ['floorName', 'clockLabel', 'clockTime']) { const f = fits(id); if (f) out.push({ slot: id, text: document.getElementById(id).textContent, ok: f.ok, sw: f.sw, cw: f.cw }); }
       return out;
     });
     for (const r of res) if (!r.ok) { bad++; console.log(vw + 'x' + vh, 'CLIPPED', JSON.stringify(r)); }

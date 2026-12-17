@@ -32,7 +32,7 @@ Space, Q, E and F can be rebound in the Employee Handbook.
 
 ```
 title ─▶ time-card slot ─▶ SUB-BASEMENT MAILROOM ─freight elevator─▶ Floor 1 … Floor 4
-                                  ▲                                       │ waves → objective → floor boss → exit door
+                                  ▲                                       │ waves → floor boss → exit door
                                   │                                       │   (+ maybe a Supply Closet / Server Room door)
                                   │                                       ▼
                                   │                Performance Review ─▶ Stevie's Burger Joint ─elevator─▶ floor plan ─▶ next floor
@@ -91,12 +91,14 @@ in Personnel Files > Service record.
 
 ## Floors, the overtime clock and side rooms
 
-| Floor | Look | Hazards | Objective | Boss | Par |
+A floor ends when every enemy is down: all its waves, then its manager (the boss). There are no other objectives.
+
+| Floor | Look | Hazards | Waves | Boss | Par |
 |---|---|---|---|---|---|
-| 1 Ground Floor Atrium | Navy carpet, security line, reception, lounge | Turnstiles on a cycle, wet floors | Clock past 3 checkpoints, 2 waves | **Linda**, Head of Reception | 2:30 |
-| 2 Open-Plan Bullpen | Teal carpet, cubicle rows, copy room | Cord tangles, shredder spray, copier steam | Clear 3 jammed copiers, 3 waves | **Gary**, Facilities Manager | 3:00 |
-| 3 Call Center & HR Wing | Burgundy carpet, mezzanine, glass pods | Falling ceiling tiles, sonic alarms | Deactivate 3 broadcast arrays, 4 waves | **Mrs. Kane**, Director of HR | 3:20 |
-| 4 Executive Boardrooms | Crimson carpet, glass boardrooms, skyline | Cable fire lines, ceiling tiles, alarms | Clear 3 waves | **Mr. Sterling**, VP of Hunting | 3:40 |
+| 1 Ground Floor Atrium | Navy carpet, security line, reception, lounge | Turnstiles on a cycle, wet floors | 2 | **Linda**, Head of Reception | 2:30 |
+| 2 IT Server Room | Rack hall behind a glass partition, NOC, repair bench | Cord tangles, steam alarms, sparking breaker boxes | 3 | **Gary**, Facilities Manager | 3:00 |
+| 3 Call Center & HR Wing | Burgundy carpet, mezzanine, glass pods | Falling ceiling tiles, broadcasting arrays (sonic rings) | 4 | **Mrs. Kane**, Director of HR | 3:20 |
+| 4 Software Dev & QA Labs | Cubicle field, hardware lab, glass meeting room | Cable fire lines, ceiling tiles, fire alarms | 3 | **Mr. Sterling**, VP of Hunting | 3:40 |
 
 - **Exit door**: each floor picks a door on a back wall when it loads. It shows shut with a red EXIT sign until the
   boss is down, then opens. Stand on its mat to leave.
@@ -166,7 +168,7 @@ Stevie's day-off buffs from the Mailroom apply here (free first coffee, bigger c
 
 ## HUD
 
-- Top left: floor and location, a wave box (sized to its label) and the objective.
+- Top left: floor and location and a wave box (sized to its label).
 - Top right: the par clock (OFF THE CLOCK, PAR TIME / UNDER PAR, then +mm:ss MANDATORY OVERTIME).
 - Bottom left: ID badge, 10-segment HEALTH tag, coffee-cup dash charges and weapon diamonds.
 - Bottom right: Budget and tickets.

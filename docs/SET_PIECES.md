@@ -100,7 +100,7 @@ Props measured (scr):  __ / __      whole:  __     glass:  __     on tier (z0): 
 Closed rooms -> blocks: ____________________________
 Edge margins m [l,t,r,b]: ________   hud rects: __   out polygons: __
 Doors: exit ____ (role exit)   auto ____   side ____
-Interactives: ______________________   objective: ______________
+Interactives: ______________________
 spawn: ______   bossAt: ______   exit spot: wall _ t ____
 Build OK [ ]   debug cutouts checked [ ]   in game NO ERRORS [ ]   similarity ____ %
 ```
@@ -237,19 +237,18 @@ These are props with `ia` instead of `sprite`. They draw a sheet-16 sprite at th
 
 ```json
 {"id": "rig_1", "at": [25.0,7.0,25.7,7.7], "h": 100, "ia": "server_rack_door_closed", "done": "server_rack_open_looted",
- "k": 0.9, "hp": 4, "obj": true, "cash": 6}
+ "k": 0.9, "hp": 4, "cash": 6}
 ```
 
 - `hp`: breakable;
 - `done`: the art it turns into when broken, and it stays as an obstacle;
-- `obj`: counts toward the floor objective;
 - `spark`: sparks while live;
 - `cash`: payout when broken.
 
 | Key | Size px | Used as | k |
 |---|---|---|---|
-| `breaker_box_sparking_open` → `breaker_box_closed` | 98x90 / 60x82 | Floor 2 objective (spark, obj) | 0.55 |
-| `server_rack_door_closed` → `server_rack_open_looted` | 67x109 / 146x118 | Floor 2 loot, Floor 4 objective | 0.9 |
+| `breaker_box_sparking_open` → `breaker_box_closed` | 98x90 / 60x82 | Floor 2 breakables (spark) | 0.55 |
+| `server_rack_door_closed` → `server_rack_open_looted` | 67x109 / 146x118 | Floor 2 and Floor 4 loot | 0.9 |
 | `server_door_closed/open/cracked/broken` | 105x117 quad | glass and double doors | — |
 | `office_door_closed/open` | 59x102 quad | office and lab doors | — |
 | `elevator_closed/opening/fully_open` | 105x108 quad | freight elevator | — |
@@ -264,7 +263,7 @@ These are props with `ia` instead of `sprite`. They draw a sheet-16 sprite at th
   spawn: { x: 13.5, y: 9.0 }, bossAt: { x: 9.0, y: 20.0 },             // absolute tiles, on clear floor
   spots: { exit: { wall: 'a', t: 14.3, door: 'exit', art: 'exit' } },
   palette: { … },  decor: {},  obstacles: [],  hazards: [],            // hazards use centre-relative cx/cy
-  rules: [ … ], objective: { type: 'rigs', need: 3, label: 'Crack open the test rigs' },
+  rules: [ … ],                                                       // the floor ends when every enemy is down
   boss: 'sterling', par: 220, waves: [ … ],
 }
 ```

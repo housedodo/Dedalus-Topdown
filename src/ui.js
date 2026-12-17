@@ -199,7 +199,6 @@
     { const box = $('tix').parentNode, show = G.phase === 'floor' && !!G.ticketGoal; if (box.hidden === show) box.hidden = !show; } // no ticket counter in rooms without tickets
     { const dr = DD.director, n = dr.def ? dr.def.waves.length : 1, w = dr.state === 'clear' ? 100 : Math.round(Math.max(0, dr.wave) / n * 100 + (dr.state === 'fight' && dr.plan && dr.plan[dr.wave] ? (1 - (dr.queue.length + DD.enemies.aliveCount()) / Math.max(1, dr.plan[dr.wave].length)) * 100 / n : 0));
       if (cache.wf !== w) { cache.wf = w; $('wavefill').style.width = DD.clamp(w, 0, 100) + '%'; } }
-    { const ob = G.objective; setIfChanged('obj', $('objective'), ob ? (ob.have >= ob.need ? 'DONE: ' : 'OBJECTIVE: ') + ob.label.toUpperCase() + ' ' + Math.min(ob.have, ob.need) + '/' + ob.need : ''); }
     { const ot = P.overtime > 0 ? Math.ceil(P.overtime * 2) / 2 : 0;
       const chips = (ot ? '<span class="chip">Soaked ' + ot.toFixed(1) + 's<small>swings −20% · dashes slower</small></span>' : '') +
         (P.redTape || []).map((r) => '<span class="chip" style="--c:#a02828">Red tape: ' + esc(r.name) + '<small>' + esc(r.desc) + ' · ' + r.left + ' floor' + (r.left > 1 ? 's' : '') + '</small></span>').join('');

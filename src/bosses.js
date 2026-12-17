@@ -5,7 +5,7 @@
  *   Floor 3  Mrs. Kane, Director of HR      megaphone cone push, write-up adds, binder slam → MANDATORY TRAINING rings
  *   Floor 4  Mr. Sterling, VP of Hunting    briefcase charge (stuns on walls), slam → spin + charge/slam chains, security
  *
- * Encounter: waves cleared + objective done → G.startBoss() (main.js) → intro card (ui.js) while the boss holds →
+ * Encounter: waves cleared → G.startBoss() (main.js) → intro card (ui.js) while the boss holds →
  * fight (boss bar) → phase 2 at def.boss.phase2 HP → defeat pose left on the floor, adds clock out → exit opens.
  * Each AI sets e.pose; render.js draws def.boss.frames[e.pose] (DD.uiArt) anchored on the floor, flipped to face.
  */

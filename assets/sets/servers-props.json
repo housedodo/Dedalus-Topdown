@@ -37,9 +37,9 @@
   {"id": "plant_2", "scr": [1137, 647, 1118, 1156, 585], "sprite": true},
   {"id": "desk_b", "scr": [1000, 730, 950, 1052, 645], "sprite": true},
   {"id": "printer", "scr": [935, 752, 905, 962, 675], "sprite": true},
-  {"id": "breaker_1", "at": [0.05, 17.2, 0.45, 17.8], "h": 50, "ia": "breaker_box_sparking_open", "done": "breaker_box_closed", "k": 0.55, "hp": 3, "obj": true, "spark": true},
-  {"id": "breaker_2", "at": [11.0, 0.05, 11.6, 0.45], "h": 50, "ia": "breaker_box_sparking_open", "done": "breaker_box_closed", "k": 0.55, "hp": 3, "obj": true, "spark": true},
-  {"id": "breaker_3", "at": [24.2, 10.0, 24.8, 10.5], "h": 50, "ia": "breaker_box_sparking_open", "done": "breaker_box_closed", "k": 0.55, "hp": 3, "obj": true, "spark": true},
+  {"id": "breaker_1", "at": [0.05, 17.2, 0.45, 17.8], "h": 50, "ia": "breaker_box_sparking_open", "done": "breaker_box_closed", "k": 0.55, "hp": 3, "spark": true},
+  {"id": "breaker_2", "at": [11.0, 0.05, 11.6, 0.45], "h": 50, "ia": "breaker_box_sparking_open", "done": "breaker_box_closed", "k": 0.55, "hp": 3, "spark": true},
+  {"id": "breaker_3", "at": [24.2, 10.0, 24.8, 10.5], "h": 50, "ia": "breaker_box_sparking_open", "done": "breaker_box_closed", "k": 0.55, "hp": 3, "spark": true},
   {"id": "loot_rack_1", "at": [9.0, 11.6, 9.7, 12.3], "h": 100, "ia": "server_rack_door_closed", "done": "server_rack_open_looted", "k": 0.9, "hp": 3, "cash": 8},
   {"id": "loot_rack_2", "at": [9.2, 21.6, 9.9, 22.3], "h": 100, "ia": "server_rack_door_closed", "done": "server_rack_open_looted", "k": 0.9, "hp": 3, "cash": 8}
  ],

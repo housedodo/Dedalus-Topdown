@@ -431,7 +431,7 @@
         if (o.gate) { // turnstile flaps: shut, they block the lane; open, the plate (gates-open background) shows through
           if (!o.open && im) g.drawImage(im, a.x - S.a.origin[0], a.y - S.a.origin[1]);
           const c = P(o.x + o.w / 2, o.y + o.h / 2, 46); g.fillStyle = INK; g.fillRect(Math.round(c[0]) - 3, Math.round(c[1]) - 3, 6, 6);
-          g.fillStyle = o.open ? (o.clocked ? '#7fe8ff' : '#4ad68a') : '#e0443a'; g.fillRect(Math.round(c[0]) - 2, Math.round(c[1]) - 2, 4, 4);
+          g.fillStyle = o.open ? '#4ad68a' : '#e0443a'; g.fillRect(Math.round(c[0]) - 2, Math.round(c[1]) - 2, 4, 4);
           break;
         }
         if (im) {
@@ -547,7 +547,7 @@
       }
       case 'turnstile': {
         // slim steel pedestal + a glass flap across the lane that retracts when the gate opens
-        const open = o.open, lc = o.clocked ? '#5fd0ff' : open ? '#4ad68a' : '#ff4a3d', pw = 0.26, fl = open ? 0.18 : 1;
+        const open = o.open, lc = open ? '#4ad68a' : '#ff4a3d', pw = 0.26, fl = open ? 0.18 : 1;
         if (along) {
           glassPanel(g, quadY(y + h * 0.5, x + w * pw, x + w * pw + (w * (1 - pw)) * fl, 12, 30), 0.55);
           g.strokeStyle = '#e8f4fa'; g.lineWidth = 1; g.beginPath(); g.moveTo(...P(x + w * pw, y + h * 0.5, 30)); g.lineTo(...P(x + w * pw + w * (1 - pw) * fl, y + h * 0.5, 30)); g.stroke();

@@ -60,7 +60,7 @@
   // ── the room ─────────────────────────────────────────────────────────────
   H.enter = function () {
     const G = DD.game, W = DD.world, P = DD.player, dir = DD.director, def = D().mailroom;
-    G.phase = 'hub'; G.state = 'run'; G.exit = null; G.objective = null; G.floorKills = 0; G.ticketGoal = 0; G.clockOff = true; G.overtime = false;
+    G.phase = 'hub'; G.state = 'run'; G.exit = null; G.floorKills = 0; G.ticketGoal = 0; G.clockOff = true; G.overtime = false;
     G.floorN = 1; G.bp = D().blueprints[0];
     W.load(def, 1, G.bp);
     H.npcs = def.npcs.map((n) => {

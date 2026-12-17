@@ -96,7 +96,7 @@ node tools/qa/run.js
 |---|---|---|
 | rooms | `tools/qa/qa.js` | All four small rooms load with no page errors. Every interactive fixture has a free tile next to it and every exit is clear. Prints walkable % and saves a hitbox overlay. |
 | ysort | `tools/qa/ysort.js` | For every fixture in all 8 rooms, the player on each side (ends and middle, every slice within reach) sorts behind when north/west and in front when south/east. |
-| hud | `tools/qa/hudfit.js` | Every wave label, review label and objective fits its box at 1280×720 and 1024×576 and stays clear of the clock. |
+| hud | `tools/qa/hudfit.js` | Every wave label and review label fits its box at 1280×720 and 1024×576 and stays clear of the clock. |
 | floors | `tools/qa/floorqa.js` | Floors 1–4 load without errors. Saves front-corner (apron), cooler and cabinet shots for scale, and walks the cooler prompt edge. |
 | exits | `tools/qa/exitqa.js` | 24 floor loads: exit door on a back wall, reachable, side doors never on top of it. Walking into the open door leads to the Performance Review. |
 | onepress | `tools/qa/onepress.js` | One [F] between a cooler and the coffee machine uses exactly one of them. |

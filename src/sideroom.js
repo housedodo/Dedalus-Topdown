@@ -65,7 +65,7 @@
   // ── entering / leaving ───────────────────────────────────────────────────
   S.enter = function (kind) {
     const G = DD.game, W = DD.world, P = DD.player, dir = DD.director, def = kind === 'supply' ? D().supplyRoom : D().serverRoom;
-    G.phase = 'side'; S.kind = kind; S.used = false; S.ambush = false; G.objective = null;
+    G.phase = 'side'; S.kind = kind; S.used = false; S.ambush = false;
     W.load(def, G.floorN, D().blueprints[0]);
     DD.enemies.clear(); DD.combat.clear(); DD.hazards.reset(); DD.fx.reset(); DD.input.reset(); DD.loot.reset(); DD.props.reset(); DD.bosses.reset(); S.reset();
     P.x = W.w / 2 - 1.6; P.y = W.h / 2 + 3; P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.invuln = 0.6; P.iframe = 0; P.vx = P.vy = 0;

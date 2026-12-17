@@ -89,8 +89,8 @@ const { chromium } = require('playwright');
   check('memo: read and filed', r.filed && r.gone, r);
 
   // Stay Late: exit open → [F] → one more wave → exit again, +1 pick
-  // (the floor was skipped: count its manager and objective as done, as a real clear would)
-  await page.evaluate(() => { const G = DD.game; G.bossBeaten = true; if (G.objective) G.objective.have = G.objective.need; DD.director.state = 'idle'; G.placeExit(); DD.director.state = 'clear'; });
+  // (the floor was skipped: count its manager as beaten, as a real clear would)
+  await page.evaluate(() => { const G = DD.game; G.bossBeaten = true; DD.director.state = 'idle'; G.placeExit(); DD.director.state = 'clear'; });
   r = await page.evaluate(() => { const X = DD.game.exit; DD.player.x = X.x; DD.player.y = X.y + 1.5; const n = DD.sys.nearest(DD.player); return { n: n && n.kind }; });
   check('Stay Late prompt at the open exit', r.n === 'stay', r);
   await page.evaluate(() => { DD.player.x += 3; DD.sys.use({ kind: 'stay' }); });

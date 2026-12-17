@@ -5,7 +5,7 @@
  * 'hub' = Sub-Basement Mailroom (hub.js), 'floor' = IN_FLOOR, 'side' = Supply Closet / Server Room (sideroom.js),
  * 'breakroom' = BREAKROOM_SHOP (breakroom.js).
  * The Director turns a floor's wave data into spawns:
- *   intro → fight ⇄ between → (objective) → boss → clear(exit open)
+ *   intro → fight ⇄ between → boss → clear(exit open): a floor ends when every enemy, its manager included, is down
  * The shift clock runs from floor start to exit-open. Past G.par it flips to MANDATORY OVERTIME (G.overtime).
  */
 (function () {
@@ -39,14 +39,6 @@
     dir.def = def; dir.wave = -1; dir.queue = []; dir.markers = []; dir.state = 'intro'; dir.t = 1.4; dir.idle = 0; dir.relT = 0;
     dir.plan = def.waves.map(buildWave); // planned up front so the HUD can show TICKETS x / total
     G.waveLabel = ''; G.floorKills = 0; G.ticketGoal = dir.plan.reduce((n, l) => n + l.length, 0);
-    const ob = def.objective; G.objective = ob ? { type: ob.type, label: ob.label, need: ob.need, have: 0 } : null;
-  };
-  G.objectiveDone = () => !G.objective || G.objective.have >= G.objective.need;
-  G.objectiveHit = function (x, y) {
-    const ob = G.objective; if (!ob || ob.have >= ob.need) return;
-    ob.have++; DD.audio.play('pick');
-    DD.fx.float(x, y, ob.label.toUpperCase() + ' ' + ob.have + '/' + ob.need, '#ffd35a', 16);
-    if (ob.have >= ob.need) DD.ui.banner('OBJECTIVE COMPLETE', ob.label, 1800);
   };
   function nextWave() {
     dir.wave++;
@@ -56,7 +48,7 @@
     if (dir.wave >= dir.def.waves.length) {
       dir.state = 'clear'; G.clearT = 0; DD.fx.float(DD.player.x, DD.player.y, 'WAVES CLEARED', '#ffd35a', 26); heal();
       if (G.phase === 'side') { DD.sideroom.onWavesDone(); return; }
-      if (G.objectiveDone()) G.floorDone(); else G.waveLabel = 'Objective: ' + G.objective.label;
+      G.floorDone();
       return;
     }
     dir.queue = dir.plan[dir.wave].slice(); dir.state = 'fight'; dir.idle = 0;
@@ -107,7 +99,7 @@
     G.loadFloor(); DD.audio.unlock(); DD.audio.play('ui');
   };
 
-  // waves + objective done: the floor's manager walks in (once), otherwise the exit opens
+  // every wave cleared: the floor's manager walks in (once), otherwise the exit opens
   G.floorDone = function () {
     const id = dir.def && dir.def.boss;
     if (G.phase === 'floor' && id && D().enemies[id] && !G.bossBeaten) { G.startBoss(id); return; }
@@ -165,7 +157,7 @@
     for (let rad = 0; rad < 6 && W.hitsObstacle(sx0, sy0, 0.45); rad += 0.5)
       for (let a = 0; a < 12; a++) { const x = W.spawn.x + Math.cos(a * Math.PI / 6) * rad, y = W.spawn.y + Math.sin(a * Math.PI / 6) * rad; if (!W.hitsObstacle(x, y, 0.45)) { sx0 = x; sy0 = y; break; } }
     // small loose props (plants, bins, coolers, filing cabinets, boxes) may be cleared out of a doorway; fixtures may not
-    const loose = (o) => !o.obj && !o.use && !o.tier && o.kind !== 'wall' && o.w * o.h < 2.2 &&
+    const loose = (o) => !o.use && !o.tier && o.kind !== 'wall' && o.w * o.h < 2.2 &&
       !/partition|wall|counter|cubicle|glass|rail|server|rack|array|pod|desk|table|stanch|turnstile|conveyor/.test(o.spr || o.kind || '');
     const hits = (r, pad) => W.obstacles.filter((o) => o.x < r.x + r.w + pad && o.x + o.w > r.x - pad && o.y < r.y + r.h + pad && o.y + o.h > r.y - pad);
     const scan = (clear) => {
@@ -262,14 +254,14 @@
   };
 
   G.toTitle = function () { // back to the lobby at 5 PM (title backdrop)
-    G.state = 'title'; G.phase = 'floor'; G.exit = null; G.objective = null; DD.loot.reset(); dir.state = 'idle'; dir.def = null;
+    G.state = 'title'; G.phase = 'floor'; G.exit = null; DD.loot.reset(); dir.state = 'idle'; dir.def = null;
     DD.props.reset(); DD.bosses.reset(); DD.sideroom.reset(); G.overtime = false; G.clockOff = false; G.par = 0;
     DD.player.reset(); DD.enemies.clear(); DD.combat.clear(); DD.fx.reset(); G.bp = D().blueprints[0]; G.floorN = 1;
     DD.world.load(D().floors[0], 1, G.bp); DD.hazards.reset(); DD.render.buildGround(); DD.live.reset(DD.world);
     DD.player.x = DD.world.spawn.x; DD.player.y = DD.world.spawn.y;
   };
   G.onPlayerDeath = function () { G.deadT = 1.3; G.timeScale = 0.3; DD.fx.addShake(14); };
-  G.skipFloor = function () { if (DD.sys.meet) DD.sys.meet.left = 0; if (G.objective) G.objective.have = G.objective.need; for (const e of DD.enemies.list) e.dead = true; dir.queue = []; dir.markers = []; dir.wave = dir.def.waves.length - 1; dir.state = 'between'; dir.t = 0; };
+  G.skipFloor = function () { if (DD.sys.meet) DD.sys.meet.left = 0; for (const e of DD.enemies.list) e.dead = true; dir.queue = []; dir.markers = []; dir.wave = dir.def.waves.length - 1; dir.state = 'between'; dir.t = 0; };
   G.pause = function (on) {
     if (on && G.state === 'run') { G.state = 'paused'; DD.menus.showPause(); }
     else if (!on && G.state === 'paused') { G.state = 'run'; DD.ui.hide(); DD.input.reset(); }
@@ -291,7 +283,7 @@
       G.overtime = true; DD.audio.play('alarm'); DD.fx.addShake(5);
       DD.ui.banner('MANDATORY OVERTIME', 'Emergency staffing in effect. Budget drops doubled.', 2400);
     }
-    if (dir.state === 'clear' && G.state === 'run' && G.phase === 'floor' && !G.exit && G.objectiveDone() && !DD.bosses.alive()) G.floorDone();
+    if (dir.state === 'clear' && G.state === 'run' && G.phase === 'floor' && !G.exit && !DD.bosses.alive()) G.floorDone();
     if (dir.state === 'clear' && G.state === 'run' && G.exit) {
       const X = G.exit, Pl = DD.player; X.t += dt;
       if (!Pl.dead && Math.hypot(Pl.x - X.x, Pl.y - X.y) < X.r) {

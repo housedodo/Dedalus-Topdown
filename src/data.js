@@ -256,7 +256,6 @@
         obstacles: [],
         hazards: [{ type: 'wet', cx: -1.8, cy: -6.3, r: 1.0 }, { type: 'wet', cx: 5.3, cy: -7.25, r: 1.0 }], // on the mockup's two yellow floor rings
         rules: [],
-        objective: { type: 'checkpoints', need: 3, label: 'Clock past turnstile checkpoints' }, // walk through 3 different open gates
         boss: 'linda', par: 150, // no loose props: the painted lobby is furnished already
         waves: [
           { budget: 6, pool: { intern: 3, talos: 1 } },
@@ -267,7 +266,7 @@
         id: 'bullpen', name: 'IT Server Room', tag: 'Floor 2', blurb: 'Have you tried turning it off and on again?',
         // a set piece (assets/sets/servers-mockup.webp → tools/build_set.py → src/sets/servers.js): rack hall behind a glass
         // partition, the Network Operations Centre and the repair bench. Its sheet-16 interactives are in servers-props.json:
-        // three sparking breaker boxes (the objective: hit each until it snaps shut), two server racks to loot, and glass
+        // three sparking breaker boxes (hit one until it snaps shut), two server racks to loot, and glass
         // doors in the partition that slide open for whoever walks up. The id stays 'bullpen' for saves and QA.
         set: 'servers', size: { w: 31, h: 33 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 8,
         spawn: { x: 13.8, y: 13.0 }, bossAt: { x: 6.0, y: 12.0 },
@@ -277,7 +276,6 @@
         obstacles: [],
         hazards: [{ type: 'cord', cx: -2.0, cy: -10.5, r: 0.9 }, { type: 'cord', cx: -1.7, cy: 0.5, r: 0.9 }, { type: 'cord', cx: 9.0, cy: -5.0, r: 0.9 }],
         rules: [{ type: 'alarm', every: 9, theme: 'steam' }],
-        objective: { type: 'jammed', need: 3, label: 'Reset sparking breaker boxes' }, // hit the three live breakers shut
         boss: 'gary', par: 180,
         waves: [
           { budget: 9, pool: { intern: 3, harpy: 2 } },
@@ -301,12 +299,11 @@
         ],
         obstacles: [
           // broadcasting arrays: PA towers that pulse sonic rings until they are smashed (one up on the mezzanine)
-          { kind: 'array', brk: true, obj: true, hp: 6, cx: -3.0, cy: -7.0, w: 0.9, h: 0.9, z: 96 }, { kind: 'array', brk: true, obj: true, hp: 6, cx: -4.0, cy: 1.0, w: 0.9, h: 0.9, z: 96 },
-          { kind: 'array', brk: true, obj: true, hp: 6, cx: -7.5, cy: -13.9, w: 0.9, h: 0.9, z: 96 },
+          { kind: 'array', brk: true, hp: 6, cx: -3.0, cy: -7.0, w: 0.9, h: 0.9, z: 96 }, { kind: 'array', brk: true, hp: 6, cx: -4.0, cy: 1.0, w: 0.9, h: 0.9, z: 96 },
+          { kind: 'array', brk: true, hp: 6, cx: -7.5, cy: -13.9, w: 0.9, h: 0.9, z: 96 },
         ],
         hazards: [],
         rules: [{ type: 'ceiling', every: 4.5 }],
-        objective: { type: 'arrays', need: 3, label: 'Deactivate broadcasting arrays' },
         boss: 'kane', par: 200,
         waves: [
           { budget: 9, pool: { intern: 3, harpy: 1, siren: 1 } },
@@ -319,7 +316,7 @@
         id: 'tartarus', name: 'Software Dev & QA Labs', tag: 'Floor 4', blurb: 'It works on my machine. Your machine is on fire.',
         // a set piece (assets/sets/qalabs-mockup.webp → tools/build_set.py → src/sets/qalabs.js). The back wall is stepped: the
         // QA alcove and the glass meeting room sit behind the QA LAB wall and are closed off; the hardware lab on the right is
-        // walled with one door that opens for whoever walks up. Objective: crack open the three test rigs (sheet-16 racks).
+        // walled with one door that opens for whoever walks up. Three test rigs (sheet-16 racks) break open for cash.
         // The id stays 'tartarus' for saves and QA.
         set: 'qalabs', size: { w: 31, h: 33 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 8,
         spawn: { x: 13.5, y: 9.0 }, bossAt: { x: 9.0, y: 20.0 },
@@ -329,7 +326,6 @@
         obstacles: [],
         hazards: [],
         rules: [{ type: 'cable', every: 4.5 }, { type: 'ceiling', every: 6 }, { type: 'alarm', every: 8, theme: 'fire' }],
-        objective: { type: 'rigs', need: 3, label: 'Crack open the test rigs' },
         boss: 'sterling', par: 220,
         waves: [
           { budget: 10, pool: { intern: 3, harpy: 2, talos: 1, siren: 1, it_help: 2, it_clerk: 1 } },

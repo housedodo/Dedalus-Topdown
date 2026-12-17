@@ -288,8 +288,8 @@
     $('supplies').innerHTML = fixed.concat(p.boons.map((b) => ({ icon: b.icon, name: b.name, sub: b.desc }))).map((x) => '<div class="supply"><img src="' + art(x.icon) + '" alt=""><b>' + esc(x.name) + '</b><small>' + esc(x.sub) + '</small></div>').join('');
   }
   function renderLedger() {
-    const g = G(), p = P(), ob = g.objective;
-    const rows = [['Floor', g.floorN + ' · ' + D().floors[(g.floorN - 1) % D().floors.length].name], ['Time worked', mmss(g.time)], ['Health', Math.ceil(p.hp) + ' / ' + p.maxHp], ['Budget', '$' + p.sev], ['Tickets this floor', (g.floorKills || 0) + ' / ' + (g.ticketGoal || 0)], ['Tickets this shift', g.runStats.kills], ['Objective', ob ? ob.label + ' ' + Math.min(ob.have, ob.need) + '/' + ob.need : 'Clear the waves'], ['Overtime clause', 'Heat ' + g.heat], ['Benefits signed', p.boons.length]];
+    const g = G(), p = P();
+    const rows = [['Floor', g.floorN + ' · ' + D().floors[(g.floorN - 1) % D().floors.length].name], ['Time worked', mmss(g.time)], ['Health', Math.ceil(p.hp) + ' / ' + p.maxHp], ['Budget', '$' + p.sev], ['Tickets this floor', (g.floorKills || 0) + ' / ' + (g.ticketGoal || 0)], ['Tickets this shift', g.runStats.kills], ['Overtime clause', 'Heat ' + g.heat], ['Benefits signed', p.boons.length]];
     $('ledger').innerHTML = rows.map((x) => '<div><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></div>').join('');
   }
 

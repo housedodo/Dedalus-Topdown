@@ -36,7 +36,7 @@ running.
 
 ```
 title ─START SHIFT / slot─▶ HUB ──freight elevator──▶ FLOOR n ──────────────────────────────┐
-  ▲                         ▲  │ [F] desk ⇄ state 'desk'        │ waves → objective → BOSS   │
+  ▲                         ▲  │ [F] desk ⇄ state 'desk'        │ waves → BOSS → exit        │
   │                         │  │                                ▼                            │
   │                         │  │                      exit door opens (+ side doors)         │
   │                         │  │                     ┌──────────┴───────────┐                │
@@ -61,7 +61,7 @@ title ─START SHIFT / slot─▶ HUB ──freight elevator──▶ FLOOR n �
 |---|---|---|---|
 | title | slot picked | `menus.startNew(i)` → `hub.enter()` | hub / run |
 | hub | stand on freight elevator 0.35 s | `hub.leave()` → `G.newRun()`, `hub.applyCareer()`, `menus.onShiftStart()` | floor 1 / run |
-| floor | waves done + objective done | `G.floorDone()` → `G.startBoss(def.boss)` | floor / run, director `boss` |
+| floor | every wave cleared | `G.floorDone()` → `G.startBoss(def.boss)` | floor / run, director `boss` |
 | floor | boss dead for 1.8 s | `G.placeExit()`: stop clock, open exit door, `sideroom.rollDoors()` | director `clear` |
 | floor | [F] on a side door | `sideroom.useDoor(d)` → `sideroom.enter(kind)` | side / run |
 | floor or side | stand on exit 0.35 s | `G.toReward()` | reward |
@@ -79,7 +79,7 @@ intro ─▶ fight (wave k: budgeted spawns, markers) ─▶ between (pause) ─
                       ▲ overtime: spawnGap ×0.08, +4 alive, markers 0.6 s, reinforcements every 7 s
 ```
 
-`clear` with no exit yet and the objective done calls `G.floorDone()`. That starts the boss once per floor, and a boss
+`clear` with no exit yet calls `G.floorDone()`: a floor ends when every enemy is down, with no other objective. That starts the boss once per floor, and a boss
 already beaten (`G.bossBeaten`) goes straight to `placeExit()`.
 
 ---
@@ -129,7 +129,7 @@ stack. `hub.careerMods()` sums upgrades × rank, Bagged Lunch and active IT mods
 ### 2.3 Floors (`DATA.floors[]`, the pillar fields)
 
 ```js
-{ id, name, size: { w: 30, h: 30 }, waves: [...], objective: {...},
+{ id, name, size: { w: 30, h: 30 }, waves: [...],
   boss: 'linda',                                   // key into DATA.enemies, role 'Boss'
   par: 150,                                        // seconds; × G.parMul (Surprise Audit 0.75)
   props: { chairs: [3, 4], coolers: [1, 2], cabinets: [2, 3] },  // [min, max] interactive props

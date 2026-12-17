@@ -83,7 +83,7 @@
   B.enter = function () {
     B.refillUsed = false;
     const G = DD.game, def = D().breakroom, W = DD.world, P = DD.player, dir = DD.director;
-    G.phase = 'breakroom'; G.exit = null; G.objective = null; G.floorKills = 0; G.ticketGoal = 0;
+    G.phase = 'breakroom'; G.exit = null; G.floorKills = 0; G.ticketGoal = 0;
     W.load(def, G.floorN, D().blueprints[0]);
     DD.enemies.clear(); DD.combat.clear(); DD.hazards.reset(); DD.fx.reset(); DD.input.reset(); DD.loot.reset();
     DD.props.reset(); DD.bosses.reset(); DD.sideroom.reset(); G.clockOff = true; G.overtime = false;
