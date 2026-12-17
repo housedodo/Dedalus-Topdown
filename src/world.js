@@ -45,15 +45,31 @@
     return m;
   }
 
+  // a set piece's fixtures come from its prop list (assets/sets/*-props.json, carried in DD.setArt): absolute world
+  // footprints, never mirrored. Cut-out props draw their plate sprite; the rest are invisible collision over the plate.
+  function setObstacles(def) {
+    const A = DD.setArt && DD.setArt[def.set], out = []; if (!A) return out;
+    const mk = (p, kind) => {
+      const [x0, y0, x1, y1] = p.col || p.at; // col: collision footprint where it differs from the cut-out's
+      return { kind, set: def.set, id: p.id, x: x0, y: y0, w: x1 - x0, h: y1 - y0, z: p.h || 40, brk: false, hp: 0, maxHp: 0, hitT: -9, v: DD.rand(), zb: 0, fixed: true,
+        gate: !!p.gate, open: false, drink: !!p.cooler };
+    };
+    for (const p of A.props) out.push(mk(p, A.sprites[p.id] && p.sprite ? 'plate' : 'block'));
+    for (const p of A.gates) out.push(mk(Object.assign({ gate: true }, p), 'plate'));
+    for (const b of A.blocks || []) out.push(mk({ id: 'block', at: b }, 'block'));
+    return out;
+  }
   W.load = function (def, n, bp) {
-    const D = DD.DATA.run, base = def.size || D.baseArena, shrink = D.shrinkPerFloor * (n - 1);
+    const D = DD.DATA.run, base = def.size || D.baseArena, shrink = def.set ? 0 : D.shrinkPerFloor * (n - 1); // a set piece is painted at one size
     W.w = Math.max(D.minArena, base.w - shrink);
     W.h = Math.max(D.minArena, base.h - shrink);
     W.def = def; W.palette = calmCarpet(def.palette);
     W.reserved = []; // wall stretches the baked decor must leave bare (wall elevators, side doors)
     if (def.elevator && def.elevator.wall) W.reserved.push(W.wallSpot(def.elevator.wall, def.elevator.t).rect);
-    W.mirrored = def.mirror !== false && DD.rand() < 0.5;
+    W.mirrored = def.mirror !== false && !def.set && DD.rand() < 0.5;
+    W.edge = def.edge !== undefined ? def.edge : 1;
     const cx = W.w / 2, cy = W.h / 2, mir = (o) => (W.mirrored ? mirror(o) : o);
+    W.spawn = def.spawn ? { x: def.spawn.x, y: def.spawn.y } : { x: cx, y: cy + 5 }; // where the player starts
 
     // raised tiers (mezzanine): absolute tile rectangles measured from the back corner, with stairs down to the floor
     W.tiers = (def.tiers || []).map((t0) => {
@@ -62,7 +78,8 @@
     });
 
     W.obstacles = [];
-    const spawn = { x: cx, y: cy + 5 };
+    const spawn = W.spawn;
+    for (const o of (def.set ? setObstacles(def) : [])) W.obstacles.push(o);
     for (const o00 of def.obstacles) {
       if (bp.walls === 'less' && o00.opt) continue;
       const o = mir(o00);

@@ -241,38 +241,23 @@
     // Waves: budget = threat points spent from `pool` (weights). `fixed` = guaranteed spawns.
     floors: [
       {
-        id: 'styx', name: 'Ground Floor Atrium', tag: 'Floor 1', blurb: 'Reception is closed. Please take a number.', size: { w: 30, h: 30 },
-        scatter: { crate: [1, 2], cooler: [1, 1] },
-        palette: { carpet: '#33406a', runner: '#26305a', trim: '#c9a24a', wall: '#efe5c8', wallB: '#ddd2b4', edge: '#d9cfb3', base: '#2f343c', partition: '#5f8a8c', wood: '#8a5a34', leather: '#8a4a2c', sun: '255,236,180' },
-        decor: {
-          carpet: 'check', contrast: 0.9, wallFirst: 'curtain', wall: ['curtain', 'curtain', 'picture', 'clock'], wallB: ['elevator', 'elevator', 'picture', 'clock', 'elevator', 'sign'], sign: 'RECEPTION',
-          runners: [{ cx0: -1.8, cx1: 1.8, cy0: -14, cy1: 14 }, { cx0: -14, cx1: 14, cy0: -5.8, cy1: -3.3 }],
-          litter: 8,
-          strip: { cooler_a: 1, cabinet_beige: 3 },
+        id: 'styx', name: 'Ground Floor Atrium', tag: 'Floor 1', blurb: 'Reception is closed. Please take a number.',
+        // a set piece: the lobby is one painted plate (assets/sets/atrium-mockup.webp, cleaned and cut up by
+        // tools/build_atrium.py into src/setart.js). Its fixtures, gates and walls come from assets/sets/atrium-props.json
+        // in absolute tiles from the back corner, so nothing here is mirrored, shrunk or scattered.
+        set: 'atrium', size: { w: 23.55, h: 26.9 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 12,
+        spawn: { x: 10.3, y: 12.8 }, bossAt: { x: 9.3, y: 4.5 }, // Linda keeps her seat behind the reception desk
+        spots: { // painted doors on the elevator wall (wall a): the exit is the left elevator
+          exit: { wall: 'a', t: 8.4, door: 'elevator', plate: { t0: 7.72, t1: 9.06, h: 95 } },
+          supply: { wall: 'a', t: 10.0, k: 0.6 }, alarm: { wall: 'a', t: 13.0 },
         },
-        obstacles: [
-          // security line across the hall: rope, gates, x-ray, gates, rope
-          { kind: 'stanchions', cx: -12.2, cy: 1, w: 4, h: 0.3 },
-          { kind: 'turnstile', gate: true, cx: -9.4, cy: 1, w: 0.9, h: 0.5 }, { kind: 'turnstile', gate: true, cx: -8.2, cy: 1, w: 0.9, h: 0.5 }, { kind: 'turnstile', gate: true, cx: -7.0, cy: 1, w: 0.9, h: 0.5 },
-          { kind: 'stanchions', cx: -5.4, cy: 1, w: 1.8, h: 0.3 }, { kind: 'xray', cx: -3.2, cy: 1, w: 1.6, h: 0.9 },
-          { kind: 'turnstile', gate: true, cx: 4.8, cy: 1, w: 0.9, h: 0.5 }, { kind: 'turnstile', gate: true, cx: 6.0, cy: 1, w: 0.9, h: 0.5 }, { kind: 'turnstile', gate: true, cx: 7.2, cy: 1, w: 0.9, h: 0.5 },
-          { kind: 'xray', cx: 3.2, cy: 1, w: 1.6, h: 0.9, opt: true },
-          { kind: 'stanchions', cx: 8.8, cy: 1, w: 2.0, h: 0.3 }, { kind: 'stanchions', cx: 12.2, cy: 1, w: 4, h: 0.3 },
-          // reception desks and the queue
-          { kind: 'counter', cx: 0, cy: -10, w: 7, h: 1.2 }, { kind: 'counter', cx: 10.6, cy: -8.6, w: 1.2, h: 4.2, opt: true },
-          { kind: 'stanchions', cx: -5.4, cy: -7, w: 4, h: 0.3, opt: true }, { kind: 'stanchions', cx: 5.4, cy: -7, w: 4, h: 0.3, opt: true },
-          // waiting lounge behind a low glazed wall
-          ...wall(-14.3, 5, -5.5, 5, [[-9.6, -7.6]], { z: 28, extra: { glazed: 60 } }),
-          { kind: 'sofa', cx: -10.8, cy: 7.2, w: 2.8, h: 0.95 }, { kind: 'sofa', cx: -13.6, cy: 10.4, w: 0.95, h: 2.8 }, { kind: 'ctable', cx: -10.6, cy: 10.2, w: 1.7, h: 1.0 },
-          { kind: 'sofa', cx: -9.4, cy: 13.6, w: 2.8, h: 0.95, opt: true },
-          // a second lounge by the elevators
-          { kind: 'sofa', cx: 10.4, cy: 12, w: 2.8, h: 0.95, opt: true }, { kind: 'ctable', cx: 10.4, cy: 9.8, w: 1.7, h: 1.0, opt: true },
-          { spr: 'cooler_a', brk: true, cx: 3.8, cy: 4.4 }, { spr: 'cabinet_grey', cx: 13.6, cy: -4, flip: true },
-        ],
-        hazards: [{ type: 'wet', cx: -5.5, cy: 4.4, r: 1.2 }, { type: 'wet', cx: 6.5, cy: -3.8, r: 1.1 }],
+        palette: { carpet: '#33406a', runner: '#26305a', trim: '#c9a24a', wall: '#efe5c8', wallB: '#ddd2b4', edge: '#d9cfb3', base: '#2f343c', partition: '#5f8a8c', wood: '#8a5a34', leather: '#8a4a2c', sun: '255,236,180' },
+        decor: {},
+        obstacles: [],
+        hazards: [{ type: 'wet', cx: -1.8, cy: -6.3, r: 1.0 }, { type: 'wet', cx: 5.3, cy: -7.25, r: 1.0 }], // on the mockup's two yellow floor rings
         rules: [],
         objective: { type: 'checkpoints', need: 3, label: 'Clock past turnstile checkpoints' }, // walk through 3 different open gates
-        boss: 'linda', par: 150, props: { chairs: [3, 4], coolers: [1, 2], cabinets: [2, 3] },
+        boss: 'linda', par: 150, // no loose props: the painted lobby is furnished already
         waves: [
           { budget: 6, pool: { intern: 3, talos: 1 } },
           { budget: 10, pool: { intern: 3, harpy: 1, talos: 1 } },

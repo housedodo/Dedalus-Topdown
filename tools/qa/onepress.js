@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   const b = await chromium.launch(); const page = await b.newPage({ viewport: { width: 1280, height: 720 } });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(GAME); await page.waitForTimeout(800);
-  await page.evaluate(() => { DD.game.newRun(); DD.game.floorN = 1; DD.game.loadFloor(); });
+  await page.evaluate(() => { DD.game.newRun(); DD.game.floorN = DD.DATA.floors.findIndex((f) => !f.noCoffee) + 1; DD.game.loadFloor(); }); // the first floor with a coffee machine (the painted lobby has none)
   await page.waitForTimeout(1500);
   const r = await page.evaluate(async () => {
     const W = DD.world, P = DD.player; const d = DD.director; d.state = 'idle'; d.queue = []; d.markers = []; for (const e of DD.enemies.list) e.dead = true;

@@ -58,6 +58,7 @@
   /* art cohesion grade: one shared colour finish over the whole world (sprite sheets, procedural fixtures, FX) so the
      sources read as one palette: a touch less saturation and contrast, a warm fluorescent-office cast. The HUD is DOM and stays crisp. */
   #game { filter: saturate(0.86) contrast(0.94) sepia(0.07) brightness(1.02); image-rendering: pixelated; image-rendering: crisp-edges; }
+  #game.setpiece { filter: none; } /* a set-piece floor is a finished painting: it already carries its grade */
   .hud-bl { position: absolute; bottom: 18px; left: max(16px, env(safe-area-inset-left, 0px)); display: flex; align-items: flex-end; gap: 14px; }
   .hud-br { position: absolute; bottom: 18px; right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 8px; justify-items: end; max-width: 46vw; }
   .vitals { display: grid; gap: 7px; }
@@ -704,6 +705,7 @@
 <script src="src/systems.js"></script>
 <script src="src/hub.js"></script>
 <script src="src/art.js"></script>
+<script src="src/setart.js"></script>
 <script src="src/decor.js"></script>
 <script src="src/sprites.js"></script>
 <script src="src/itsprites.js"></script>

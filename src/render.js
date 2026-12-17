@@ -23,6 +23,8 @@
     vw = cv.clientWidth || window.innerWidth; vh = cv.clientHeight || window.innerHeight;
     cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
     iso.vw = vw; iso.vh = vh;
+    const W = DD.world, S = W && W.def && W.def.set && DD.decor && DD.decor.set(W.def.set);
+    if (S) { iso.zoom = Math.max(vw / S.a.w, vh / S.a.h); vig = null; return; } // set piece: the painted plate fills the screen, framed like the painting
     const raw = Math.min(vw / 1300, vh / 720) * 1.3, pick = DD.settings && DD.settings.scale; // Employee Handbook: pixel scale (auto = close camera like the reference shots)
     iso.zoom = pick && pick !== 'auto' ? +pick : Math.max(0.5, Math.min(2.5, Math.floor(raw * 4) / 4)); // snapped to quarter steps
     // art cohesion: on HiDPI screens snap to a whole number of device pixels per art pixel, so every sprite pixel is the
@@ -32,8 +34,8 @@
   };
 
   R.buildGround = function () {
-    pickMood(DD.world.def.id); amFor = null;
-    ground = DD.decor.bake(DD.world, DD.world.def, DD.game.floorN || 1);
+    pickMood(DD.world.def.set ? 'set' : DD.world.def.id); amFor = null; cv.classList.toggle('setpiece', !!DD.world.def.set);
+    ground = DD.decor.bake(DD.world, DD.world.def, DD.game.floorN || 1); R.resize(); // a set piece has its own zoom
     dcv = document.createElement('canvas'); dcv.width = ground.c.width; dcv.height = ground.c.height;
     dctx = dcv.getContext('2d'); dctx.translate(-ground.ox, -ground.oy);
     front = document.createElement('canvas'); front.width = ground.c.width; front.height = ground.c.height;
@@ -62,7 +64,7 @@
   const OCC_ALPHA = 0.42;
   const isoX = (x, y) => (x - y) * 32, isoY = (x, y) => (x + y) * 16;
   R.occludes = function (o, px, py) {
-    if (o.broken || o.open || o.kind === 'rug') return false;
+    if (o.broken || o.open || o.kind === 'rug' || o.kind === 'block') return false;
     if (!(px < o.x + o.w + 0.25 && py < o.y + o.h + 0.25) || px + py > o.x + o.w + o.y + o.h - 0.1) return false; // only things in front
     const S = o.spr && DD.propData && DD.propData[o.spr], hgt = S ? S.h - (S.fw + S.fh) * 16 : (o.z || 30);
     const L = isoX(o.x, o.y + o.h), Rr = isoX(o.x + o.w, o.y), top = isoY(o.x, o.y) - hgt - (o.zb || 0), bot = isoY(o.x + o.w, o.y + o.h);
@@ -740,6 +742,7 @@
     for (const o of DD.world.obstacles) {
       const cxo = o.x + o.w / 2, cyo = o.y + o.h / 2, tt = DD.game.time, fl = 0.85 + 0.15 * Math.sin(tt * 2 + cxo), K = o.kind, zb = o.zb || 0;
       if (K === 'pod') gl(cxo, cyo, 30 + zb, 60, 34, '#7fe8a8', 0.16 * fl);
+      else if (K === 'plate' && o.gate) gl(cxo, cyo, 46, 18, 12, o.open ? '#4ad68a' : '#ff4a3d', 0.25);
       else if (K === 'turnstile') gl(cxo, cyo, 28 + zb, 22, 16, o.open ? '#4ad68a' : '#ff4a3d', 0.3);
       else if (o.fx) gl(cxo, cyo, (o.z || 40) + 16 + zb, 30, 30, { toner: '#c9ccd2', shock: '#7fe8ff', puddle: '#8fc4d8', fire: '#ff8a3d' }[o.fx] || '#f4f0e4', (o.fx === 'paperstorm' ? 0.08 : 0.3) * fl);
     }
@@ -761,6 +764,8 @@
   // ── per-floor mood: lightmap tint + drifting atmosphere ───────────────────
   // office-life lighting: bright, warm daylight + fluorescent; each floor rolls one of its variants per visit
   const MOOD = {
+    set: { n: 10, v: [ // set pieces are painted already lit: only a breath of ambience on top
+      { nm: 'As Painted', amb: '24,28,36', a: 0.02, grade: '#ffffff', ga: 0, fog: '#ffffff', fogA: 0.015, mote: '#fff8e0' }] },
     styx: { n: 22, v: [
       { nm: 'Morning Sun', amb: '40,30,18', a: 0.08, grade: '#fff1d2', ga: 0.5, fog: '#fff0c0', fogA: 0.05, mote: '#fff8e0' },
       { nm: 'Bright Lobby', amb: '24,28,36', a: 0.08, grade: '#eef4ff', ga: 0.4, fog: '#ffffff', fogA: 0.04, mote: '#ffffff' }] },
@@ -814,7 +819,7 @@
   // soft contact shadow + cast shadow for every obstacle, painted on the floor under the depth-sorted pass
   function drawObstacleShadows() {
     for (const o of DD.world.obstacles) {
-      if (o.kind === 'stanchions') continue;
+      if (o.kind === 'stanchions' || o.set) continue; // set-piece props carry the shadows they were painted with
       const cx = o.x + o.w / 2, cy = o.y + o.h / 2, z = o.kind === 'sprite' ? Math.min(60, (DD.decor.sprite(o.spr) || { d: { h: 40 } }).d.h * 0.6) : o.kind === 'railing' ? 24 : o.z || 30;
       const glass = o.kind === 'pod' || o.kind === 'glasswall' || o.kind === 'railing';
       ctx.save(); if (o.zb) ctx.translate(0, -o.zb);
@@ -840,7 +845,7 @@
     if (!lc) { lc = document.createElement('canvas'); lg = lc.getContext('2d'); lspr = lightSprite(); }
     if (lc.width !== w || lc.height !== h) { lc.width = w; lc.height = h; }
     lg.globalCompositeOperation = 'source-over'; lg.globalAlpha = 1; lg.clearRect(0, 0, w, h);
-    const mood = curMood; lg.fillStyle = 'rgba(' + mood.amb + ',' + Math.min(0.3, mood.a + n * 0.006).toFixed(3) + ')'; lg.fillRect(0, 0, w, h);
+    const mood = curMood; lg.fillStyle = 'rgba(' + mood.amb + ',' + Math.min(0.3, mood.a + (DD.world.def && DD.world.def.set ? 0 : n * 0.006)).toFixed(3) + ')'; lg.fillRect(0, 0, w, h);
     lg.globalCompositeOperation = 'destination-out';
     const z = iso.zoom * S;
     const L = (wx, wy, zp, rad, a) => { // rad in world-ish screen px (pre-zoom)
@@ -943,7 +948,21 @@
   function drawWallExit(X) {
     const T = DD.game.time, zb = DD.world.wallBase(X.wall), o = X.wall === 'a' ? P3(X.wt, 0.02, zb) : P3(0.02, X.wt, zb), k = Math.min(1, X.t * 2), op = DD.clamp(X.in / 0.35, 0, 1);
     const R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
-    const W = X.door === 'freight' ? 60 : X.door === 'exit' ? 40 : 52, H = X.door === 'exit' ? 70 : 74;
+    const W = X.door === 'freight' ? 60 : X.door === 'exit' ? 40 : 52, H = X.plate ? X.plate.h : X.door === 'exit' ? 70 : 74;
+    if (X.plate) { // a set piece's painted elevator: the plate's own doors slide apart while you stand in front of them
+      if (X.locked) return;
+      const pl = X.plate, tm = (pl.t0 + pl.t1) / 2, gap = op * (pl.t1 - pl.t0) * 0.4;
+      const Q = (a, b) => (X.wall === 'a' ? [P3(a, 0.02, zb), P3(b, 0.02, zb), P3(b, 0.02, zb + H), P3(a, 0.02, zb + H)] : [P3(0.02, a, zb), P3(0.02, b, zb), P3(0.02, b, zb + H), P3(0.02, a, zb + H)]);
+      const dx = X.wall === 'a' ? 32 : -32, dy = 16;
+      ctx.save(); poly(ctx, Q(pl.t0, pl.t1)); ctx.fillStyle = '#14171d'; ctx.fill();
+      const lit = ctx.createLinearGradient(0, o[1] - H, 0, o[1]); lit.addColorStop(0, 'rgba(255,226,150,0.55)'); lit.addColorStop(1, 'rgba(255,226,150,0.05)'); ctx.fillStyle = lit; ctx.fill(); ctx.restore();
+      for (const [a, b, sgn] of [[pl.t0, tm - gap, -1], [tm + gap, pl.t1, 1]]) {
+        if (b - a < 0.02) continue;
+        ctx.save(); poly(ctx, Q(a, b)); ctx.clip(); ctx.drawImage(ground.c, ground.ox + sgn * gap * dx, ground.oy + sgn * gap * dy); ctx.restore();
+      }
+      const ind = X.wall === 'a' ? P3(tm, 0.02, zb + H + 12) : P3(0.02, tm, zb + H + 12); // the floor indicator over the doors lights up
+      A.glow(ctx, ind[0], ind[1], 26, 12, '#ffb020', (0.25 + 0.2 * Math.sin(T * 5)) * k);
+    } else {
     ctx.save(); ctx.translate(o[0], o[1]); ctx.transform(1, X.wall === 'a' ? 0.5 : -0.5, 0, 1, 0, 0);
     R(-W / 2 - 5, -H - 6, W + 10, H + 6, INK); // frame
     if (X.door === 'freight') {
@@ -966,6 +985,7 @@
       R(W / 2 + 7, -H * 0.55, 6, 12, INK); R(W / 2 + 8, -H * 0.55 + 1, 4, 10, '#c8ccd2'); R(W / 2 + 9, -H * 0.55 + 4, 2, 2, op > 0 ? '#ffd35a' : '#6a6e74'); // call button
     }
     ctx.restore();
+    }
     if (X.locked) return; // shut until the floor is done: no mat, ring or label
     // floor: a lit mat in front, the hold-to-enter ring, the label over the door
     const fx = sx(X.x, X.y), fy = sy(X.x, X.y) - zb, p = 0.5 + 0.5 * Math.sin(T * 4);
@@ -981,11 +1001,11 @@
   }
   function drawDoors() {
     const G = DD.game, X = G.exit; if (X && X.wall) drawWallExit(X);
-    else if (!X && G.phase === 'floor' && G.exitSpot) drawWallExit({ wall: G.exitSpot.wall, wt: G.exitSpot.t, t: 0, in: 0, door: 'exit', locked: true });
+    else if (!X && G.phase === 'floor' && G.exitSpot) drawWallExit({ wall: G.exitSpot.wall, wt: G.exitSpot.t, t: 0, in: 0, door: 'exit', locked: true, plate: G.exitSpot.plate });
     const S = DD.sideroom; if (!S.doors.length || DD.game.phase !== 'floor') return;
     for (const d of S.doors) {
       const im = uim(d.kind === 'supply' ? 'door_supply' : 'door_server'); if (!im) continue;
-      const t = d.wall === 'a' ? d.x : d.y, k = 0.78, w = im.width * k, h = im.height * k;
+      const t = d.wall === 'a' ? d.x : d.y, k = d.k || 0.78, w = im.width * k, h = im.height * k;
       const zb = DD.world.wallBase(d.wall), o = d.wall === 'a' ? P3(t, 0.02, zb) : P3(0.02, t, zb);
       ctx.save(); ctx.translate(o[0], o[1]); ctx.transform(1, d.wall === 'a' ? 0.5 : -0.5, 0, 1, 0, 0);
       ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(-w / 2 - 2, -h - 1, w + 4, h + 2); // recess
@@ -1076,7 +1096,7 @@
     drawLightmap(); drawExitArrow();
     if (DD.game.state === 'title') drawDusk();
     if (!vig) { vig = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.3, vw / 2, vh / 2, Math.max(vw, vh) * 0.7); vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(20,24,32,0.32)'); vigR = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.34, vw / 2, vh / 2, Math.max(vw, vh) * 0.68); vigR.addColorStop(0, 'rgba(160,10,10,0)'); vigR.addColorStop(1, 'rgba(190,14,14,1)'); }
-    ctx.fillStyle = vig; ctx.fillRect(0, 0, vw, vh);
+    ctx.save(); if (W.def && W.def.set) ctx.globalAlpha = 0.35; ctx.fillStyle = vig; ctx.fillRect(0, 0, vw, vh); ctx.restore(); // a set piece keeps the painting's own edges
     ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = curMood.ga * 0.12; ctx.fillStyle = curMood.grade; ctx.fillRect(0, 0, vw, vh);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.018; ctx.translate(Math.floor(Math.random() * 128), Math.floor(Math.random() * 128)); ctx.fillStyle = grain(); ctx.fillRect(-128, -128, vw + 256, vh + 256);
     ctx.restore();

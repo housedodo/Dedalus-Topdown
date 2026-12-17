@@ -74,7 +74,7 @@
     for (let pass = 0; pass < 3; pass++) {
       const free = new Uint8Array(gw * gh), seen = new Uint8Array(gw * gh);
       for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) free[i + j * gw] = W.hitsObstacle((i + 0.5) * s, (j + 0.5) * s, r) ? 0 : 1;
-      let st = -1; const cx = Math.floor(W.w / 2 / s), cy = Math.floor((W.h / 2 + 5) / s);
+      let st = -1; const cx = Math.floor(W.spawn.x / s), cy = Math.floor(W.spawn.y / s);
       for (let d = 0; d < 8 && st < 0; d++) for (let a = -d; a <= d && st < 0; a++) for (let c = -d; c <= d && st < 0; c++) { const k = cx + a + (cy + c) * gw; if (free[k]) st = k; }
       if (st < 0) return;
       const q = [st]; seen[st] = 1;

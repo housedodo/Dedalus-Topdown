@@ -29,6 +29,9 @@
     if (floorN === 1 || DD.rand() < C.supply) kinds.push('supply');
     if (floorN > 1 && DD.rand() < C.server) kinds.push('server');
     for (const kind of kinds) {
+      const fix = W.def.spots && W.def.spots[kind]; // a set piece names its side doors' spots
+      if (fix) { const x = fix.wall === 'a' ? fix.t : 2.05, y = fix.wall === 'a' ? 2.05 : fix.t; S.planned.push({ kind, wall: fix.wall, x, y, t: 0, paid: false, k: fix.k }); W.reserved.push(Object.assign(W.wallSpot(fix.wall, fix.t).rect, { side: true })); continue; }
+      if (W.def.spots) continue; // ...and has no wall to spare for the others
       for (let i = 0; i < 60; i++) {
         const wall = DD.rand() < 0.5 ? 'a' : 'b', t = DD.rr(3.5, (wall === 'a' ? W.w : W.h) - 3.5);
         const x = wall === 'a' ? t : 2.05, y = wall === 'a' ? 2.05 : t; // front point: where you stand to use it (just past the baseboard strip)

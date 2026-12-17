@@ -10,7 +10,7 @@
   L.reset = function (W) {
     const id = W.def.id;
     L.litter.length = 0; L.t = 0; L.wind = null; L.next = { drip: rr(1, 3), spark: rr(2, 5), pop: rr(0.5, 2), gust: rr(6, 12), step: 0 };
-    const n = id === 'bullpen' ? 90 : id === 'tartarus' ? 40 : 60;
+    const n = W.def.litter !== undefined ? W.def.litter : id === 'bullpen' ? 90 : id === 'tartarus' ? 40 : 60; // a painted set piece has its own scraps
     for (let i = 0; i < n; i++) {
       // clustered along walls and in corners: chaos, not a scatter plot
       const wall = DD.rand() < 0.55, x = wall ? (DD.rand() < 0.5 ? rr(1.6, 3.2) : rr(1.6, W.w - 1.6)) : rr(2, W.w - 2), y = wall ? (DD.rand() < 0.5 ? rr(1.6, W.h - 1.6) : rr(1.6, 3.2)) : rr(2, W.h - 2);

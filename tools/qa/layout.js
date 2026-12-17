@@ -29,6 +29,8 @@ const LIMITS = {
 
   const audit = () => page.evaluate(() => {
     const W = DD.world, P = DD.player, r = P.r || 0.4, s = 0.25, gw = Math.ceil(W.w / s), gh = Math.ceil(W.h / s);
+    // security gates open every few seconds: floor behind a gate is gated, not trapped, so audit with them open
+    const shut = W.obstacles.filter((o) => o.gate && !o.open); for (const o of shut) o.open = true;
     const solid = W.obstacles.filter((o) => !o.open && !o.broken && o.kind !== 'rug');
     const free = new Uint8Array(gw * gh), wide = new Uint8Array(gw * gh);
     for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
@@ -70,6 +72,14 @@ const LIMITS = {
     // off-wall props: wall furniture standing a sliver off the wall reads as floating in the iso view
     const tight = [], offwall = [], m = W.edge, d = 2 * r, WALLY = /cabinet|vending|cooler|server|rack|pigeonhole|shelf|bookcase|copier|printer|counter|burgerjoint|conveyor|board/;
     const name = (o) => o.spr || o.kind;
+    // the middle of the gap between o and q: if a body standing there would hit a third fixture, a gate or the baseboard,
+    // the pair is not a lane (pedestal rows, rope posts, props tucked against a wall)
+    const bridged = (o, q) => {
+      const mid = (a0, a1, b0, b1) => (a1 <= b0 ? (a1 + b0) / 2 : b1 <= a0 ? (b1 + a0) / 2 : (Math.max(a0, b0) + Math.min(a1, b1)) / 2);
+      const x = mid(o.x, o.x + o.w, q.x, q.x + q.w), y = mid(o.y, o.y + o.h, q.y, q.y + q.h);
+      if (x < r + m || y < r + m || x > W.w - r - m || y > W.h - r - m) return true;
+      return W.obstacles.some((t) => t !== o && t !== q && !t.broken && t.kind !== 'rug' && (t.gate || !t.open) && Math.hypot(x - DD.clamp(x, t.x, t.x + t.w), y - DD.clamp(y, t.y, t.y + t.h)) < r);
+    };
     for (const o of solid) {
       if (WALLY.test(name(o))) { const gb = o.x - m, ga = o.y - m, g = Math.min(gb, ga); if (g > 0.05 && g < 0.5) offwall.push(name(o) + (gb < ga ? ' wall b' : ' wall a') + ' +' + g.toFixed(2)); }
       for (const q of solid) { if (q === o || !(o.x < q.x || (o.x === q.x && o.y < q.y))) continue;
@@ -77,6 +87,7 @@ const LIMITS = {
         const g = gx > 0 && gy > 0 ? Math.hypot(gx, gy) : Math.max(gx, gy);
         const KICK = /swivel|desk_chair/, DESK = /partition|cubicle_desk|desk_chair/;   // kicked chairs move; the slot inside a cubicle is its chair's
         if (KICK.test(name(o)) || KICK.test(name(q)) || (DESK.test(name(o)) && DESK.test(name(q)))) continue;
+        if (g >= d && g < d + 0.45 && bridged(o, q)) continue; // a third fixture (or a gate lane) already closes the gap
         if (g >= d && g < d + 0.45) tight.push(name(o) + '|' + name(q) + ' ' + g.toFixed(2) + '@' + ((o.x + q.x) / 2 + 0.5).toFixed(0) + ',' + ((o.y + q.y) / 2 + 0.5).toFixed(0)); }
     }
     // hidden floor: walkable cells where a prop in front covers most of the standing player. render.js fades such
@@ -90,6 +101,7 @@ const LIMITS = {
     for (let a = 0; a < uses.length; a++) for (let c = a + 1; c < uses.length; c++) { const o = uses[a], q = uses[c];
       if (Math.hypot(o.x + o.w / 2 - q.x - q.w / 2, o.y + o.h / 2 - q.y - q.h / 2) < 2.4 && (o.use || o.spr) !== (q.use || q.spr)) clash.push((o.use || o.spr) + '+' + (q.use || q.spr)); }
     const total = (W.w - 2 * m) * (W.h - 2 * m) / (s * s), open = A.sizes[main] / total;
+    for (const o of shut) o.open = false;
     return { room: W.def.id, mirrored: W.mirrored, size: W.w + 'x' + W.h, obstacles: W.obstacles.length, open: +open.toFixed(2),
       lanes: +(wideTotal ? wideMain / wideTotal : 1).toFixed(2), pockets, unreachable, tight, offwall, clash,
       hidden: +(hidden / Math.max(1, mainN)).toFixed(3), fades: true, hiders: Object.entries(hiders).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, n]) => k + ':' + n) };

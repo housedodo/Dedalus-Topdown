@@ -44,6 +44,17 @@
     img.onload = () => { try { o.img = DD.crisp(img); } catch (e) { o.img = img; } o.ok = true; loaded(); }; img.onerror = loaded; img.src = d.src;
   }
   for (const k in (DD.carpetData || {})) { const img = new Image(); pending++; img.onload = () => { const c = mk(img.width, img.height), g = c.getContext('2d'); g.drawImage(img, 0, 0); CARPET[k] = g.getImageData(0, 0, img.width, img.height); loaded(); }; img.onerror = loaded; img.src = DD.carpetData[k].src; }
+  // set-piece floors (DD.setArt, built by tools/build_atrium.py): a painted background plate, depth-sorted prop cut-outs
+  // and an always-on-top front overlay, all in plate pixels; world (0,0) sits at plate pixel origin.
+  const SET = {};
+  for (const name in (DD.setArt || {})) {
+    const a = DD.setArt[name], S = (SET[name] = { a, bg: null, front: null, spr: {} });
+    const load = (src, put) => { const img = new Image(); pending++; img.onload = () => { put(img); loaded(); }; img.onerror = loaded; img.src = src; };
+    load(a.bg, (img) => (S.bg = img));
+    if (a.front) load(a.front.src, (img) => (S.front = img));
+    for (const k in a.sprites) load(a.sprites[k].src, (img) => (S.spr[k] = img));
+  }
+  D.set = (name) => SET[name] || null;
   D.ready = () => pending === 0;
   D.sprite = (k) => IMG[k];
 
@@ -269,6 +280,11 @@
   }
   D.bake = function (W, def, floorN) {
     if (!D.ready()) bakedEarly = true;
+    if (def.set && SET[def.set]) { // set piece: the plate is the whole floor, walls and all
+      const S = SET[def.set], c = mk(S.a.w, S.a.h), g = c.getContext('2d');
+      if (S.bg) g.drawImage(S.bg, 0, 0);
+      return { c, ox: -S.a.origin[0], oy: -S.a.origin[1], lamps: [], set: S };
+    }
     const w = W.w, h = W.h, pal = W.palette, dc = def.decor || {}, seed = hash(def.id) + floorN * 7919 + ((Math.random() * 1e9) | 0), r = rng32(seed);
     const AP = APRON, minX = -(h + AP) * 32 - 40, maxX = (w + AP) * 32 + 40, minY = -(WALLH + 40 + Math.max(W.wallBase('a'), W.wallBase('b'))), maxY = (w + h + 2 * AP) * 16 + 20;
     const cw = Math.ceil(maxX - minX), ch = Math.ceil(maxY - minY), shafts = [];
@@ -348,12 +364,14 @@
   // ── front cut-away walls ─────────────────────────────────────────────────
   const FH = 34;
   D.frontItems = function (W) {
+    if (W.def && W.def.set && SET[W.def.set]) return [{ set: SET[W.def.set] }];
     const out = [];
     for (let t = 0; t < W.h; t++) out.push({ d: W.w - 0.15 + t + 0.5, side: 'x', t0: t, t1: Math.min(W.h, t + 1) });
     for (let t = 0; t < W.w; t++) out.push({ d: W.h - 0.15 + t + 0.5, side: 'y', t0: t, t1: Math.min(W.w, t + 1) });
     return out;
   };
   D.drawFront = function (g, W, it) {
+    if (it.set) { const S = it.set, f = S.a.front; if (S.front && f) g.drawImage(S.front, f.x - S.a.origin[0], f.y - S.a.origin[1]); return; }
     const pal = W.palette, X = W.w, Y = W.h, T = 0.3; ZB = 0;
     if (it.side === 'x') {
       fillPoly(g, quadX(X, it.t0, it.t1, 0, FH), pal.wallB || dark(pal.wall, 0.1), 0); fillPoly(g, quadX(X, it.t0, it.t1, 0, 7), pal.base || '#2f343c', 0);
@@ -391,6 +409,23 @@
     const first = s0 <= 0.001, last = s1 >= 0.999;
     if (hitK > 0) { g.save(); g.translate((Math.random() - 0.5) * 4 * hitK, (Math.random() - 0.5) * 2 * hitK); }
     switch (o.kind) {
+      case 'block': break; // invisible collision (the plate already shows the wall or the edge of the floor)
+      case 'plate': { // a cut-out from a set piece's plate, drawn where it was painted
+        const S = SET[o.set], im = S && S.spr[o.id], a = S && S.a.sprites[o.id];
+        if (o.gate) { // turnstile flaps: shut, they block the lane; open, the plate (gates-open background) shows through
+          if (!o.open && im) g.drawImage(im, a.x - S.a.origin[0], a.y - S.a.origin[1]);
+          const c = P(o.x + o.w / 2, o.y + o.h / 2, 46); g.fillStyle = INK; g.fillRect(Math.round(c[0]) - 3, Math.round(c[1]) - 3, 6, 6);
+          g.fillStyle = o.open ? (o.clocked ? '#7fe8ff' : '#4ad68a') : '#e0443a'; g.fillRect(Math.round(c[0]) - 2, Math.round(c[1]) - 2, 4, 4);
+          break;
+        }
+        if (im) {
+          if (hitK > 0) { g.save(); g.filter = 'brightness(' + (1 + hitK * 0.8).toFixed(2) + ')'; }
+          g.drawImage(im, a.x - S.a.origin[0], a.y - S.a.origin[1]);
+          if (hitK > 0) g.restore();
+        }
+        if (o.drink && !o.drunk) { const pl = DD.player; if (pl && !pl.dead && !fPrompted(pl) && Math.hypot(pl.x - (o.x + o.w / 2), pl.y - (o.y + o.h / 2)) < 1.5) { const t2 = P(o.x + o.w / 2, o.y + o.h / 2, 90), full = pl.hp >= pl.maxHp, msg = full ? 'NOT THIRSTY' : '[F] DRINK +' + (1 + (pl.stats.coffeeBonus || 0)) + ' HP'; g.font = '9px "Press Start 2P", monospace'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#0b0e14'; g.strokeText(msg, t2[0], t2[1]); g.fillStyle = full ? '#aab' : '#cfeaff'; g.fillText(msg, t2[0], t2[1]); } }
+        break;
+      }
       case 'sprite': {
         drawSprite(g, o.spr, o.flip, o.x + o.w, o.y + o.h, 0, hitK * 0.8);
         if (o.brk && o.hp < o.maxHp && o.hp > 0) { const k = 1 - o.hp / o.maxHp, c = P(o.x + o.w / 2, o.y + o.h / 2, 0); g.save(); g.globalAlpha = 0.5 * k; A.glow(g, c[0], c[1] - 12, 18, 12, '#000000', 0.6); g.restore(); }

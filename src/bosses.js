@@ -273,8 +273,8 @@
   // ── encounter hooks ──────────────────────────────────────────────────────
   B.alive = () => DD.enemies.list.find((e) => !e.dead && e.def.role === 'Boss') || null;
   B.spawn = function (id) {
-    const P = DD.player, W = DD.world; let best = null;
-    for (let i = 0; i < 50; i++) { const p = W.randomFreePoint(6, 3, P), d = Math.hypot(p.x - P.x, p.y - P.y); if (W.elevAt(p.x, p.y) > 0) continue; if (!best || Math.abs(d - 8) < Math.abs(best.d - 8)) best = { x: p.x, y: p.y, d }; }
+    const P = DD.player, W = DD.world; let best = W.def && W.def.bossAt ? { x: W.def.bossAt.x, y: W.def.bossAt.y } : null; // a set piece seats its boss
+    for (let i = 0; i < 50 && !(W.def && W.def.bossAt); i++) { const p = W.randomFreePoint(6, 3, P), d = Math.hypot(p.x - P.x, p.y - P.y); if (W.elevAt(p.x, p.y) > 0) continue; if (!best || Math.abs(d - 8) < Math.abs(best.d - 8)) best = { x: p.x, y: p.y, d }; }
     if (!best) best = { x: W.w / 2, y: W.h / 2 - 5 };
     const e = DD.enemies.spawn(id, best.x, best.y); e.hold = 2.4; e.face = Math.atan2(P.y - e.y, P.x - e.x);
     DD.fx.ring(e.x, e.y, 0.3, 3, '#ffd35a', 0.6, 5); DD.fx.addShake(6);

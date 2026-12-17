@@ -82,6 +82,31 @@ remove edge fringes, scale it to the 74 px person and wire it into the game.
 
 Magenta sheets (`#FF00FF`) are keyed out with despill: edge pixels that still lean magenta become the outline ink. New enemy sheets follow the IT-department layout (`tools/build_it.py`): one row per character, four poses per row (idle, wind-up, attack, hurt), a title line above each row.
 
+## Set pieces: a painted floor
+
+Floor 1 (`styx`, the Ground Floor Atrium) is not procedural: it is the painted mockup itself, laid on the engine's
+grid. A floor def opts in with `set: 'atrium'` plus a fixed `size`, `spawn`, `bossAt` and `spots` (exit, supply door,
+alarm). Rebuild after editing either JSON file:
+
+```
+python3 tools/build_atrium.py [--debug OUTDIR]   # about 50 s; --debug writes plate.png, bg_open.png, cutouts.png
+```
+
+- **Grid.** The mockup must be exact 2:1 isometric (32 × 16 px per tile). `origin` in `atrium-props.json` is the
+  pixel of world (0,0); every footprint is in tiles.
+- **Cleanup** (`atrium-clean.json`, applied in order). A region is a rect or polygon `r` and one fill:
+  exemplar inpainting (default; `R` search radius, `box` source rect, `dist` locality, `redo` to refill pixels an
+  earlier region wrote), `dx`/`dy` copy (`dark` copies only dark cool pixels: a chair without its floor), or `flat`
+  with `col` and `noise`. Straight lines are rebuilt afterwards: `trim: [[sgn, c]]` slides the brass line
+  `2y - sgn·x = c` through the region, `mat: {L, T}` rebuilds a floor mat, `desk: {x, front, lip}` copies a counter's
+  front edge along its own 2:1 line, `desk: {x, back, clear}` turns warm smears above a desk's back edge into carpet.
+- **Props.** Each prop has a footprint `at: [x0, y0, x1, y1]` and height `h`. With `sprite: true` it is cut from the
+  plate (convex hull of the footprint box minus a carpet colour model) and depth-sorted with actors; `col` overrides
+  its collision box. `gates` are turnstiles (flap sprite drawn while shut), `front` is one polygon drawn above
+  everything (front walls, lounge), `blocks` are invisible collision.
+- **Engine.** The set floor gets a neutral light mood, no CSS colour grade (`#game.setpiece`), zoom = cover and a
+  camera clamped to the painting. `litter` in the floor def sets how many loose sheets spawn (Floor 1: 12).
+
 ## Reference palette (sampled from the game)
 
 | Role | Hex |

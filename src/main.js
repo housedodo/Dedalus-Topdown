@@ -138,7 +138,7 @@
   G.placeExit = function () {
     if (G.phase === 'floor') stopClock();
     const W = DD.world, P = DD.player; let best = null;
-    if (G.phase === 'floor' && G.exitSpot) G.exit = W.exitFrom(G.exitSpot, 'EXIT', 'exit'); // the door planned at load opens
+    if (G.phase === 'floor' && G.exitSpot) { G.exit = W.exitFrom(G.exitSpot, 'EXIT', G.exitSpot.door || 'exit'); G.exit.plate = G.exitSpot.plate || null; } // the door planned at load opens
     else { // fallback: a lit pad on the floor, as far from the player as possible
       for (let i = 0; i < 40; i++) {
         const p = W.randomFreePoint(0, 3, null), d = Math.hypot(p.x - P.x, p.y - P.y);
@@ -157,11 +157,13 @@
   // EXIT sign) until the floor is done, then placeExit opens it.
   function planExit() {
     const W = DD.world; G.exitSpot = null;
+    const fixed = W.def.spots && W.def.spots.exit; // a set piece's exit is one of its painted doors
+    if (fixed) { G.exitSpot = Object.assign({}, fixed); W.reserved.push(Object.assign({}, W.wallSpot(fixed.wall, fixed.t).rect, { exit: true })); return; }
     // reachability is tested from where the player will actually stand: the raw spawn point can sit inside a cubicle
     // (W.resolve pushes the player out later), and a blocked start cell failed every candidate (bullpen: 6 of 9 loads)
-    let sx0 = W.w / 2, sy0 = W.h / 2 + 5;
+    let sx0 = W.spawn.x, sy0 = W.spawn.y;
     for (let rad = 0; rad < 6 && W.hitsObstacle(sx0, sy0, 0.45); rad += 0.5)
-      for (let a = 0; a < 12; a++) { const x = W.w / 2 + Math.cos(a * Math.PI / 6) * rad, y = W.h / 2 + 5 + Math.sin(a * Math.PI / 6) * rad; if (!W.hitsObstacle(x, y, 0.45)) { sx0 = x; sy0 = y; break; } }
+      for (let a = 0; a < 12; a++) { const x = W.spawn.x + Math.cos(a * Math.PI / 6) * rad, y = W.spawn.y + Math.sin(a * Math.PI / 6) * rad; if (!W.hitsObstacle(x, y, 0.45)) { sx0 = x; sy0 = y; break; } }
     // small loose props (plants, bins, coolers, filing cabinets, boxes) may be cleared out of a doorway; fixtures may not
     const loose = (o) => !o.obj && !o.use && !o.tier && o.kind !== 'wall' && o.w * o.h < 2.2 &&
       !/partition|wall|counter|cubicle|glass|rail|server|rack|array|pod|desk|table|stanch|turnstile|conveyor/.test(o.spr || o.kind || '');
@@ -200,7 +202,7 @@
     DD.enemies.clear(); DD.combat.clear(); DD.hazards.reset(); DD.fx.reset(); DD.input.reset();
     DD.props.reset(); DD.bosses.reset(); DD.sideroom.reset(); DD.props.spawnFloor(def); planExit(); DD.sideroom.plan(G.floorN); DD.sys.onFloorLoad();
     G.par = Math.round((def.par || 0) * (G.parMul || 1)); G.overtime = false; G.clockOff = false; G.clockAt = 0; G.bossBeaten = false; G.slowT = 0; dir.otT = 0;
-    P.x = W.w / 2; P.y = W.h / 2 + 5; P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.charges = P.maxCharges(); P.invuln = 1; P.iframe = 0;
+    P.x = W.spawn.x; P.y = W.spawn.y; P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.charges = P.maxCharges(); P.invuln = 1; P.iframe = 0;
     W.resolve(P);
     DD.render.buildGround(); DD.live.reset(W); DD.loot.spawnFloor(G.floorN);
     dir.start(def);
@@ -264,7 +266,7 @@
     DD.props.reset(); DD.bosses.reset(); DD.sideroom.reset(); G.overtime = false; G.clockOff = false; G.par = 0;
     DD.player.reset(); DD.enemies.clear(); DD.combat.clear(); DD.fx.reset(); G.bp = D().blueprints[0]; G.floorN = 1;
     DD.world.load(D().floors[0], 1, G.bp); DD.hazards.reset(); DD.render.buildGround(); DD.live.reset(DD.world);
-    DD.player.x = DD.world.w / 2; DD.player.y = DD.world.h / 2 + 5;
+    DD.player.x = DD.world.spawn.x; DD.player.y = DD.world.spawn.y;
   };
   G.onPlayerDeath = function () { G.deadT = 1.3; G.timeScale = 0.3; DD.fx.addShake(14); };
   G.skipFloor = function () { if (DD.sys.meet) DD.sys.meet.left = 0; if (G.objective) G.objective.have = G.objective.need; for (const e of DD.enemies.list) e.dead = true; dir.queue = []; dir.markers = []; dir.wave = dir.def.waves.length - 1; dir.state = 'between'; dir.t = 0; };
@@ -311,8 +313,15 @@
     G.camX = (G.camX === undefined || snap) ? tx : G.camX + (tx - G.camX) * k;
     G.camY = (G.camY === undefined || snap) ? ty : G.camY + (ty - G.camY) * k;
     const sh = DD.fx.shake;
-    iso.camSX = iso.sx(G.camX, G.camY) + (sh ? (Math.random() - 0.5) * sh * 2 : 0);
-    iso.camSY = iso.sy(G.camX, G.camY) + (sh ? (Math.random() - 0.5) * sh * 2 : 0);
+    iso.camSX = iso.sx(G.camX, G.camY); iso.camSY = iso.sy(G.camX, G.camY); setClamp();
+    if (sh) { iso.camSX += (Math.random() - 0.5) * sh * 2; iso.camSY += (Math.random() - 0.5) * sh * 2; }
+  }
+  // a set-piece floor is one painted plate: the view never leaves it (render.js zooms so the plate covers the screen)
+  function setClamp() {
+    const W = DD.world, S = W.def && W.def.set && DD.decor.set(W.def.set), iso = DD.iso; if (!S || G.phase !== 'floor') return;
+    const z = iso.zoom, hw = iso.vw / 2 / z, hh = iso.vh / 2 / z, x0 = -S.a.origin[0], y0 = -S.a.origin[1], x1 = x0 + S.a.w, y1 = y0 + S.a.h;
+    iso.camSX = hw * 2 >= S.a.w ? (x0 + x1) / 2 : DD.clamp(iso.camSX, x0 + hw, x1 - hw);
+    iso.camSY = hh * 2 >= S.a.h ? (y0 + y1) / 2 : DD.clamp(iso.camSY, y0 + hh, y1 - hh);
   }
 
   // which track: muzak off the clock, synth-bass combat on a floor, its own track for a boss and for overtime
@@ -338,7 +347,7 @@
     }
     DD.fx.updateReal(real);
     if (G.state !== 'title') updateCamera(real, false);
-    else { titleT += real; const W = DD.world; G.camX = W.w / 2 + Math.sin(titleT * 0.05) * 6; G.camY = W.h / 2 + Math.cos(titleT * 0.037) * 4; DD.iso.camSX = DD.iso.sx(G.camX, G.camY); DD.iso.camSY = DD.iso.sy(G.camX, G.camY); } // slow lobby pan behind the title
+    else { titleT += real; const W = DD.world; G.camX = W.w / 2 + Math.sin(titleT * 0.05) * 6; G.camY = W.h / 2 + Math.cos(titleT * 0.037) * 4; DD.iso.camSX = DD.iso.sx(G.camX, G.camY); DD.iso.camSY = DD.iso.sy(G.camX, G.camY); setClamp(); } // slow lobby pan behind the title
     DD.render.draw();
     DD.ui.update();
     DD.audio.music(musicState(), G.state === 'paused' || G.state === 'dead');
@@ -358,7 +367,7 @@
     // Show a lit-but-idle arena behind the title screen.
     G.bp = D().blueprints[0]; G.floorN = 1;
     DD.world.load(D().floors[0], 1, G.bp); DD.hazards.reset(); DD.render.buildGround();
-    DD.player.x = DD.world.w / 2; DD.player.y = DD.world.h / 2 + 5; updateCamera(0, true);
+    DD.player.x = DD.world.spawn.x; DD.player.y = DD.world.spawn.y; updateCamera(0, true);
     DD.menus.boot();
     requestAnimationFrame(frame);
   };

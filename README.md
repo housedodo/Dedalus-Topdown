@@ -198,6 +198,10 @@ plus optional `callout`, `paper`, `recoil`, `sweet`, and on heavies `fullMul`, `
 - `python3 tools/build_tiles.py` (Pillow, numpy, scipy) cuts `assets/office-sheet.webp` into `src/tiles.js`.
 - `python3 tools/build_ui.py` cuts `assets/ui-sheet-*.jpg` (menus, weapons, FX, breakroom, Mailroom, bosses, props,
   overtime UI) into `src/uiart.js`.
+- `python3 tools/build_atrium.py` builds Floor 1 (a painted set piece) from `assets/sets/atrium-mockup.webp` into
+  `src/setart.js`: it removes the mockup's people by the regions in `atrium-clean.json`, cuts the props, gates and
+  front overlay listed in `atrium-props.json` into sprites, and writes collision. See
+  [docs/ART_PIPELINE.md](docs/ART_PIPELINE.md#set-pieces-a-painted-floor).
 - Internal enemy ids `styx`, `harpy`, `talos`, `siren` are legacy keys only and never shown to players.
 
 ## Testing

@@ -89,7 +89,9 @@
     if (Gm.reward.room !== 'standard') setTimeout(() => { if (Gm.state === 'run' && Gm.phase === 'floor') DD.ui.banner(rm.name.toUpperCase(), rm.desc, 2600, true); }, 2700);
   };
   function planAlarm() {
-    const W = DD.world, cfg = D().fireAlarm;
+    const W = DD.world, cfg = D().fireAlarm, fix = W.def.spots && W.def.spots.alarm;
+    if (fix) { S.alarm = { wall: fix.wall, t: fix.t, x: fix.wall === 'a' ? fix.t : 2.05, y: fix.wall === 'a' ? 2.05 : fix.t, used: false, cfg }; return; }
+    if (W.def.spots) return;
     for (let i = 0; i < 60; i++) {
       const wall = DD.rand() < 0.5 ? 'a' : 'b', t = DD.rr(3, (wall === 'a' ? W.w : W.h) - 3);
       const x = wall === 'a' ? t : 2.05, y = wall === 'a' ? 2.05 : t, r = Object.assign({}, W.wallSpot(wall, t).rect, { side: true, alarm: true });
@@ -383,7 +385,7 @@
     if (Gm.phase !== 'floor' || !Gm.reward || Gm.state !== 'run' || S.stayOn()) return;
     const X = Gm.exit && Gm.exit.wall ? { wall: Gm.exit.wall, t: Gm.exit.wt } : (!Gm.exit && Gm.exitSpot ? Gm.exitSpot : null); if (!X) return;
     const info = S.rewardInfo(Gm.reward), zb = DD.world.wallBase(X.wall), o = X.wall === 'a' ? h.P3(X.t, 0.02, zb) : h.P3(0.02, X.t, zb);
-    const bx = o[0], by = o[1] - 122 + Math.sin(Gm.time * 2.4) * 3, open = !!Gm.exit;
+    const bx = o[0], by = o[1] - (Gm.exitSpot && Gm.exitSpot.plate ? 146 : 122) + Math.sin(Gm.time * 2.4) * 3, open = !!Gm.exit; // over a painted elevator's floor indicator
     ctx.save(); ctx.globalAlpha = open ? 1 : 0.85;
     ctx.fillStyle = h.INK; ctx.beginPath(); ctx.arc(bx, by, 17, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = info.color; ctx.beginPath(); ctx.arc(bx, by, 15, 0, Math.PI * 2); ctx.fill();

@@ -207,7 +207,7 @@
     if (I.buffered('f', 0.25) && !P.dead && DD.loot && DD.loot.interact(P)) I.consume('f'); // pickups, vending machine, counter
     if (I.buffered('f', 0.25) && !P.dead) {
       for (const o of W.obstacles) { // water coolers: one cup each, +1 HP
-        if (o.kind !== 'sprite' || !/cooler/.test(o.spr) || o.drunk || Math.hypot(P.x - (o.x + o.w / 2), P.y - (o.y + o.h / 2)) > 1.5) continue;
+        if (!(o.drink || (o.kind === 'sprite' && /cooler/.test(o.spr))) || o.drunk || Math.hypot(P.x - (o.x + o.w / 2), P.y - (o.y + o.h / 2)) > 1.5) continue;
         I.consume('f');
         if (P.hp < P.maxHp) { o.drunk = true; const h = Math.min(1 + P.stats.coffeeBonus, P.maxHp - P.hp); P.hp += h; DD.fx.float(P.x, P.y - 0.4, '+' + h + ' HP', '#9be08a', 20); DD.fx.float(o.x + o.w / 2, o.y + o.h / 2, 'Glug glug', '#8fc4d8', 14); DD.fx.heal(P.x, P.y, false); DD.audio.play('ui'); }
         else DD.fx.float(o.x + o.w / 2, o.y + o.h / 2, 'Not thirsty', '#aab', 14);
