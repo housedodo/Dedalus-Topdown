@@ -101,6 +101,7 @@
       return false;
     }
     if (e.elite || e.auraT > 0) { dmg = DD.sys.eliteDamage(e, dmg, o); if (dmg < 0) return false; } // policy / manager aura
+    if (e.busy && !o.dot) dmg *= DD.enemies.ambush(e); // hit while on the phone / dozing: BLINDSIDED
     if (e.vuln) dmg *= 1.5;
     if (e.coverK > 0 && !o.dot) { dmg *= e.coverK; DD.fx.float(e.x, e.y - 0.4, 'COVER', '#cfd6dc', 12); DD.audio.play('block'); } // ducked behind a desk
     e.hp -= dmg; e.flash = 0.09; e.lastHit = G.time; e.whiteF = (DD.render.frameN || 0) + 1; // 1 frame solid white, then the tint
@@ -138,6 +139,7 @@
       else DD.fx.gore(e.x, e.y, ang, def.paper ? 5 : 3, def.gore, false);
       DD.audio.play(o.crit ? 'crit' : 'hit');
     }
+    if (!o.dot) DD.enemies.noise(e.x, e.y, DD.DATA.ai.busy.shout); // a fight is heard by whoever is near
     if (e.hp <= 0) C.killEnemy(e, o);
     return true;
   };

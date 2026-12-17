@@ -329,6 +329,34 @@
     if (e.flash > 0 && !white) { ctx.globalAlpha = 0.35; ctx.drawImage(whiteOf(key, im), Math.round(-im.width * ax), Math.round(-im.height + 3 + bob)); ctx.globalAlpha = 1; }
     return true;
   }
+  // busy staff (enemies.js E.seedBusy): a small icon over the head; a yellow "?" grows as they start to notice
+  function drawBusy(e) {
+    const k = e.busy.kind, T = e.clock, hy = -e.def.hgt - 14, t2 = (s) => { ctx.strokeText(s, 0, 0); ctx.fillText(s, 0, 0); };
+    ctx.save(); ctx.translate(0, hy); ctx.scale(1.4, 1.4); ctx.lineJoin = 'round'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (e.sus > 0.2) { // half-noticed
+      const k2 = Math.min(1, e.sus); ctx.font = '700 ' + Math.round(14 + k2 * 10) + 'px Oswald, Impact, sans-serif';
+      ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.fillStyle = '#ffd35a'; ctx.globalAlpha = 0.5 + 0.5 * k2; t2('?');
+    } else if (k === 'doze') { // z z z drifting up
+      ctx.font = '700 12px Oswald, Impact, sans-serif'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.fillStyle = '#cfe0ff';
+      for (let i = 0; i < 3; i++) { const p = (T * 0.6 + i / 3) % 1; ctx.save(); ctx.globalAlpha = Math.sin(p * Math.PI); ctx.translate(6 + p * 10, -p * 16); ctx.scale(0.7 + p * 0.5, 0.7 + p * 0.5); t2('z'); ctx.restore(); }
+    } else if (k === 'coffee') { // mug with steam
+      ctx.fillStyle = '#f4f1e8'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.fillRect(-5, -4, 10, 9); ctx.strokeRect(-5, -4, 10, 9);
+      ctx.beginPath(); ctx.arc(6, 0, 3, -Math.PI / 2, Math.PI / 2); ctx.stroke(); ctx.fillStyle = '#7a4a2a'; ctx.fillRect(-4, -3, 8, 2);
+      ctx.strokeStyle = 'rgba(240,240,240,0.8)'; ctx.lineWidth = 1.5;
+      for (let i = -1; i <= 1; i += 2) { ctx.beginPath(); for (let j = 0; j <= 6; j++) { const y = -6 - j * 2, x = i * 2 + Math.sin(T * 4 + j * 0.9 + i) * 1.6; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+    } else { // phone / chat: a speech bubble with dots (chat partners take turns)
+      const on = k === 'phone' || Math.floor(T * 0.8 + (e.seed > 3.14 ? 1 : 0)) % 2 === 0;
+      if (on) {
+        ctx.fillStyle = '#fffaf0'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(0, -2, 11, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-3, 4); ctx.lineTo(-6, 9); ctx.lineTo(1, 4.5); ctx.fill();
+        ctx.fillStyle = INK; const n = Math.floor(T * 3) % 4;
+        for (let i = 0; i < n; i++) ctx.fillRect(-6 + i * 5, -3, 2.5, 2.5);
+        if (k === 'phone') { ctx.fillStyle = '#2a2f3a'; ctx.fillRect(12, 2, 4, 8); }
+      }
+    }
+    ctx.restore();
+  }
   R.frameN = 0;
   function drawEnemy(e) {
     const x = sx(e.x, e.y), y = sy(e.x, e.y), v = updVis(e, e.x, e.y, e.face), boss = e.def.role === 'Boss';
@@ -349,6 +377,7 @@
       ctx.strokeStyle = 'rgba(143,232,255,0.85)'; ctx.fillStyle = 'rgba(143,232,255,0.12)'; ctx.lineWidth = 3; ctx.globalAlpha *= 0.7 + 0.3 * Math.sin(e.clock * 8);
       ctx.beginPath(); ctx.ellipse(0, -e.def.hgt * 0.5, e.r * 56 + 8, e.def.hgt * 0.62, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.globalAlpha = 1;
     }
+    if (e.busy) drawBusy(e); // unaware: what they're busy with, and the "?" while they half-notice the player
     if ((e.state === 'stun' || (e.state === 'staggered' && e.stagger > 0.4)) && e.spawnT <= 0) { // daze: stars + a swirl circling the head
       const hy = -e.def.hgt - 4, T = e.clock * 5;
       ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(220,226,236,0.85)'; ctx.beginPath(); ctx.ellipse(0, hy, 17, 5, 0, 0, TAU); ctx.stroke();

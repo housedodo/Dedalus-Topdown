@@ -2,12 +2,26 @@
  * Each AI is a small state machine registered under a key; enemies.json-style defs in data.js pick one via `ai:`.
  * To add a new enemy: add a def in data.js (+ a shape in render.js). To add a new BEHAVIOUR: add an entry to AI below.
  * Every attack follows the same readable rhythm: windup (telegraph on the floor) → active → recover.
+ *
+ * Crowd rules on top of the per-enemy machines (tuning in DATA.ai):
+ *   attack tokens  only a few enemies may wind up at once (melee weigh 1, ranged 0.5); the rest wait a step further out
+ *                  and sometimes feint. Bosses and the VP ignore the limit.
+ *   surround ring  melee chasers are given evenly spaced spots on a ring around the player and walk round to them,
+ *                  so a crowd comes from several sides instead of queueing behind each other.
+ *   ranged sense   shooters only fire with a clear line (they side-step to find one); anyone backpedalling into a
+ *                  corner shoves the player off and slips out; the HR Rep shields whoever is nearest the player
+ *                  and runs from the player toward her colleagues.
+ *   unaware        the first wave of a floor starts busy (phone, coffee, dozing, chatting). They notice the player
+ *                  by sight (cone + clear line), by hearing (close by, or a swing nearby) or by being hit (double
+ *                  damage: BLINDSIDED). A "!" and a short alert beat, then they shout and wake those around them.
  */
 (function () {
   'use strict';
   const DD = (window.DD = window.DD || {});
   const E = (DD.enemies = { list: [] });
   const AI = (E.AI = {});
+  const CFG = () => DD.DATA.ai;
+  const TAU = Math.PI * 2;
 
   // telegraph length: generous in the lobby, tight in the executive suite, shrinking further on later loops; Heat shortens it too
   const AREA_TELE = [1.3, 1.12, 1.0, 0.88];
@@ -32,9 +46,17 @@
     const P = DD.player, d = Math.hypot(P.x - e.x, P.y - e.y);
     return d < range + P.r && (d < e.r + 0.3 || Math.abs(DD.angleDiff(ang, Math.atan2(P.y - e.y, P.x - e.x))) < arc / 2);
   };
+  // can a thrown/fired object get from a to b? Samples the obstacle map along the segment, skipping both bodies
+  function clearLine(ax, ay, bx, by, r0, r1) {
+    const W = DD.world, d = Math.hypot(bx - ax, by - ay); if (d < 0.01) return true;
+    const t0 = (r0 + 0.05) / d, t1 = 1 - (r1 || 0) / d;
+    for (let t = t0; t < t1; t += 0.25 / d) if (W.hitsObstacle(ax + (bx - ax) * t, ay + (by - ay) * t, 0.12)) return false;
+    return true;
+  }
+  const seesPlayer = (e) => { const P = DD.player; return clearLine(e.x, e.y, P.x, P.y, e.r, P.r); };
 
-  E.h = { speedOf, walk, sameLevel, chase, hitCircle, inCone, tempo }; // shared with bosses.js
-  E.clear = () => { E.list.length = 0; };
+  E.h = { speedOf, walk, sameLevel, chase, hitCircle, inCone, tempo, clearLine }; // shared with bosses.js
+  E.clear = () => { E.list.length = 0; E.ringT = 0; };
   E.aliveCount = () => { let n = 0; for (const e of E.list) if (!e.dead) n++; return n; };
 
   E.spawn = function (id, x, y, opts) {
@@ -44,16 +66,174 @@
       id, def, x, y, r: def.r, hp: def.hp * hpScale, maxHp: def.hp * hpScale, kvx: 0, kvy: 0, state: 'chase', t: 0, dur: 0, cd: 0, face: 0, lock: 0,
       flash: 0, poise: def.poise, stagger: 0, shield: 0, shieldSrc: null, burnT: 0, burnDps: 0, burnAcc: 0, slowT: 0, slowAmt: 0, hasteT: 0, hasteMul: 1,
       spawnT: opts && opts.noEmerge ? 0 : 0.55, dead: false, tele: null, vuln: false, clock: DD.rand() * 10, seed: DD.rand() * 6.28, lastHit: -9, tethers: null,
+      cornerT: 0, shoveCd: 0, fleeCd: 0, busy: null, sus: 0, wakeT: -1, alertT: 0,
     };
     AI[def.ai].init(e);
     DD.sys.maybeElite(e, opts); // Middle Manager / Protected by Policy / Remote Worker
+    if (opts && opts.busy && def.role !== 'Boss') { e.busy = { kind: opts.busy, t: 0 }; e.state = 'busy'; e.face = opts.face !== undefined ? opts.face : DD.rand() * TAU; }
     E.list.push(e);
     if (DD.menus) DD.menus.noteSeen(id); // Personnel Files: staff dossier unlocks
     return e;
   };
 
+  // ── unaware staff: the first wave of a floor is caught doing something else ──────────────────────────
+  const BUSY = ['phone', 'coffee', 'doze', 'phone', 'coffee'];
+  E.seedBusy = function (ids) { // spawns the planned first wave in place, busy, away from the player; returns how many
+    const B = CFG().busy, W = DD.world, P = DD.player; if (!B.wave0 || !ids || !ids.length) return 0;
+    let prev = null, n = 0;
+    const freeAt = (x, y) => !W.hitsObstacle(x, y, 0.9) && Math.hypot(x - P.x, y - P.y) >= B.minFrom;
+    while (ids.length && n < DD.DATA.run.maxAlive) {
+      const id = ids.shift(); let spot = null, face, kind = DD.pick(BUSY);
+      if (prev && !prev.paired && DD.rand() < B.pair) { // a colleague stops by for a chat
+        for (let i = 0; i < 10 && !spot; i++) { const a = DD.rand() * TAU, d = DD.rr(1.2, 1.7), x = prev.x + Math.cos(a) * d, y = prev.y + Math.sin(a) * d; if (freeAt(x, y)) spot = { x, y }; }
+        if (spot) { face = Math.atan2(prev.y - spot.y, prev.x - spot.x); kind = 'chat'; prev.busy.kind = 'chat'; prev.face = face + Math.PI; prev.paired = true; }
+      }
+      if (!spot) spot = W.randomFreePoint(B.minFrom, 2.5, P);
+      const e = E.spawn(id, spot.x, spot.y, { noEmerge: true, busy: kind, face });
+      prev = e; n++;
+    }
+    return n;
+  };
+  function wake(e, delay) { if (e.busy && e.wakeT < 0) e.wakeT = Math.max(0, delay || 0); }
+  E.noise = function (x, y, R) { // a swing, a hit, a shout: busy staff within R look up (the nearer, the sooner)
+    for (const e of E.list) if (e.busy && !e.dead) { const d = Math.hypot(e.x - x, e.y - y); if (d < R) wake(e, 0.08 + d * 0.05); }
+  };
+  E.ambush = function (e) { // combat.js: the first hit on someone busy. Returns the damage multiplier.
+    if (!e.busy) return 1;
+    e.busy = null; e.wakeT = -1; e.state = 'alert'; e.alertT = 0.01; E.noise(e.x, e.y, CFG().busy.shout);
+    DD.fx.float(e.x, e.y - 0.6, 'BLINDSIDED!', '#ffd35a', 18);
+    return CFG().busy.sneak;
+  };
+  function busyUpdate(e, dt) {
+    const B = CFG().busy, P = DD.player, G = DD.game, dx = P.x - e.x, dy = P.y - e.y, dist = Math.hypot(dx, dy);
+    e.busy.t += dt;
+    if (e.wakeT >= 0) { e.wakeT -= dt; if (e.wakeT <= 0) alert(e); return; }
+    if (G.overtime || e.busy.t > B.maxT || dist < B.hear) { wake(e, 0.15); return; }
+    let seen = false;
+    if (dist < B.see && e.busy.kind !== 'doze' && Math.abs(DD.angleDiff(e.face, Math.atan2(dy, dx))) < B.cone / 2) {
+      e.losT = (e.losT || 0) - dt;
+      if (e.losT <= 0) { e.losT = 0.15; e.losOk = seesPlayer(e); }
+      seen = e.losOk;
+    }
+    e.sus = seen ? e.sus + dt * B.notice * (1.4 - dist / B.see) : Math.max(0, e.sus - dt * 0.6);
+    if (e.sus >= 1) wake(e, 0);
+  }
+  function alert(e) {
+    e.busy = null; e.wakeT = -1; e.sus = 0; e.state = 'alert'; e.alertT = CFG().busy.alert;
+    DD.fx.float(e.x, e.y - 0.7, '!', '#ff5a46', 26); DD.audio.play('ui');
+    E.noise(e.x, e.y, CFG().busy.shout); // "HEY!" — the people around them look up too
+  }
+
+  // ── attack tokens: how many may be winding up / attacking at the same moment ──────────────────────────
+  const ATK = { windup: 1, lunge: 1, swing: 1, cwind: 1, charge: 1 };
+  const weightOf = (e) => (e.def.ai === 'shooter' || e.def.ai === 'auditor' ? CFG().rangedWeight : 1);
+  function tokenCap() {
+    const c = CFG().tokens, G = DD.game, n = (G.floorN || 1) - 1;
+    return c[Math.min(n, c.length - 1)] + (G.overtime ? 1 : 0) + (G.heat >= 2 ? 1 : 0);
+  }
+  function mayAttack(e) {
+    if (e.def.role === 'Boss' || e.def.ai === 'elite') return true;
+    let used = 0;
+    for (const a of E.list) if (a !== e && !a.dead && a.def.role !== 'Boss' && ATK[a.state]) used += weightOf(a);
+    return used + weightOf(e) <= tokenCap() + 0.01;
+  }
+
+  // ── surround ring: evenly spaced spots around the player for the melee chasers ─────────────────────────
+  const RINGED = { rusher: 1, bruiser: 1 };
+  function assignRing() {
+    const P = DD.player, m = [];
+    for (const e of E.list) if (!e.dead && e.spawnT <= 0 && !e.busy && e.state !== 'alert' && RINGED[e.def.ai] && sameLevel(e) && Math.hypot(e.x - P.x, e.y - P.y) < CFG().ringNear) m.push(e);
+    for (const e of E.list) if (!m.includes(e)) e.slotA = undefined;
+    const n = m.length; if (!n) return;
+    for (const e of m) e.ringA = Math.atan2(e.y - P.y, e.x - P.x);
+    m.sort((a, b) => a.ringA - b.ringA);
+    const step = TAU / n; let cx = 0, cy = 0;
+    m.forEach((e, i) => { const o = e.ringA - i * step; cx += Math.cos(o); cy += Math.sin(o); });
+    const base = n > 1 ? Math.atan2(cy, cx) : m[0].ringA; // rotate the ring to sit closest to where everyone already is
+    m.forEach((e, i) => { e.slotA = base + i * step; });
+  }
+  // melee may only start an attack from (near) its own ring spot, so a crowd really does come from several sides.
+  // A spot it cannot reach in 2.5 s stops mattering.
+  function onStation(e, dt) {
+    if (e.slotA === undefined) { e.offT = 0; return true; }
+    const P = DD.player, off = Math.abs(DD.angleDiff(Math.atan2(e.y - P.y, e.x - P.x), e.slotA)) > CFG().slotTol;
+    e.offT = off ? (e.offT || 0) + dt : 0;
+    return !off || e.offT > 2.5;
+  }
+  // walk toward this enemy's ring spot at radius R; goes round the player rather than through them.
+  // Far away, or with no spot, it is a plain chase with the old wobble.
+  function approach(e, dist, ang, R, speed, dt) {
+    const P = DD.player, W = DD.world;
+    if (e.slotA === undefined || dist > R + 7) { chase(e, ang + Math.sin(e.clock * 3 + e.seed) * 0.35, speed, dt); return; }
+    let a = e.slotA, ok = false;
+    for (const off of [0, 0.45, -0.45, 0.9, -0.9]) { // the spot may be in a desk or the wall: try either side of it
+      const t = a + off; if (!W.hitsObstacle(P.x + Math.cos(t) * R, P.y + Math.sin(t) * R, e.r)) { a = t; ok = true; break; }
+    }
+    if (!ok) { chase(e, ang, speed, dt); return; }
+    const cur = Math.atan2(e.y - P.y, e.x - P.x), diff = DD.angleDiff(a, cur);
+    if (Math.abs(diff) > 0.8 && dist < R + 2.5) a = cur + Math.sign(diff) * 0.8; // go round, along the ring
+    const tx = P.x + Math.cos(a) * R, ty = P.y + Math.sin(a) * R, d = Math.hypot(tx - e.x, ty - e.y);
+    if (d < 0.3) return; // on station
+    chase(e, Math.atan2(ty - e.y, tx - e.x), speed * (d < 1 ? 0.55 : 1), dt);
+  }
+
+  // ── backpedallers: cornered → shove and slip out ───────────────────────────────────────────────────────
+  // call with the result of the retreat walk; returns true when it started a shove
+  function cornered(e, blocked, dist, dt) {
+    const C = CFG();
+    e.cornerT = blocked ? e.cornerT + dt : Math.max(0, e.cornerT - dt * 2);
+    if (e.cornerT > C.cornered && dist < C.shove.r + 1.4 && e.shoveCd <= 0) {
+      e.state = 'shove'; e.t = 0; e.dur = C.shove.windup * tempo(); e.cornerT = 0; return true;
+    }
+    return false;
+  }
+  // shared states for shooter / auditor / buffer. Returns true when it ran this frame.
+  function defensive(e, dt, ang, dist) {
+    const C = CFG(), P = DD.player, W = DD.world;
+    e.shoveCd -= dt; e.fleeCd -= dt;
+    if (e.state === 'shove') {
+      e.t += dt; e.face = ang;
+      e.tele = { kind: 'circle', x: e.x, y: e.y, r: C.shove.r, t: e.t, T: e.dur };
+      if (e.t >= e.dur) {
+        e.tele = null; e.shoveCd = C.shove.cd;
+        DD.fx.ring(e.x, e.y, 0.3, C.shove.r, '#ffd35a', 0.25, 3); DD.audio.play('block');
+        if (hitCircle(e.x, e.y, C.shove.r)) {
+          W.move(P, Math.cos(ang) * C.shove.push, Math.sin(ang) * C.shove.push); DD.fx.float(P.x, P.y, 'SHOVED', '#ffd35a', 14);
+          if (C.shove.dmg > 0) DD.combat.hurtPlayer(C.shove.dmg, e.x, e.y);
+        }
+        // slip out along the wall, on whichever side has room
+        let best = ang + Math.PI;
+        for (const s of [1, -1]) { const a = ang + s * Math.PI / 2; if (!W.hitsObstacle(e.x + Math.cos(a) * 2, e.y + Math.sin(a) * 2, e.r)) { best = a; break; } }
+        e.state = 'escape'; e.t = 0; e.lock = best;
+      }
+      return true;
+    }
+    if (e.state === 'escape') {
+      e.t += dt; e.face = e.lock;
+      if (walk(e, e.lock, speedOf(e) * 1.8, dt) || e.t > C.shove.escape) { e.state = 'move'; e.cd = Math.max(e.cd, 0.5); }
+      return true;
+    }
+    if (e.state === 'flee') {
+      e.t += dt;
+      let away = ang + Math.PI, n = 0, cx = 0, cy = 0;
+      for (const a of E.list) if (a !== e && !a.dead && !a.busy && a.def.ai !== 'buffer') { cx += a.x; cy += a.y; n++; }
+      if (n) { // run away, leaning toward the colleagues (they'll cover her)
+        const ta = Math.atan2(cy / n - e.y, cx / n - e.x);
+        if (Math.abs(DD.angleDiff(ta, ang)) > 1.2) away = Math.atan2(Math.sin(away) + Math.sin(ta) * 0.8, Math.cos(away) + Math.cos(ta) * 0.8);
+      }
+      e.face = away;
+      const b = walk(e, away, speedOf(e) * C.flee.speed, dt);
+      if (cornered(e, b, dist, dt)) return true;
+      if (e.t > C.flee.time || dist > e.def.buffer.keepD) { e.state = 'move'; e.fleeCd = C.flee.cd; }
+      return true;
+    }
+    return false;
+  }
+
   E.update = function (dt) {
     const P = DD.player, list = E.list;
+    E.ringT = (E.ringT || 0) - dt;
+    if (E.ringT <= 0) { E.ringT = CFG().ringEvery; assignRing(); }
     for (const e of list) {
       if (e.dead) continue;
       e.clock += dt; e.flash = Math.max(0, e.flash - dt);
@@ -79,13 +259,19 @@
         const f = 1 - Math.min(1, dt * (DD.hazards.at('wet', e.x, e.y) ? 2.5 : 9)); e.kvx *= f; e.kvy *= f; // wet floor: knockback glides
         if (Math.abs(e.kvx) + Math.abs(e.kvy) < 0.05) e.kvx = e.kvy = 0;
       }
+      if (e.busy) { busyUpdate(e, dt); continue; } // on the phone, at the coffee machine, dozing, chatting
       if (e.def.role !== 'Boss' && e.def.poise < 10 && e.stagger <= 0 && (e.state === 'chase' || e.state === 'move' || e.state === 'lunge') && DD.hazards.at('wet', e.x, e.y) && DD.rand() < dt * (e.state === 'lunge' ? 6 : 0.9)) {
         DD.combat.stagger(e, 0.9); e.kvx += Math.cos(e.face) * 4; e.kvy += Math.sin(e.face) * 4; // slipped on the wet floor
         DD.fx.float(e.x, e.y, 'SLIP!', '#8fc4d8', 15); DD.fx.puff(e.x, e.y, '#8fc4d8', 6, 3, 0.4, 6); DD.audio.play('block');
       }
       if (e.stagger > 0) {
         e.stagger -= dt;
-        if (e.stagger <= 0) { e.tele = null; AI[e.def.ai].reset(e); }
+        if (e.stagger <= 0) { e.tele = null; e.alertT = 0; AI[e.def.ai].reset(e); }
+        continue;
+      }
+      if (e.alertT > 0) { // the "!" beat after noticing the player: turn, no attack yet
+        e.alertT -= dt; e.face = Math.atan2(P.y - e.y, P.x - e.x);
+        if (e.alertT <= 0) { e.alertT = 0; AI[e.def.ai].reset(e); }
         continue;
       }
       AI[e.def.ai].update(e, dt);
@@ -106,17 +292,29 @@
   };
 
   // ───────────────────────── RUSHER (Spartoi Intern) ─────────────────────────
+  // takes a ring spot just inside lunge range; without a token it waits a step further out and now and then feints
   AI.rusher = {
-    init(e) { e.state = 'chase'; e.cd = DD.rr(0.3, 1.0); },
+    init(e) { e.state = 'chase'; e.cd = DD.rr(0.3, 1.0); e.waitT = 0; },
     reset(e) { e.state = 'chase'; e.cd = Math.max(e.cd, 0.4); },
     update(e, dt) {
-      const P = DD.player, d = e.def.rusher;
+      const P = DD.player, d = e.def.rusher, C = CFG();
       const dx = P.x - e.x, dy = P.y - e.y, dist = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
       switch (e.state) {
-        case 'chase':
-          e.face = ang; e.cd -= dt;
-          chase(e, ang + Math.sin(e.clock * 3 + e.seed) * 0.35, speedOf(e), dt);
-          if (dist < d.range && e.cd <= 0 && sameLevel(e)) { e.state = 'windup'; e.t = 0; e.dur = d.windup * tempo(); e.lock = ang; }
+        case 'chase': {
+          e.face = ang; e.cd -= dt; e.waitT -= dt;
+          if (dist < d.range && e.cd <= 0 && sameLevel(e) && onStation(e, dt)) {
+            if (mayAttack(e)) { e.state = 'windup'; e.t = 0; e.dur = d.windup * tempo(); e.lock = ang; break; }
+            e.cd = DD.rr(0.25, 0.55); e.waitT = 0.8; // no token: hang back
+            if (DD.rand() < C.feint) { e.state = 'feint'; e.t = 0; e.lock = ang; break; }
+          }
+          const R = e.waitT > 0 ? d.range + C.waitR : d.range * 0.8;
+          approach(e, dist, ang, R, speedOf(e) * (e.waitT > 0 && dist < R ? 0.7 : 1), dt);
+          break;
+        }
+        case 'feint': // a twitch toward the player and straight back: no telegraph, no hit
+          e.t += dt; e.face = e.lock;
+          walk(e, e.t < 0.12 ? e.lock : e.lock + Math.PI, speedOf(e) * (e.t < 0.12 ? 2.2 : 1.4), dt);
+          if (e.t >= 0.32) { e.state = 'chase'; }
           break;
         case 'windup':
           e.t += dt;
@@ -136,27 +334,43 @@
           e.t += dt;
           if (e.t >= d.recover) { e.state = 'chase'; e.cd = d.cd; }
           break;
+        default: e.state = 'chase';
       }
     },
   };
 
   // ───────────────────────── SHOOTER (Karo Kevin) ─────────────────────────
+  // keeps to its band; fires only with a clear line, otherwise side-steps until it has one
   AI.shooter = {
-    init(e) { e.state = 'move'; e.cd = DD.rr(0.6, 1.6); e.orbit = DD.rand() < 0.5 ? -1 : 1; },
+    init(e) { e.state = 'move'; e.cd = DD.rr(0.6, 1.6); e.orbit = DD.rand() < 0.5 ? -1 : 1; e.losT = 0; e.losOk = true; e.blindT = 0; e.peek = null; },
     reset(e) { e.state = 'move'; e.cd = Math.max(e.cd, 0.6); },
     update(e, dt) {
       const P = DD.player, d = e.def.shooter;
       const dx = P.x - e.x, dy = P.y - e.y, dist = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
+      if (defensive(e, dt, ang, dist)) return;
       switch (e.state) {
         case 'move': {
           e.face = ang;
-          let mv = ang, sp = speedOf(e);
-          if (dist < d.minD) { mv = ang + Math.PI; sp *= 1.15; }
+          e.losT -= dt; if (e.losT <= 0) { e.losT = 0.15; e.losOk = seesPlayer(e); }
+          let mv = ang, sp = speedOf(e), retreat = false;
+          if (dist < d.minD) { mv = ang + Math.PI; sp *= 1.15; retreat = true; }
+          else if (!e.losOk && dist < d.maxD + 4) { // blocked: head for the nearest side spot that has a clear shot
+            e.blindT -= dt;
+            if (e.blindT <= 0 || !e.peek) { e.blindT = 0.5; e.peek = peekSpot(e, ang); }
+            if (e.peek) { mv = Math.atan2(e.peek.y - e.y, e.peek.x - e.x); if (Math.hypot(e.peek.x - e.x, e.peek.y - e.y) < 0.3) e.peek = null; }
+            else { mv = ang + (e.orbit * Math.PI) / 2; e.searchT = (e.searchT || 0) + dt; if (e.searchT > 2.2) { e.searchT = 0; e.orbit *= -1; } } // none: circle the player, turning back now and then
+          }
           else if (dist > d.maxD) mv = ang;
           else { mv = ang + (e.orbit * Math.PI) / 2; sp *= 0.7; }
-          if (walk(e, mv, sp, dt)) e.orbit *= -1;
+          if (e.losOk) { e.blindT = 0; e.peek = null; }
+          const b = walk(e, mv, sp, dt);
+          if (retreat) { if (cornered(e, b, dist, dt)) break; } else if (b) e.orbit *= -1;
           e.cd -= dt;
-          if (e.cd <= 0 && dist < d.maxD + 3) { e.state = 'windup'; e.t = 0; e.dur = d.windup * tempo(); e.lock = ang; }
+          if (e.cd <= 0 && dist < d.maxD + 3) {
+            if (!e.losOk) e.cd = 0.15;
+            else if (mayAttack(e)) { e.state = 'windup'; e.t = 0; e.dur = d.windup * tempo(); e.lock = ang; }
+            else e.cd = DD.rr(0.3, 0.6);
+          }
           break;
         }
         case 'windup':
@@ -177,9 +391,20 @@
           e.t += dt;
           if (e.t >= d.recover) { e.state = 'move'; e.cd = d.cd * DD.rr(0.85, 1.15); }
           break;
+        default: e.state = 'move';
       }
     },
   };
+
+  // the nearest free spot beside the shooter (1.2 to 4 tiles out, either side) with a clear line to the player
+  function peekSpot(e, ang) {
+    const P = DD.player, W = DD.world;
+    for (const r of [1.2, 2.2, 3.2, 4.2]) for (const s of [e.orbit, -e.orbit]) {
+      const a = ang + s * Math.PI / 2, x = e.x + Math.cos(a) * r, y = e.y + Math.sin(a) * r;
+      if (!W.hitsObstacle(x, y, e.r + 0.05) && clearLine(e.x, e.y, x, y, e.r, 0) && clearLine(x, y, P.x, P.y, e.r, P.r)) { e.orbit = s; return { x, y }; }
+    }
+    return null;
+  }
 
   // ───────────────────────── AUDITOR (IT Compliance) ─────────────────────────
   // keeps its distance; scans the player (telegraph ring follows, then locks), then stamps an ACCESS DENIED field that
@@ -190,15 +415,20 @@
     update(e, dt) {
       const P = DD.player, d = e.def.auditor;
       const dx = P.x - e.x, dy = P.y - e.y, dist = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
+      if (defensive(e, dt, ang, dist)) return;
       switch (e.state) {
         case 'move': {
           e.face = ang;
-          let mv = ang + (e.orbit * Math.PI) / 2, sp = speedOf(e) * 0.7;
-          if (dist < d.keepD - 1.5) { mv = ang + Math.PI; sp = speedOf(e); }
+          let mv = ang + (e.orbit * Math.PI) / 2, sp = speedOf(e) * 0.7, retreat = false;
+          if (dist < d.keepD - 1.5) { mv = ang + Math.PI; sp = speedOf(e); retreat = true; }
           else if (dist > d.keepD + 2.5) { mv = ang; sp = speedOf(e) * 0.9; }
-          if (walk(e, mv, sp, dt)) e.orbit *= -1;
+          const b = walk(e, mv, sp, dt);
+          if (retreat) { if (cornered(e, b, dist, dt)) break; } else if (b) e.orbit *= -1;
           e.cd -= dt;
-          if (e.cd <= 0 && dist < d.range) { e.state = 'windup'; e.t = 0; e.dur = d.windup * tempo(); e.cx = P.x; e.cy = P.y; }
+          if (e.cd <= 0 && dist < d.range) {
+            if (mayAttack(e)) { e.state = 'windup'; e.t = 0; e.dur = d.windup * tempo(); e.cx = P.x; e.cy = P.y; }
+            else e.cd = DD.rr(0.3, 0.6);
+          }
           break;
         }
         case 'windup':
@@ -216,26 +446,33 @@
           e.t += dt;
           if (e.t >= d.recover) { e.state = 'move'; e.cd = d.cd * DD.rr(0.85, 1.15); }
           break;
+        default: e.state = 'move';
       }
     },
   };
 
   // ───────────────────────── BRUISER (Security Guard) ─────────────────────────
   AI.bruiser = {
-    init(e) { e.state = 'chase'; e.cd = DD.rr(0.8, 1.6); },
+    init(e) { e.state = 'chase'; e.cd = DD.rr(0.8, 1.6); e.waitT = 0; },
     reset(e) { e.state = 'chase'; e.cd = Math.max(e.cd, 0.6); },
     update(e, dt) {
-      const P = DD.player, d = e.def.bruiser;
+      const P = DD.player, d = e.def.bruiser, C = CFG();
       const dx = P.x - e.x, dy = P.y - e.y, dist = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
       switch (e.state) {
-        case 'chase':
-          e.face = ang; e.cd -= dt;
-          chase(e, ang, speedOf(e), dt);
-          if (dist < d.range && e.cd <= 0 && sameLevel(e)) {
-            e.state = 'windup'; e.t = 0; e.dur = d.windup * tempo();
-            e.cx = e.x + Math.cos(ang) * d.reach; e.cy = e.y + Math.sin(ang) * d.reach; e.face = ang;
+        case 'chase': {
+          e.face = ang; e.cd -= dt; e.waitT -= dt;
+          if (dist < d.range && e.cd <= 0 && sameLevel(e) && onStation(e, dt)) {
+            if (mayAttack(e)) {
+              e.state = 'windup'; e.t = 0; e.dur = d.windup * tempo();
+              e.cx = e.x + Math.cos(ang) * d.reach; e.cy = e.y + Math.sin(ang) * d.reach; e.face = ang;
+              break;
+            }
+            e.cd = DD.rr(0.3, 0.6); e.waitT = 0.9;
           }
+          const R = e.waitT > 0 ? d.range + C.waitR : d.range * 0.75;
+          approach(e, dist, ang, R, speedOf(e), dt);
           break;
+        }
         case 'windup':
           e.t += dt;
           e.tele = { kind: 'circle', x: e.cx, y: e.cy, r: d.radius, t: e.t, T: e.dur };
@@ -252,25 +489,30 @@
           e.t += dt;
           if (e.t >= d.recover) { e.state = 'chase'; e.cd = d.cd; }
           break;
+        default: e.state = 'chase';
       }
     },
   };
 
   // ───────────────────────── BUFFER (HR Rep) ─────────────────────────
+  // shields the colleagues nearest the player (the weakest first among equals); runs from the player toward the others
   AI.buffer = {
     init(e) { e.state = 'move'; e.cd = DD.rr(1.5, 3); e.tethers = []; e.orbit = DD.rand() < 0.5 ? -1 : 1; },
     reset(e) { e.state = 'move'; e.cd = Math.max(e.cd, 1); },
     update(e, dt) {
-      const P = DD.player, d = e.def.buffer;
+      const P = DD.player, d = e.def.buffer, C = CFG();
       const dx = P.x - e.x, dy = P.y - e.y, dist = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
       e.tethers = e.tethers.filter((t) => !t.dead && t.shield > 0 && t.shieldSrc === e);
+      if (defensive(e, dt, ang, dist)) return;
       switch (e.state) {
         case 'move': {
           e.face = ang;
-          let mv = ang + (e.orbit * Math.PI) / 2, sp = speedOf(e) * 0.6;
-          if (dist < d.keepD - 1.5) { mv = ang + Math.PI; sp = speedOf(e); }
+          if (dist < C.flee.r && e.fleeCd <= 0) { e.state = 'flee'; e.t = 0; DD.fx.float(e.x, e.y - 0.5, 'NOPE', '#c9a2ff', 13); break; }
+          let mv = ang + (e.orbit * Math.PI) / 2, sp = speedOf(e) * 0.6, retreat = false;
+          if (dist < d.keepD - 1.5) { mv = ang + Math.PI; sp = speedOf(e); retreat = true; }
           else if (dist > d.keepD + 3) { mv = ang; sp = speedOf(e) * 0.8; }
-          if (walk(e, mv, sp, dt)) e.orbit *= -1;
+          const b = walk(e, mv, sp, dt);
+          if (retreat) { if (cornered(e, b, dist, dt)) break; } else if (b) e.orbit *= -1;
           e.cd -= dt;
           if (e.cd <= 0 && candidates(e, d).length) { e.state = 'cast'; e.t = 0; e.dur = d.windup * tempo(); }
           break;
@@ -290,15 +532,17 @@
             e.state = 'move'; e.cd = d.cd;
           }
           break;
+        default: e.state = 'move';
       }
     },
   };
+  // who gets the shield: in range of the HR Rep, ranked by how close they are to the player, weakest first among equals
   function candidates(e, d) {
-    const out = [];
+    const P = DD.player, out = [];
     for (const a of E.list) {
-      if (a === e || a.dead || a.spawnT > 0 || a.shield > 0 || a.def.ai === 'buffer') continue;
-      const dist = Math.hypot(a.x - e.x, a.y - e.y);
-      if (dist < d.range) out.push([dist, a]);
+      if (a === e || a.dead || a.spawnT > 0 || a.busy || a.shield > 0 || a.def.ai === 'buffer') continue;
+      if (Math.hypot(a.x - e.x, a.y - e.y) >= d.range) continue;
+      out.push([Math.hypot(a.x - P.x, a.y - P.y) + 3 * (a.hp / a.maxHp), a]);
     }
     out.sort((p, q) => p[0] - q[0]);
     return out.map((p) => p[1]);
@@ -371,6 +615,7 @@
           e.t += dt;
           if (e.t >= 0.7) { e.state = 'idle'; e.cd = d.cd * rate; }
           break;
+        default: e.state = 'idle';
       }
     },
   };

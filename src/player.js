@@ -266,7 +266,7 @@
         if (P.t < a.startup) { P.atkAng = P.aim; walk(0.3); }
         else if (P.t < aEnd) {
           if (!P.swingStarted) {
-            P.swingStarted = true;
+            P.swingStarted = true; DD.enemies.noise(P.x, P.y, DD.DATA.ai.busy.noise); // busy staff hear the swing
             P.swing = { ang: P.atkAng, range: a.range, arc: a.arc, t: 0, T: a.active + 0.14, kind: a.kind, strike: a.strike, w: weapon(), spin: a.ticks > 1, counter: a.counter, finisher: a.finisher };
             if (a.finisher) DD.fx.ring(P.x, P.y, 0.4, a.range * 0.8, '#ffe9a0', 0.18, 2);
             DD.audio.play(a.kind === 'heavy' ? 'heavy' : 'swing');

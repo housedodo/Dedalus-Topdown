@@ -198,6 +198,7 @@
     W.resolve(P);
     DD.render.buildGround(); DD.live.reset(W); DD.loot.spawnFloor(G.floorN);
     dir.start(def);
+    if (dir.plan.length) DD.enemies.seedBusy(dir.plan[0]); // the first wave is already in the room, busy (wave 1 queue keeps the rest)
     G.floorLabel = 'Floor ' + G.floorN + ' • ' + def.name;
     G.state = 'run'; G.clearT = 0; G.deadT = 0; G.timeScale = 1; G.floorStart = G.time;
     if (DD.menus) DD.menus.autosave(); // time card punched at the start of every floor

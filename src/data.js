@@ -46,6 +46,34 @@
       maxHeat: 3,
     },
 
+    // ───────────────────────── ENEMY CROWD AI (enemies.js) ─────────────────────────
+    ai: {
+      tokens: [2, 2, 3, 3, 4],     // attacks allowed at once, by floor (the last entry for deeper floors); +1 in overtime, +1 at Heat 2+
+      rangedWeight: 0.5,           // a shooter / auditor wind-up uses half a token
+      waitR: 1.4,                  // melee without a token wait this much further out than their attack range
+      feint: 0.3,                  // chance a refused intern fakes a lunge
+      ringEvery: 0.25,             // seconds between surround-ring reassignments
+      ringNear: 9,                 // only chasers within this many tiles join the ring
+      slotTol: 0.6,                // radians off their ring spot a melee may still start an attack from
+      cornered: 0.45,              // seconds a backpedaller can be pinned before it shoves
+      shove: { windup: 0.45, r: 1.5, push: 1.8, dmg: 0, cd: 3.5, escape: 0.45 },
+      flee: { r: 3.6, time: 1.2, speed: 1.3, cd: 3.5 }, // HR Rep runs when the player gets this close
+      busy: {
+        wave0: true,               // the first wave of each floor starts unaware
+        minFrom: 8,                // placed at least this far from the player's entrance
+        pair: 0.45,                // chance the next one is chatting with the previous one
+        hear: 3.0,                 // walks right up to them: noticed
+        see: 7,                    // sight range, inside a cone in front of them, with a clear line
+        cone: deg(120),
+        notice: 2.6,               // how fast being in sight fills the "?" meter
+        noise: 6.5,                // a swing is heard this far
+        shout: 5,                  // someone who notices wakes the people this close
+        alert: 0.5,                // the "!" beat before they act
+        sneak: 2,                  // damage multiplier on the first hit while unaware
+        maxT: 30,                  // they look up on their own after this long
+      },
+    },
+
     // ───────────────────────── PLAYER ─────────────────────────
     player: {
       hp: 10, speed: 6.4, radius: 0.32, invuln: 1.3, buffer: 0.14, comboReset: 0.55,

@@ -120,6 +120,23 @@ are randomly mirrored. Floors are randomly furnished with interactive props:
 - **Water coolers**: [F] for +1 HP, or smash them into a slip puddle.
 - **Filing cabinets**: destructible cover that bursts into a paper storm.
 
+## How the staff fight (`src/enemies.js`, tuning in `DATA.ai`)
+
+- **Caught off guard.** A floor's first wave is already in the room when you arrive, busy: on the phone, getting
+  coffee, dozing, or chatting in pairs. They notice you when you walk right up, when you stand in front of them with a
+  clear line of sight (a yellow **?** fills first), or when they hear a swing or a fight nearby. A **!** and a short
+  beat later they act, and they wake the people around them. Your first hit on someone still busy does double damage
+  (**BLINDSIDED!**). Overtime wakes everyone.
+- **Taking turns.** Only a few may wind up an attack at once: 2 on Floors 1-2, 3 on Floors 3-4, 4 deeper, +1 in
+  overtime and at Heat 2+. Ranged wind-ups count as half. The rest wait a step further out, and interns sometimes
+  fake a lunge. Bosses and the VP ignore the limit.
+- **Surrounding you.** Interns and guards are given evenly spaced spots on a ring around you and walk round to them.
+  They only attack from near their spot (or after 2.5 s of failing to reach it), so a crowd comes from several sides.
+- **Shooters need a clear shot.** With a desk in the way they step to the nearest side spot that has one, or circle you.
+- **Cornered backpedallers shove.** A shooter, IT Auditor or HR Rep pinned against a wall telegraphs a ring, shoves you
+  back and slips out along the wall.
+- **The HR Rep** shields the colleagues closest to you (the most hurt first) and runs from you toward the others.
+
 ## Bosses
 
 | Boss | Phase 1 | Phase 2 (at half HP) |
