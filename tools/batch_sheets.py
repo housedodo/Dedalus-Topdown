@@ -21,7 +21,7 @@ Character animation sheets are not packed here: their grid is the layout (send t
 """
 import json, math, os, re, sys
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import import_sprites as IS
@@ -203,7 +203,17 @@ def fit_silhouette(keyed, m, orig):
     return Image.fromarray(out, 'RGBA'), sc
 
 
-def cut(img, sh, S, only):
+def sharpen(im, percent=90, colors=48):
+    """--sharpen: for painted redesigns that read soft at game size (Stevie in the Mailroom). A light unsharp mask on the
+    colour (alpha untouched), then a flat palette of `colors` tones with no dither, so gradients become crisp steps
+    without the pink halo a stronger sharpen leaves on edges."""
+    a = np.array(im.convert('RGBA'))
+    rgb = Image.fromarray(a[..., :3]).filter(ImageFilter.UnsharpMask(radius=1, percent=percent, threshold=1))
+    q = rgb.quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
+    return Image.fromarray(np.dstack([np.array(q), a[..., 3]]), 'RGBA')
+
+
+def cut(img, sh, S, only, crisp=()):
     a = np.array(img.resize((SIZE, SIZE), Image.LANCZOS).convert('RGBA'))
     done = []
     for s in sh['slots']:
@@ -226,6 +236,8 @@ def cut(img, sh, S, only):
                 print('note  %-10s %-22s slot %02d: redesign drawn at %.0f%% of the old size, refitted to the old silhouette' % (s['cat'], s['key'], s['n'], 100 * g))
         if s['cat'] == 'carpets': orig = IS.decode(S[s['cat']][s['key']]['src'])
         res, note = IS.convert(crop, s['cat'], orig)
+        if s['key'] in crisp:
+            res = sharpen(res); note += ' (sharpened)'
         os.makedirs(os.path.join(IS.OVR, s['cat']), exist_ok=True)
         res.save(os.path.join(IS.OVR, s['cat'], s['key'] + '.png'))
         done.append(s['key'])
@@ -234,13 +246,15 @@ def cut(img, sh, S, only):
 
 
 def do_import(args):
-    sheet_id, only, files = None, set(), []
+    sheet_id, only, files, crisp = None, set(), [], set()
     it = iter(args)
     for a in it:
         if a == '--sheet':
             sheet_id = int(next(it))
         elif a == '--only':
             only = set(next(it).split(','))
+        elif a == '--sharpen':
+            crisp = set(next(it).split(','))
         else:
             files.append(a)
     L = json.load(open(LAYOUT)); S = IS.stores()
@@ -253,7 +267,7 @@ def do_import(args):
         else:
             e, sh = identify(img, L, S); why = 'recognised by its labels (difference %.0f)' % e
         print('%s: sheet %02d %s, %s' % (os.path.basename(f), sh['id'], sh['name'], why))
-        cut(img, sh, S, only)
+        cut(img, sh, S, only, crisp)
     IS.build_js()
 
 

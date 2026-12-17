@@ -133,7 +133,7 @@ redesign may spill out of its old box). The magenta cast that WebP/JPEG leaves o
 refitted to the old sprite's silhouette: scaled so its height matches the old one (capped by the canvas width), centred
 on the old centre and standing on the old baseline. Canvas size, hitboxes and placement in game therefore stay the same;
 the importer prints a note when a redesign was drawn much larger or smaller than its slot.
-Each cut goes through the same `convert()` as `import_sprites.py`. `--only key,key` imports selected slots.
+Each cut goes through the same `convert()` as `import_sprites.py`. `--only key,key` imports selected slots. `--sharpen key,key` gives painted redesigns that read soft at game size a light unsharp mask and a flat 48-tone palette (used for Stevie in the Mailroom: `--only stv_drink,stv_shrug,stv_sit --sharpen stv_drink,stv_shrug,stv_sit`).
 Re-running `make` changes the layout file, so only re-make the sheets when you are not waiting on redesigns.
 Tested: renamed, resized (1024x1060) and JPEG'd sheets are recognised and round-trip with a median shape match of 0.99.
 
