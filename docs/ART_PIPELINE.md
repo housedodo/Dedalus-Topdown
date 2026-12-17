@@ -154,3 +154,11 @@ Every world sprite goes through one pass when it decodes, so art from different 
 - **Held weapon**: the icon is shrunk to its in-hand size once (smoothly), hardened and outlined, then drawn at 1:1, so
   its pixels are the same size as the character's instead of three times finer.
 Nothing is written back to the files: a redesign dropped into `assets/overrides/` gets the same treatment automatically.
+
+## Retired decor (sheet 14)
+
+The props on sheet 14 (`bin`, `bin_full`, `clipboard`, `corkboard`, `diner_bin`, `dinerset`, `fern`, `floormat`, `palm`,
+`papers`, `paperstack`, `pillar`, `plant`) have no redesign yet, so no layout places them: they were taken out of the
+floor, Mailroom and Burger Joint layouts, the back-wall `strip` weights and the entrance mats. Their base art is still
+in `src/tiles.js`, so a redesigned sheet 14 can be imported and the props placed again.
+`assets/redesign/sheet_03_food.png` had a sliver of the thermos from slot 02 painted out of the donut slot.

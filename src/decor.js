@@ -296,8 +296,7 @@
       g.strokeStyle = pal.trim; g.lineWidth = 2; poly(g, [P(x0 + 0.12, y0 + 0.12), P(x1 - 0.12, y0 + 0.12), P(x1 - 0.12, y1 - 0.12), P(x0 + 0.12, y1 - 0.12)]); g.stroke();
       g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1; poly(g, [P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)]); g.stroke();
     }
-    // floor marks: entrance mats and a little paper, nothing more
-    for (const m of (dc.mats || [])) { const mx = w / 2 + (W.mirrored ? m[1] : m[0]), my = h / 2 + (W.mirrored ? m[0] : m[1]); drawSprite(g, 'floormat', false, mx + 0.5, my + 0.5, 0); }
+    // floor marks: a little paper, nothing more (the entrance mats were retired with the decor sheet)
     for (let n = 0; n < (dc.litter || 14); n++) {
       const x = 1.5 + r() * (w - 3), y = 1.5 + r() * (h - 3);
       if (W.elevAt(x, y) > 0) continue;
@@ -324,7 +323,7 @@
     for (const t of W.tiers) for (const s of t.stairs) drawStairs(g, s, t.z, tierTex, pal);
 
     // 5) props along the back walls (sheet sprites; facing into the room)
-    const list = [], stripT = dc.strip || { cabinet_grey: 2, plant: 2, cooler_a: 1, box: 1, bin: 1 };
+    const list = [], stripT = dc.strip || { cabinet_grey: 2, cooler_a: 1, box: 1 };
     for (const wall of ['a', 'b']) {
       const len = wall === 'a' ? w : h;
       let prev = null;

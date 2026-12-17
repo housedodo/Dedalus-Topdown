@@ -247,8 +247,8 @@
         decor: {
           carpet: 'check', contrast: 0.9, wallFirst: 'curtain', wall: ['curtain', 'curtain', 'picture', 'clock'], wallB: ['elevator', 'elevator', 'picture', 'clock', 'elevator', 'sign'], sign: 'RECEPTION',
           runners: [{ cx0: -1.8, cx1: 1.8, cy0: -14, cy1: 14 }, { cx0: -14, cx1: 14, cy0: -5.8, cy1: -3.3 }],
-          mats: [[-5.4, -12.8], [4.4, -12.8]], litter: 8,
-          strip: { palm: 1, plant: 1, cooler_a: 1, cabinet_beige: 3, bin: 1 },
+          litter: 8,
+          strip: { cooler_a: 1, cabinet_beige: 3 },
         },
         obstacles: [
           // security line across the hall: rope, gates, x-ray, gates, rope
@@ -261,14 +261,12 @@
           // reception desks and the queue
           { kind: 'counter', cx: 0, cy: -10, w: 7, h: 1.2 }, { kind: 'counter', cx: 10.6, cy: -8.6, w: 1.2, h: 4.2, opt: true },
           { kind: 'stanchions', cx: -5.4, cy: -7, w: 4, h: 0.3, opt: true }, { kind: 'stanchions', cx: 5.4, cy: -7, w: 4, h: 0.3, opt: true },
-          { spr: 'plant', cx: -4.4, cy: -10.2 }, { spr: 'plant', cx: 4.4, cy: -10.2 },
           // waiting lounge behind a low glazed wall
           ...wall(-14.3, 5, -5.5, 5, [[-9.6, -7.6]], { z: 28, extra: { glazed: 60 } }),
           { kind: 'sofa', cx: -10.8, cy: 7.2, w: 2.8, h: 0.95 }, { kind: 'sofa', cx: -13.6, cy: 10.4, w: 0.95, h: 2.8 }, { kind: 'ctable', cx: -10.6, cy: 10.2, w: 1.7, h: 1.0 },
-          { kind: 'sofa', cx: -9.4, cy: 13.6, w: 2.8, h: 0.95, opt: true }, { spr: 'palm', cx: -6.4, cy: 6.4 },
+          { kind: 'sofa', cx: -9.4, cy: 13.6, w: 2.8, h: 0.95, opt: true },
           // a second lounge by the elevators
           { kind: 'sofa', cx: 10.4, cy: 12, w: 2.8, h: 0.95, opt: true }, { kind: 'ctable', cx: 10.4, cy: 9.8, w: 1.7, h: 1.0, opt: true },
-          { spr: 'palm', cx: 13.6, cy: 7.4 }, { spr: 'palm', cx: 6.8, cy: 12.6 },
           { spr: 'cooler_a', brk: true, cx: 3.8, cy: 4.4 }, { spr: 'cabinet_grey', cx: 13.6, cy: -4, flip: true },
         ],
         hazards: [{ type: 'wet', cx: -5.5, cy: 4.4, r: 1.2 }, { type: 'wet', cx: 6.5, cy: -3.8, r: 1.1 }],
@@ -287,7 +285,7 @@
         decor: {
           carpet: 'check', contrast: 0.85, wall: ['window', 'window', 'cork', 'window', 'clock', 'window'], wallB: ['window', 'cork', 'window', 'whiteboard', 'window'],
           runners: [{ worn: true, cx0: -2.2, cx1: 2.2, cy0: -14, cy1: 14 }, { worn: true, cx0: -14, cx1: 14, cy0: -2.2, cy1: -0.8 }], litter: 18,
-          strip: { cabinet_grey: 4, copier: 1, cooler_a: 1, plant: 2, box_pallet: 1, bin_full: 1, printer: 1 },
+          strip: { cabinet_grey: 4, copier: 1, cooler_a: 1, box_pallet: 1, printer: 1 },
         },
         obstacles: [
           // cubicle rows either side of the main aisle
@@ -305,9 +303,9 @@
           ...wall(6.4, -7, 14.3, -7, [[9.4, 11.4]], { z: 26, extra: { glazed: 62 } }),
           { spr: 'copier', brk: true, obj: true, jammed: true, cx: 9.2, cy: -13 },
           { spr: 'copier', brk: true, obj: true, jammed: true, cx: -3.6, cy: 4.4 }, { spr: 'copier', brk: true, obj: true, jammed: true, cx: 3.4, cy: -8.6 }, { spr: 'printer', brk: true, cx: 11.6, cy: -13.4 }, { spr: 'shredder', brk: true, cx: 13.4, cy: -11.2, flip: true },
-          { spr: 'cooler_b', brk: true, cx: 6.95, cy: -13.4 }, { spr: 'plant', cx: 13.6, cy: -8.2 },
+          { spr: 'cooler_b', brk: true, cx: 6.95, cy: -13.4 },
           // break corner by the aisle
-          { spr: 'cooler_a', brk: true, cx: -3.6, cy: 13.4 }, { spr: 'plant', cx: -5.2, cy: 13.6 }, { spr: 'cabinet_grey', cx: 1.6, cy: 13.8 },
+          { spr: 'cooler_a', brk: true, cx: -3.6, cy: 13.4 }, { spr: 'cabinet_grey', cx: 1.6, cy: 13.8 },
         ],
         hazards: [{ type: 'cord', cx: 0.2, cy: -6.8, r: 1.0 }, { type: 'cord', cx: -4.4, cy: 4.4, r: 0.9 }, { type: 'cord', cx: 4.4, cy: 10, r: 0.9 }],
         rules: [{ type: 'shredder', every: 5.5 }, { type: 'alarm', every: 9, theme: 'steam' }],
@@ -326,7 +324,7 @@
         decor: {
           carpet: 'check', contrast: 0.8, wall: ['foam', 'window', 'foam', 'sign', 'window', 'foam'], wallB: ['foam', 'window', 'foam', 'clock', 'glassdoor'], sign: 'CALL CENTER',
           runners: [{ worn: true, cx0: -8.8, cx1: 14, cy0: -3.2, cy1: -1.6 }], litter: 14,
-          strip: { cabinet_grey: 3, cooler_b: 1, plant: 2, bin: 1, printer: 1 },
+          strip: { cabinet_grey: 3, cooler_b: 1, printer: 1 },
         },
         // mezzanine along both back walls: 6 tiles deep, 30 px up, one flight of stairs down from each wing
         tiers: [
@@ -370,7 +368,7 @@
         decor: {
           carpet: 'plain', contrast: 0.8, wallFirst: 'city', wall: ['city', 'city', 'picture', 'city'], wallB: ['city', 'picture', 'sign', 'city', 'clock'], sign: 'BOARD ROOM', outside: 'city',
           runners: [{ cx0: -14, cx1: 14, cy0: -1.5, cy1: 1.5, tex: 'pattern' }, { cx0: -1.5, cx1: 1.5, cy0: 1.5, cy1: 14, tex: 'pattern' }], litter: 4,
-          strip: { palm: 1, cabinet_beige: 4, plant: 1, cooler_b: 1 },
+          strip: { cabinet_beige: 4, cooler_b: 1 },
         },
         obstacles: [
           // two glass-walled boardrooms off the sky corridor, each with a door on the corridor and one on the side
@@ -384,14 +382,13 @@
           ...wall(-14.3, 5, -4, 5, [[-10.2, -8.2]], { z: 30, extra: { glazed: 72 } }),
           ...wall(-4, 5, -4, 14.3, [[9, 11]], { z: 30, extra: { glazed: 72 } }),
           { spr: 'desk_chair', brk: true, cx: -9.4, cy: 9.4 }, { spr: 'cabinet_beige', cx: -13.6, cy: 7.6, flip: true },
-          { kind: 'sofa', cx: -10, cy: 13.6, w: 2.8, h: 0.95, opt: true }, { spr: 'palm', cx: -5.4, cy: 6.6 },
+          { kind: 'sofa', cx: -10, cy: 13.6, w: 2.8, h: 0.95, opt: true },
           ...wall(4, 5, 14.3, 5, [[8.2, 10.2]], { z: 30, extra: { glazed: 72 } }),
           ...wall(4, 5, 4, 14.3, [[9, 11]], { z: 30, extra: { glazed: 72 } }),
           { spr: 'desk_chair', brk: true, cx: 10, cy: 8.2, flip: true }, { kind: 'sofa', cx: 13.4, cy: 11.6, w: 0.95, h: 2.8, opt: true }, { kind: 'ctable', cx: 11.2, cy: 11.6, w: 0.9, h: 1.6, opt: true },
-          { spr: 'plant', cx: 13.6, cy: 6.4 }, { spr: 'cabinet_beige', cx: 6.6, cy: 13.8 },
+          { spr: 'cabinet_beige', cx: 6.6, cy: 13.8 },
           // the sky corridor: palms and a secretary's desk
-          { spr: 'palm', cx: -2.8, cy: 3.4 }, { spr: 'palm', cx: 2.8, cy: 3.4 }, { spr: 'palm', cx: -13.6, cy: 1.8 }, { spr: 'palm', cx: 13.6, cy: 1.8 },
-          { kind: 'counter', cx: 0, cy: -10.6, w: 3.6, h: 1.2 }, { spr: 'plant', cx: -2.6, cy: -12.8 }, { spr: 'plant', cx: 2.6, cy: -12.8 },
+          { kind: 'counter', cx: 0, cy: -10.6, w: 3.6, h: 1.2 },
         ],
         hazards: [],
         rules: [{ type: 'cable', every: 4.5 }, { type: 'ceiling', every: 6 }, { type: 'alarm', every: 8, theme: 'fire' }],
@@ -425,7 +422,7 @@
       id: 'breakroom', name: 'Breakroom', tag: 'Lunch', blurb: 'Stevie\'s Burger Joint. Thirty minutes. Clock is running.', size: { w: 13, h: 13 }, mirror: false, noCoffee: true,
       // QA: dithered navy/teal office carpet (was a 1-tile black/cream checkerboard), a burgundy rug at the counter, a worn lane from the lift
       palette: { carpet: '#2f4a5c', runner: '#7a2a36', trim: '#c9a24a', wall: '#f0e6cc', wallB: '#ddd0b0', edge: '#d9cfb3', base: '#3a3f48', partition: '#507878', wood: '#8a5a34', leather: '#8a4a2c', sun: '255,232,176' },
-      decor: { carpet: 'pattern', contrast: 0.55, wall: ['plain', 'picture', 'plain'], wallB: ['window', 'picture', 'clock', 'cork'], sign: 'LUNCH', litter: 2, strip: { plant: 2, bin: 1, cooler_a: 1 },
+      decor: { carpet: 'pattern', contrast: 0.55, wall: ['plain', 'picture', 'plain'], wallB: ['window', 'picture', 'clock', 'cork'], sign: 'LUNCH', litter: 2, strip: { wcooler: 1, chairstack: 1 },
         runners: [{ cx0: -4.2, cx1: 1.6, cy0: -2.3, cy1: -0.7, tex: 'pattern' }, { cx0: 1.6, cx1: 5.2, cy0: -4.4, cy1: -2.6, worn: true }, { cx0: 3.0, cx1: 4.4, cy0: -2.6, cy1: 3.0, worn: true }] },
       // a small diner: Stevie's Burger Joint against the right back wall (wall a) facing into the room, the lift beside it,
       // the vending machines and stacked chairs along the left wall. The booth art faces down-left, so this room is laid
@@ -434,9 +431,7 @@
         { spr: 'burgerjoint', use: 'counter', cx: -3.0, cy: -3.95 },
         { spr: 'vending', use: 'vending', cx: -5.165, cy: 0.2 },
         { spr: 'vending', use: 'vending', cx: -5.165, cy: 1.5 },
-        { spr: 'dinerset', cx: -1.6, cy: 0.9, flip: true }, { spr: 'dinerset', cx: -1.8, cy: 4.4, flip: true }, { spr: 'dinerset', cx: 1.4, cy: 3.4, flip: true }, { spr: 'dinerset', cx: 2.2, cy: -0.6, flip: true },
         { spr: 'chairstack', cx: -5.4, cy: 4.6, flip: true }, { spr: 'chairstack', cx: -5.4, cy: 5.2, flip: true },
-        { spr: 'diner_bin', cx: 5.3, cy: -0.6, flip: true }, { spr: 'palm', cx: 3.0, cy: 5.3, flip: true },
       ],
       elevator: { wall: 'a', t: 10.4 },               // the lift down to the next floor: doors in the right back wall, past the booth
       hazards: [], rules: [], waves: [],
@@ -589,7 +584,6 @@
         { spr: 'mailcart', cx: -0.4, cy: -2.2 }, { spr: 'wirecart', cx: 1.2, cy: 0.6 },
         { spr: 'pallet', cx: 5.8, cy: 2.0 }, { spr: 'palletjack', cx: 6.0, cy: 4.0 }, { spr: 'parcels', cx: 3.8, cy: 5.8 },
         { spr: 'rack', cx: -6.2, cy: 2.2, flip: true }, { spr: 'mailbins', cx: -4.2, cy: 6.4 },
-        { spr: 'pillar', cx: -2.4, cy: 2.6 }, { spr: 'pillar', cx: 4.6, cy: -0.6 } /* moved off the Severance Desk clerk's sightline */,
       ],
       npcs: [ // NPCs: drawn from DD.uiArt, solid footprint w x h, [F] opens their desk panel
         { id: 'clerk',  use: 'severance', art: ['clerk_desk', 'clerk_stamp'], cx: 0.6, cy: -4.2, w: 1.7, h: 0.9 },
