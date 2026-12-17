@@ -908,9 +908,22 @@
   // Stevie stands inside the booth art. The booth sprite carries his mark (propData.burgerjoint.cook, from build_ui.py):
   // [head x, head top y, counter line y, full height] in sprite pixels. His frames are full-body, aligned on the head;
   // he is scaled to that full height and cut at the counter line, so the booth's counter hides his legs.
+  // a set piece paints the counter into the plate: Stevie stands at def.cook (plate px: centre x, head top, full height h)
+  // and is cut off at the counter top (cut), drawn first so everything in the room is in front of him
+  function drawSetCook(c, im, key, at) {
+    const org = DD.setArt[DD.world.def.set].origin, T = DD.game.time, sc = at.h / im.height, w = im.width * sc;
+    const bx = at.x - org[0] + (c.state === 'wipe' ? Math.sin(T * 6) * 1.5 : 0), headY = at.top - org[1] + (c.state === 'idle' ? Math.sin(T * 2) * 0.6 : 0);
+    const cropH = Math.min(im.height, (at.cut - at.top) / sc), k = sc * iso.zoom * dpr, sm = devArt(key, k);
+    if (sm) {
+      const D = iso.zoom * dpr, chp = Math.min(sm.height, Math.round(cropH * k));
+      ctx.drawImage(sm, 0, 0, sm.width, chp, Math.round((bx - w / 2) * D) / D, Math.round(headY * D) / D, sm.width / D, chp / D);
+    } else ctx.drawImage(im, 0, 0, im.width, cropH, Math.round(bx - w / 2), Math.round(headY), w, cropH * sc);
+    c.head = [bx, headY];
+  }
   function drawCook() {
     const B = DD.breakroom, c = B.cook, spot = B.cookSpot(); if (!c || !spot) return;
     const im = uim('cook_' + c.state) || uim('cook_idle'); if (!im) return;
+    const Wd = DD.world.def; if (Wd && Wd.set && Wd.cook) return drawSetCook(c, im, uim('cook_' + c.state) ? 'cook_' + c.state : 'cook_idle', Wd.cook);
     const o = spot.o, S = DD.decor.sprite(o.spr), at = S && S.d.cook; if (!at) return;
     const T = DD.game.time, fx = sx(o.x + o.w, o.y + o.h), fy = sy(o.x + o.w, o.y + o.h);
     const sc = at[3] / im.height, w = im.width * sc, cropH = Math.min(im.height, (at[2] - at[1]) / sc);
@@ -1114,7 +1127,8 @@
     if (DD.game.exit && !DD.game.exit.wall) { const X = DD.game.exit; items.push({ d: X.x + X.y - 0.5, f: () => drawExit(X) }); } // wall exits draw with the walls (drawDoors)
     for (const p of DD.loot.list) items.push({ d: p.x + p.y, f: lift(p.x, p.y, () => drawPickup(p)) });
     for (const l of DD.combat.lobs) { const k = DD.clamp(l.t / l.T, 0, 1), wx = l.x0 + (l.x1 - l.x0) * k, wy = l.y0 + (l.y1 - l.y0) * k; items.push({ d: wx + wy + 0.3, f: () => drawLob(l) }); }
-    if (DD.game.phase === 'breakroom') { const sp = DD.breakroom.cookSpot(); if (sp) { const n = DD.decor.segments(sp.o); let d = -1e9; for (let i = 0; i < n; i++) d = Math.max(d, R.obstacleKey(sp.o, i / n, (i + 1) / n, P.x, P.y)); items.push({ d: d + 0.001, f: drawCook }); } } // the cook stands inside the booth art: always right after the counter's last slice, so the player's near-sort cannot bury him
+    if (DD.game.phase === 'breakroom' && DD.world.def.cook) items.push({ d: -1e9, f: drawCook }); // set piece: behind the painted counter
+    else if (DD.game.phase === 'breakroom') { const sp = DD.breakroom.cookSpot(); if (sp) { const n = DD.decor.segments(sp.o); let d = -1e9; for (let i = 0; i < n; i++) d = Math.max(d, R.obstacleKey(sp.o, i / n, (i + 1) / n, P.x, P.y)); items.push({ d: d + 0.001, f: drawCook }); } } // the cook stands inside the booth art: always right after the counter's last slice, so the player's near-sort cannot bury him
     for (const e of DD.enemies.list) if (!e.dead) items.push({ d: e.x + e.y, f: lift(e.x, e.y, () => drawEnemy(e)) });
     for (const w of DD.props.wrecks) items.push({ d: w.x + w.y - 0.6, f: () => DD.props.drawWreck(ctx, w) });
     for (const c of DD.bosses.corpses) items.push({ d: c.x + c.y, f: () => drawCorpse(c) });

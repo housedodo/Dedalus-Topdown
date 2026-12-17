@@ -156,13 +156,16 @@ pickups (walk over, press F) or behind Stevie's counter.
 
 ## Breakroom: Stevie's Burger Joint
 
-After every floor's Performance Review you walk into a small diner (13 × 13 tiles):
-- **Coffee vending machines** (F): $10, +3 HP.
-- **Stevie's counter** (F) opens the lunch menu:
+After every floor's Performance Review you step out of the lift into Stevie's Burger Joint, a painted set piece
+(`breakroom`, 20 × 20 tiles; see [docs/SET_PIECES.md](docs/SET_PIECES.md)): booths and diners on the left, the counter
+and kitchen in the back, Stevie behind it, an officer on his break by the side counter.
+- **Coffee vending machine** (F, the dark one by the window): $10, +3 HP. The **water cooler** by the bins: +1 HP once.
+- **Stevie's counter** (F) opens the lunch counter window (Stevie in front of his kitchen, the menu board as cards,
+  the specials as rows with gold price tags):
   - Coffee $10, Lunch $25 (+1 max HP), Donut $12 (+6% speed, up to 3 per shift).
   - Two daily specials (benefits you don't own).
   - One primary and one utility you don't carry.
-- **Elevator** doors in the back wall: on to the floor plan choice, then the next floor.
+- **Elevator** on the right back wall: on to the floor plan choice, then the next floor.
 
 Stevie's day-off buffs from the Mailroom apply here (free first coffee, bigger combo, 20% off).
 
@@ -201,12 +204,15 @@ plus optional `callout`, `paper`, `recoil`, `sweet`, and on heavies `fullMul`, `
 - `python3 tools/build_ui.py` cuts `assets/ui-sheet-*.jpg` (menus, weapons, FX, breakroom, Mailroom, bosses, props,
   overtime UI) into `src/uiart.js`.
 - `python3 tools/build_set.py NAME [NAME ...]` builds a painted set piece (atrium = Floor 1, servers = Floor 2,
-  callcenter = Floor 3, qalabs = Floor 4, mailroom = the hub) from `assets/sets/NAME-mockup.webp` into
+  callcenter = Floor 3, qalabs = Floor 4, mailroom = the hub, breakroom = Stevie's Burger Joint) from `assets/sets/NAME-mockup.webp` into
   `src/sets/NAME.js`: it paints out the regions in `NAME-clean.json` (people, mock HUD), cuts the props listed in
   `NAME-props.json` into depth-sorted sprites and writes collision, doors and interactives.
   `python3 tools/build_interactives.py` cuts sheet 16 (doors, elevator, breakers, racks, turnstiles) into
   `src/sets/interactives.js`. The style guide for new mockups and the step-by-step worksheet (with `tools/set_grid.py`,
-  `tools/set_shot.js` and `tools/set_compare.py`) are in [docs/SET_PIECES.md](docs/SET_PIECES.md).
+  `tools/set_shot.js`, `tools/set_compare.py`, `tools/set_shift.py` and `tools/fix_sign_letter.py`) are in
+  [docs/SET_PIECES.md](docs/SET_PIECES.md).
+- `python3 tools/build_lunch_backdrop.py` cuts the kitchen behind Stevie's portrait in the lunch counter window out of
+  the breakroom mockup into `src/lunchart.js`.
 - Internal enemy ids `styx`, `harpy`, `talos`, `siren` are legacy keys only and never shown to players.
 
 ## Testing

@@ -411,6 +411,45 @@
   .nope { animation: nope .32s; }
   @keyframes nope { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
   @media (max-width: 640px) { .lunch-body { grid-template-columns: 1fr; } .lunch-cook { min-height: 0; flex-direction: row; align-items: flex-end; } .lunch-cook img { width: 110px; } .lunch-cook .neon { display: none; } .lunch-btns { grid-template-columns: 1fr; } }
+  /* the lunch counter window itself (lunch counter mockup): a compact cream window, Stevie in front of his kitchen with
+     the bubble over it, white menu cards, tan special rows with gold price tags, a dashed rule, a gold close button.
+     Scoped to #screen-shop: the Mailroom desks (#screen-desk) keep the shared .lunch-* look above. */
+  #screen-shop .win.lunch { width: min(660px, 96vw); }
+  #screen-shop .win-bar b { font: 600 13px/1 var(--display); letter-spacing: .03em; }
+  #screen-shop .win-bar b span { padding: 3px 10px; background: #f1e6cc; }
+  #screen-shop .lunch-body { grid-template-columns: 168px minmax(0, 1fr); gap: 12px; padding: 10px 12px 2px; }
+  #screen-shop .lunch-cook.kitchen { justify-content: flex-end; padding: 0; min-height: 330px; border: 2px solid #2a2f3a; background: #6a6458 center / cover no-repeat; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+  #screen-shop .lunch-cook.kitchen::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(20,16,10,.08), rgba(20,16,10,0) 40%, rgba(20,16,10,.18)); pointer-events: none; }
+  #screen-shop .lunch-cook img { position: relative; width: 150px; max-width: 92%; margin: 0 auto -2px; filter: drop-shadow(0 3px 2px rgba(0,0,0,.35)); }
+  #screen-shop .bubble { position: absolute; z-index: 2; top: 10px; left: 7px; right: 7px; min-height: 0; margin: 0; padding: 6px 8px; background: #fffdf6; border: 2px solid #1c2230; border-radius: 4px; font: 9px/1.55 var(--pix); color: #1c2230; letter-spacing: 0; text-transform: uppercase; box-shadow: 2px 2px 0 rgba(10,14,24,.3); }
+  #screen-shop .bubble::after { left: 62%; bottom: -10px; border-width: 9px 7px 0; border-style: solid; border-color: #1c2230 transparent transparent; }
+  #screen-shop .lhead { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font: 600 13px/1.2 var(--display); letter-spacing: .02em; color: #1c2230; }
+  #screen-shop .lhead::after { content: ''; flex: 1; border-top: 1px solid #9a8f78; }
+  #screen-shop .lunch-btns { gap: 8px; margin-bottom: 10px; }
+  #screen-shop .lbtn { gap: 2px; padding: 7px 4px 6px; background: #f3f4f1; border: 2px solid #2a2f3a; border-radius: 5px; box-shadow: inset 0 -3px 0 #d3d6d2, 2px 2px 0 rgba(10,14,24,.3); color: #1c2230; }
+  #screen-shop .lbtn img { height: 42px; max-width: 76px; object-fit: contain; }
+  #screen-shop .lb-name { font: 500 13px/1.25 var(--display); letter-spacing: .02em; }
+  #screen-shop .lb-sub { font: 400 10.5px/1.2 var(--display); color: #2a2f3a; letter-spacing: .01em; }
+  #screen-shop kbd { display: none; } /* 1-7 still buy: the mockup shows no key hints */
+  #screen-shop .lbtn:hover, #screen-shop .lbtn:focus-visible { background: #fff6d6; }
+  #screen-shop .lunch-list { gap: 5px; }
+  #screen-shop .lrow { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 9px; padding: 4px 8px 4px 6px; background: #efe1c0; border: 2px solid #2a2f3a; border-radius: 3px; box-shadow: inset 0 0 0 1px #f8eed6, 2px 2px 0 rgba(10,14,24,.25); }
+  #screen-shop .lrow img { width: 32px; height: 32px; }
+  #screen-shop .lrow b { font: 600 14px/1.2 var(--display); letter-spacing: .01em; color: #1c2230; }
+  #screen-shop .lrow b small { display: inline; margin-left: 6px; font: 500 9.5px/1 var(--display); color: #7a6a48; letter-spacing: .04em; }
+  #screen-shop .lrow em { font: 400 10.5px/1.3 var(--display); color: #2a2f3a; text-transform: uppercase; letter-spacing: .01em; }
+  #screen-shop .lrow i { min-width: 40px; text-align: center; padding: 3px 8px; font: 600 14px/1.2 var(--display); color: #1c2230; background: #f2c94c; border: 2px solid #2a2f3a; border-radius: 2px; box-shadow: inset -2px -2px 0 #cf9f2c, inset 2px 2px 0 #fbe39a; }
+  #screen-shop .lrow.sold i { background: #d8d2c0; box-shadow: none; color: #6a7280; }
+  #screen-shop .lrow.rare { border-color: #2b5a78; } #screen-shop .lrow.epic { border-color: #5b4690; }
+  #screen-shop .lrow:hover:not(:disabled), #screen-shop .lrow:focus-visible { background: #f6e8c4; }
+  #screen-shop .lunch-delta { margin-top: 8px; min-height: 24px; padding: 6px 2px 0; background: none; border: 0; border-top: 2px dashed #a89e88; font: 400 11px/1.4 var(--display); color: #5a5446; letter-spacing: .01em; }
+  #screen-shop .lunch-delta.good { color: #1f6a2c; }
+  #screen-shop .lunch-delta.bad { color: var(--crimson); background: none; border-top-color: var(--crimson); }
+  #screen-shop .lunch-foot { gap: 16px; padding: 6px 12px 12px; font: 500 12px/1 var(--display); letter-spacing: .02em; color: #1c2230; }
+  #screen-shop .lunch-foot b { font: 600 12px/1 var(--display); color: var(--crimson); margin-left: 2px; }
+  #screen-shop .lunch-foot .pbtn { min-width: 158px; padding: 8px 18px; font: 600 15px/1 var(--display); letter-spacing: .03em; color: #1c2230; background: #f2c94c; border: 2px solid #1c2230; box-shadow: inset -2px -2px 0 #cf9f2c, inset 2px 2px 0 #fbe39a, 2px 2px 0 rgba(10,14,24,.35); }
+  #screen-shop .lunch-foot .pbtn:hover, #screen-shop .lunch-foot .pbtn:focus-visible { background: #f8d968; }
+  @media (max-width: 640px) { #screen-shop .lunch-body { grid-template-columns: 1fr; } #screen-shop .lunch-cook.kitchen { min-height: 190px; } #screen-shop .lunch-cook img { width: 104px; } }
   /* ── exit interview, boss intro, overtime alert, desk windows ── */
   .exitwin { text-align: center; padding-bottom: 14px; }
   .exitwin #term-img[hidden] { display: none; }
@@ -583,19 +622,19 @@
   </section>
 
   <section class="screen lunchscreen" id="screen-shop">
-    <div class="win wide lunch">
-      <div class="win-bar"><span class="dots"><i></i><i></i><i></i></span><b><span>STEVIE'S BURGER JOINT — LUNCH COUNTER</span></b><i class="x" id="btn-shop-x" title="Back to the breakroom"></i></div>
+    <div class="win lunch counter">
+      <div class="win-bar"><span class="dots"><i></i><i></i><i></i></span><b><span>STEVIE'S BURGER JOINT — LUNCH COUNTER</span></b><i class="x" id="btn-shop-x" title="Close menu"></i></div>
       <div class="lunch-body">
-        <div class="lunch-cook"><div class="bubble" id="shop-line"></div><img id="shop-cook" alt="Stevie, the lunch counter cook"><div class="neon">LUNCH<br>BREAK</div></div>
+        <div class="lunch-cook kitchen" id="shop-kitchen"><div class="bubble" id="shop-line"></div><img id="shop-cook" alt="Stevie, the lunch counter cook"></div>
         <div class="lunch-menu">
-          <div class="micro big">TODAY'S MENU</div>
+          <h4 class="lhead">TODAY'S MENU</h4>
           <div class="lunch-btns" id="shop-main"></div>
-          <div class="micro big">DAILY SPECIALS · BEHIND THE COUNTER</div>
+          <h4 class="lhead">DAILY SPECIALS — BEHIND THE COUNTER</h4>
           <div class="lunch-list" id="shop-cards"></div>
           <div class="lunch-delta" id="shop-delta"></div>
         </div>
       </div>
-      <div class="lunch-foot"><span>BUDGET <b id="shop-sev"></b></span><span>HP <b id="shop-hp"></b></span><span>SPEED <b id="shop-spd"></b></span><button class="pbtn hot" id="btn-shop-leave">[ BACK TO THE BREAKROOM ]</button></div>
+      <div class="lunch-foot"><span>BUDGET: <b id="shop-sev"></b></span><span>HP: <b id="shop-hp"></b></span><span>SPEED: <b id="shop-spd"></b></span><button class="pbtn hot" id="btn-shop-leave">[ CLOSE MENU ]</button></div>
     </div>
   </section>
 
@@ -683,6 +722,7 @@
 <script src="src/data.js"></script>
 <script src="src/tiles.js"></script>
 <script src="src/uiart.js"></script>
+<script src="src/lunchart.js"></script>
 <script src="src/overrides.js"></script>
 <script src="src/iso.js"></script>
 <script src="src/input.js"></script>
@@ -707,6 +747,7 @@
 <script src="src/sets/servers.js"></script>
 <script src="src/sets/callcenter.js"></script>
 <script src="src/sets/qalabs.js"></script>
+<script src="src/sets/breakroom.js"></script>
 <script src="src/sets/interactives.js"></script>
 <script src="src/decor.js"></script>
 <script src="src/sprites.js"></script>

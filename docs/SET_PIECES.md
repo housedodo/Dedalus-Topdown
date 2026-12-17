@@ -1,7 +1,7 @@
 # Set pieces: from a painted mockup to a playable room
 
 A set piece is a room that **is its mockup**. The painting is cleaned up (people and mock HUD painted out), laid on the
-engine's isometric grid, cut into depth-sorted prop sprites, and given collision, doors and interactives. Five rooms
+engine's isometric grid, cut into depth-sorted prop sprites, and given collision, doors and interactives. Six rooms
 are built this way:
 
 | Room | Set name | Floor def | Props | Similarity to mockup (clean capture) | Old procedural floor |
@@ -11,6 +11,7 @@ are built this way:
 | IT Server Room | `servers` | `bullpen` (Floor 2) | 35 + 5 interactives | 97.5 % | 36.5 % |
 | Call Center & HR Wing | `callcenter` | `callcenter` (Floor 3) | 33 + 3 arrays | 97.9 % | 35.0 % |
 | Software Dev & QA Labs | `qalabs` | `tartarus` (Floor 4) | 28 + 3 rigs | 97.6 % | 26.2 % |
+| Stevie's Burger Joint | `breakroom` | `breakroom` (lunch between floors) | 18 + counter + lift | 97.0 % | 36.3 % |
 
 Section 1 is the **style guide**: what a mockup must look like so it can be rebuilt quickly. Section 2 is the
 **worksheet**: the steps, in order, with the commands. Section 3 is the JSON reference. A room that follows the style
@@ -19,7 +20,7 @@ guide takes about two hours, most of it measuring props in step 4.
 Files per room, all in `assets/sets/`:
 
 ```
-NAME-mockup.webp     the painting, 1344 x 756
+NAME-mockup.webp     the painting, 1344 wide; 756 tall, or less when a browser bar was cropped off (breakroom: 675)
 NAME-clean.json      regions to paint out (people, spawn rings, mock HUD)
 NAME-props.json      origin, props, walls, blocks, edge, doors, interactives
 ```
@@ -32,7 +33,7 @@ The builder writes `src/sets/NAME.js` (`DD.setArt.NAME`), which `index.html` loa
 ## 1. Style guide for mockups
 
 Send these rules with every room request to the image generator or artist. Each rule exists because breaking it cost
-time on one of the five rooms.
+time on one of the six rooms.
 
 ### Geometry (hard rules)
 
@@ -107,7 +108,15 @@ Build OK [ ]   debug cutouts checked [ ]   in game NO ERRORS [ ]   similarity __
 
 ### Step 0: drop in the mockup (2 min)
 
-Save it as `assets/sets/NAME-mockup.webp`, 1344 x 756; `cwebp -q 92` or Pillow `quality=92` is fine. If the mockup is
+- **A browser screenshot:** crop the browser's tab and address bars off the top and keep the game area as it is (the
+  breakroom mockup came as 1344 x 756 with an 81 px bar, so its plate is 1344 x 675). Do not stretch it back to 756: the
+  engine zooms a shorter plate to cover the screen (`render.js` `R.resize`), and `set_shot.js` sizes its clean capture to
+  the plate.
+- **A misspelled painted sign** (the generator wrote "SURGER JOINT"): repaint the letter before anything else, so the
+  plate, the comparison reference and every sprite carry the fix:
+  `python3 tools/fix_sign_letter.py SRC DST X0 Y0 W H FONT.ttf B` (see its header for the numbers).
+
+Save it as `assets/sets/NAME-mockup.webp`, 1344 x 756 (or the cropped height); `cwebp -q 92` or Pillow `quality=92` is fine. If the mockup is
 not exactly 2:1, warp it first; see the atrium notes in [ART_PIPELINE.md](ART_PIPELINE.md#set-pieces-a-painted-floor).
 
 ### Step 1: find the origin (10 min)
@@ -125,14 +134,20 @@ inverse:     x - y = (sx - OX)/32,   x + y = (sy - OY)/16
    Check that both points of each pair give the same value within 2 px; if not, the mockup is not 2:1.
 3. Then `OX = (L - R) / 2` and `OY = (L + R) / 4`.
 4. Room size in tiles: the far floor corners give `x = (sx - OX)/64 + (sy - OY)/32` and
-   `y = (sy - OY)/32 - (sx - OX)/64`. Round up; all five rooms use 31 x 33.
+   `y = (sy - OY)/32 - (sx - OX)/64`. Round up; the five floors and the hub use 31 x 33, the breakroom 20 x 20.
 
 Write a first `NAME-props.json` with only `origin`, `props: []`, `blocks: []`, then overlay the grid:
 
 ```
-python3 tools/set_grid.py NAME /tmp/grid.png --plain
-python3 tools/set_grid.py NAME /tmp/grid.png --plain --origin 641.5,-13.25    # try an origin without editing the JSON
+python3 tools/set_grid.py NAME /tmp/grid.png --noedge
+python3 tools/set_grid.py NAME /tmp/grid.png --noedge --origin 641.5,-13.25   # try an origin without editing the JSON
+python3 tools/set_grid.py NAME /tmp/grid.png --noedge --crop 800,120,1344,500 --k 2   # zoom on one corner
 ```
+
+`--plain` draws **no** grid (it is the bare plate for screenshots); `--noedge` hides the blue edge cells, which do not
+exist yet. Once the grid sits right, the cyan lines are the wall bases y = 0 and x = 0.
+
+``````
 
 Nudge the origin by half pixels until the grid lines sit on the painted floor seams across the whole room, not just
 near the corner. **Labels on the grid are at tile corners**: "12,4" marks P(12,4), not the centre of tile (12,4).
@@ -147,8 +162,18 @@ List every region to paint out in `NAME-clean.json`, in order. Start with the HU
 - **People in front of furniture:** the default exemplar inpainting. If it copies the wrong thing (a whiteboard leg
   into the carpet), add `"box": [x0,y0,x1,y1]`, a source rectangle of the right texture nearby.
 - **Lines through the region** (floor trim, desk edges): `trim`, `desk`, `mat`; see section 3.
-- Build and look at `--debug DIR/plate.png`. Fix the worst smudge, rebuild, and stop when what is left is hidden by
-  a prop or the HUD.
+- **Repeating patterns** (a checkered counter front, floor tiles, booth stripes): copy the whole region from further
+  along the pattern with `"dx"`, `"dy"`. `python3 tools/set_shift.py NAME x0,y0,x1,y1` lists the offsets whose edges
+  match best; preview the top few, they are close. Split a region where the pattern changes (the breakroom customer:
+  counter face `dx 80, dy 40`, floor `dx 100, dy 50`, and a flat steel fill for the slanted counter top above).
+- **When a person is not worth painting out,** keep them as part of a prop. Diners seated in a booth go with the booth
+  sprite; a figure standing in front of several textures (the breakroom's officer against the side counter, a tiled
+  pillar and the mat) becomes a solid prop of their own, with `blocks` closing the pocket behind them so nobody walks
+  where the cut-out would wrongly cover them.
+- **A character the engine animates in place** (Stevie behind his counter): paint the painted one out roughly. The
+  engine draws its own frames over the spot, cut at the counter top (`cook` in the floor def), so the smudge is hidden.
+- Build and look at `--debug DIR/NAME_plate.png`. Fix the worst smudge, rebuild, and stop when what is left is hidden
+  by a prop or the HUD.
 
 ### Step 3: walls, closed rooms, edge (15 min)
 
@@ -185,7 +210,7 @@ misleading:
 - a monitor at the front makes the prop look taller;
 - a prop cut by the frame makes it look shorter.
 
-Rules of thumb, from five rooms:
+Rules of thumb, from six rooms:
 
 | Prop | Flags |
 |---|---|
@@ -196,6 +221,7 @@ Rules of thumb, from five rooms:
 | Notice board, pigeonholes in a hub | `use: 'board'` |
 | Prop on a mezzanine | `z0: 100` (the tier height), measured on the raised floor |
 | Collision differs from art | `col: [x0,y0,x1,y1]` |
+| Fixture you press [F] at but never walk behind (a counter in front of closed `blocks`) | no `sprite`, `use`, `solid: false`; reach its painted front |
 
 Long thin walls sort by their centre against other props. Keep interactives at least 1 tile from a long wall's far end,
 or they draw behind it (Floor 2's breaker_3).
@@ -268,14 +294,17 @@ These are props with `ia` instead of `sprite`. They draw a sheet-16 sprite at th
 }
 ```
 
-A hub uses the same fields, plus NPCs at absolute `x`/`y` and `elevator: { wall, t, art }`. Add
+A hub uses the same fields, plus NPCs at absolute `x`/`y` and `elevator: { wall, t, art }`. The breakroom (lunch
+between floors) is like a hub: `elevator: { wall: 'a', t: 16.6, art: 'lift' }`, a `spawn` at least 1.2 tiles off the
+lift (the exit ring would fire at once), and `cook: { x, top, h, cut }` in plate px: Stevie's centre x, head top, full
+drawn height and the counter top he is cut at. Add
 `<script src="src/sets/NAME.js"></script>` to `index.html` next to the others.
 
 ### Step 9: build and check (15 min, plus about 1 min of build per room)
 
 ```
 python3 tools/build_set.py NAME --debug /tmp/build          # plate.png, cutouts.png (props green, doors orange)
-node tools/set_shot.js /tmp/shots NAME 4                     # floor number, or hub; prints NO ERRORS
+node tools/set_shot.js /tmp/shots NAME 4                     # floor number, hub or lunch; prints NO ERRORS
 python3 tools/set_compare.py NAME /tmp/shots/NAME_clean.png --diff /tmp/shots
 node tools/qa/run.js
 ```
@@ -285,7 +314,7 @@ Look at:
 - `NAME_hud.png`: the room as played;
 - the `_diff.png` heat map: bright spots are smudges or misplaced sprites.
 
-Accept at **95 % or better** on the clean capture. The five rooms score 96.9–98.2 %; what is left is inpainting
+Accept at **95 % or better** on the clean capture. The six rooms score 96.9–98.2 %; what is left is inpainting
 residue where people stood.
 
 Then walk the room:
@@ -303,7 +332,7 @@ Then walk the room:
 | Key | Meaning |
 |---|---|
 | `origin` | [OX, OY] screen px of world (0,0) |
-| `props[]` | `id`, and `at` [x0,y0,x1,y1] + `h` **or** `scr` [Fx,Fy,Lx,Rx,Ty]; `sprite`, `whole`, `glass`, `cooler`, `use`, `z0`, `col`, `extra` (polygons added to the cut), `cut` (polygons removed), `tol` (floor-cut colour tolerance, default 16), `note`; interactives: `ia`, `done`, `k`, `hp`, `obj`, `spark`, `cash` |
+| `props[]` | `id`, and `at` [x0,y0,x1,y1] + `h` **or** `scr` [Fx,Fy,Lx,Rx,Ty]; `sprite`, `whole`, `glass`, `cooler`, `coffee`, `use`, `solid` (false: art or [F] reach only), `z0`, `col`, `extra` (polygons added to the cut), `cut` (polygons removed), `tol` (floor-cut colour tolerance, default 16), `note`; interactives: `ia`, `done`, `k`, `hp`, `spark`, `cash` |
 | `blocks[]` | invisible collision [x0,y0,x1,y1] |
 | `edge` | `size` [X,Y], `m` [l,t,r,b] px, `step` (cell size, 0.5), `hud` [[sx0,sy0,sx1,sy1]], `out` [[sx,sy,…]] |
 | `doors[]` | `id`, `quad` [TL,TR,BL], `art` {state: key}, `painted`, `role`, `at` (for auto), `flip`, `side` |

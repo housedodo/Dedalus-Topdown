@@ -346,28 +346,25 @@
       weaponStock: 1, utilityStock: 1,                // "behind the counter": one primary + one utility you don't own
       lines: {
         hello:  ['Welcome to Stevie\'s. Lunch is thirty minutes. The clock is already running.', 'Grill\'s hot. Coffee\'s burnt. What\'ll it be?', 'You look like you closed a lot of tickets. Or a lot of tickets closed you.', 'Order at the counter. Tray return is on the honour system.'],
-        browse: ['Take your time. Not too much time.', 'The special is the same as yesterday. It is always the same as yesterday.', 'Fries are extra. Everything is extra.', 'Cash, budget, or meal voucher. No IOUs since the Hendricks incident.'],
+        browse: ['What can I get ya? Everything is extra.', 'Take your time. Not too much time.', 'The special is the same as yesterday. It is always the same as yesterday.', 'Fries are extra. Everything is extra.', 'Cash, budget, or meal voucher. No IOUs since the Hendricks incident.'],
         buy:    ['Order up.', 'One lunch, coming right out.', 'Good choice. Statistically.', 'Here you go. Don\'t tell Accounting.', 'Careful, the coffee is hot. Legal made me say that.'],
         broke:  ['Budget\'s a little light there, chief.', 'Card declined. The card is a napkin.', 'Can\'t comp it. Corporate audits the ketchup.', 'Close some more tickets and come back.'],
         leave:  ['Back to work. Tray goes in the bin.', 'See you at the next break. If there is one.', 'Elevator\'s by the plants. Don\'t press 13.', 'Stay hydrated. Stay billable.'],
       },
     },
     breakroom: {
-      id: 'breakroom', name: 'Breakroom', tag: 'Lunch', blurb: 'Stevie\'s Burger Joint. Thirty minutes. Clock is running.', size: { w: 13, h: 13 }, mirror: false, noCoffee: true,
-      // QA: dithered navy/teal office carpet (was a 1-tile black/cream checkerboard), a burgundy rug at the counter, a worn lane from the lift
-      palette: { carpet: '#2f4a5c', runner: '#7a2a36', trim: '#c9a24a', wall: '#f0e6cc', wallB: '#ddd0b0', edge: '#d9cfb3', base: '#3a3f48', partition: '#507878', wood: '#8a5a34', leather: '#8a4a2c', sun: '255,232,176' },
-      decor: { carpet: 'pattern', contrast: 0.55, wall: ['plain', 'picture', 'plain'], wallB: ['window', 'picture', 'clock', 'cork'], sign: 'LUNCH', litter: 2, strip: { wcooler: 1, chairstack: 1 },
-        runners: [{ cx0: -4.2, cx1: 1.6, cy0: -2.3, cy1: -0.7, tex: 'pattern' }, { cx0: 1.6, cx1: 5.2, cy0: -4.4, cy1: -2.6, worn: true }, { cx0: 3.0, cx1: 4.4, cy0: -2.6, cy1: 3.0, worn: true }] },
-      // a small diner: Stevie's Burger Joint against the right back wall (wall a) facing into the room, the lift beside it,
-      // the vending machines and stacked chairs along the left wall. The booth art faces down-left, so this room is laid
-      // out along wall a; the other sprites are flipped to face into the room from wall b.
-      obstacles: [
-        { spr: 'burgerjoint', use: 'counter', cx: -3.0, cy: -3.95 },
-        { spr: 'vending', use: 'vending', cx: -5.165, cy: 0.2 },
-        { spr: 'vending', use: 'vending', cx: -5.165, cy: 1.5 },
-        { spr: 'chairstack', cx: -5.4, cy: 4.6, flip: true }, { spr: 'chairstack', cx: -5.4, cy: 5.2, flip: true },
-      ],
-      elevator: { wall: 'a', t: 10.4 },               // the lift down to the next floor: doors in the right back wall, past the booth
+      // a set piece (assets/sets/breakroom-mockup.webp → tools/build_set.py → src/sets/breakroom.js): Stevie's Burger Joint
+      // as painted. The kitchen behind the counter is closed off by blocks, the counter is an invisible use:'counter'
+      // fixture, and the booths, tables, vending machines and the officer on his break are plate cut-outs
+      // (assets/sets/breakroom-props.json). The lift's doors are sheet-16 art fitted onto the painted doorway (doors[].id 'lift').
+      id: 'breakroom', name: 'Breakroom', tag: 'Lunch', blurb: 'Stevie\'s Burger Joint. Thirty minutes. Clock is running.',
+      set: 'breakroom', size: { w: 20, h: 20 }, edge: 0.3, mirror: false, noCoffee: true, spawn: { x: 16.6, y: 3.3 },
+      // Stevie behind the counter, in plate px: centre x, head top, full drawn height, and the counter top he is cut at
+      cook: { x: 656, top: 224, h: 124, cut: 313 },
+      palette: { carpet: '#c9b896', runner: '#3c4a5a', trim: '#c9a24a', wall: '#f0e6cc', wallB: '#ddd0b0', edge: '#d9cfb3', base: '#3a3f48', partition: '#507878', wood: '#8a5a34', leather: '#8a4a2c', sun: '255,232,176' },
+      decor: {},
+      obstacles: [],
+      elevator: { wall: 'a', t: 16.6, art: 'lift' },  // the lift down to the next floor, right of the bins
       hazards: [], rules: [], waves: [],
     },
 

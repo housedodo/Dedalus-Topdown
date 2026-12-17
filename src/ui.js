@@ -62,21 +62,24 @@
     render(); UI.show('reward'); DD.audio.play('ui');
   };
 
-  // ── Stevie's Burger Joint ───────────────────────────────────────────────
   // ── Stevie's Burger Joint: the lunch counter menu (breakroom.js owns the rules) ──
-  // Menu board (coffee / lunch / donut) as bracket buttons, then daily specials and supplies "behind the counter".
-  // Unaffordable items stay clickable so they can say no: the button shakes, the funds line goes red, Stevie quips.
+  // Stevie in front of his kitchen with the speech bubble over it, the menu board (coffee / lunch / donut) as white cards,
+  // then the daily specials and the supplies "behind the counter" as rows with a gold price tag. Unaffordable items stay
+  // clickable so they can say no: the card shakes, the line under the list goes red and Stevie quips. Keys 1-7 still buy.
   UI.showLunch = function (ctx) {
     const P = DD.player, art = (k) => (DD.uiArt && DD.uiArt[k]) || '';
     const items = ctx.menu.concat(ctx.stock);
     let face = 0;
     const setCook = (key, ms) => { $('shop-cook').src = art(key); clearTimeout(face); if (ms) face = setTimeout(() => { $('shop-cook').src = art('cook_big'); }, ms); };
     const say = (t) => { if (t) $('shop-line').textContent = t; };
+    const tag = (it) => (it.group === 'special' ? (it.rarity && it.rarity !== 'common' ? it.rarity : '') : it.kind === 'weapon' ? 'primary' : 'utility (Q)');
+    const card = (it, i) => '<button class="lbtn' + (P.sev < it.cost ? ' poor' : '') + '" data-i="' + i + '"><img src="' + art(it.icon) + '" alt=""><span class="lb-name">[ ' + esc(it.label) + ' ]</span><span class="lb-sub">$' + it.cost + ' (' + esc(it.sub) + ')</span><kbd>' + (i + 1) + '</kbd></button>';
+    const row = (it, i) => '<button class="lrow ' + (it.rarity || '') + (it.sold ? ' sold' : '') + (P.sev < it.cost ? ' poor' : '') + '" data-i="' + i + '"' + (it.sold ? ' disabled' : '') +
+      ' title="' + esc(it.group === 'special' ? 'Daily special · ' + it.rarity : 'Behind the counter: replaces your ' + (it.kind === 'weapon' ? 'primary' : 'utility')) + '"><img src="' + art(it.icon) + '" alt=""><span><b>' + esc(it.name) + (tag(it) ? '<small>' + esc(tag(it).toUpperCase()) + '</small>' : '') + '</b><em>' + esc(it.desc) + '</em></span><i>' + (it.sold ? 'SOLD' : '$' + it.cost) + '</i><kbd>' + (i + 1) + '</kbd></button>';
     const render = () => {
       $('shop-sev').textContent = '$' + P.sev; $('shop-hp').textContent = Math.ceil(P.hp) + ' / ' + P.maxHp; $('shop-spd').textContent = '+' + Math.round(P.stats.moveSpeed * 100) + '%';
-      $('shop-main').innerHTML = ctx.menu.map((it, i) => '<button class="lbtn' + (P.sev < it.cost ? ' poor' : '') + '" data-i="' + i + '"><img src="' + art(it.icon) + '" alt=""><span class="lb-name">[ ' + esc(it.label) + ' ]</span><span class="lb-sub">$' + it.cost + ' (' + esc(it.sub) + ')</span><kbd>' + (i + 1) + '</kbd></button>').join('');
-      $('shop-cards').innerHTML = ctx.stock.map((it, k) => { const i = ctx.menu.length + k;
-        return '<button class="lrow ' + (it.rarity || '') + (it.sold ? ' sold' : '') + (P.sev < it.cost ? ' poor' : '') + '" data-i="' + i + '"' + (it.sold ? ' disabled' : '') + '><img src="' + art(it.icon) + '" alt=""><span><b>' + esc(it.name) + '</b><small>' + esc(it.group === 'special' ? 'Daily special · ' + it.rarity : it.kind === 'weapon' ? 'Behind the counter · primary' : 'Behind the counter · utility (Q)') + '</small><em>' + esc(it.desc) + '</em></span><i>' + (it.sold ? 'SOLD' : '$' + it.cost) + '</i><kbd>' + (i + 1) + '</kbd></button>'; }).join('');
+      $('shop-main').innerHTML = ctx.menu.map(card).join('');
+      $('shop-cards').innerHTML = ctx.stock.map((it, k) => row(it, ctx.menu.length + k)).join('');
       document.querySelectorAll('#screen-shop [data-i]').forEach((el) => el.addEventListener('click', () => buy(+el.dataset.i, el)));
     };
     const buy = (i, el) => {
@@ -93,6 +96,7 @@
       setCook('cook_serve', 0); face = setTimeout(() => setCook('cook_thumb', 1200), 600);
       render();
     };
+    $('shop-kitchen').style.backgroundImage = art('lunch_kitchen') ? 'url("' + art('lunch_kitchen') + '")' : '';
     say(ctx.line); setCook('cook_big', 0);
     $('shop-delta').className = 'lunch-delta'; $('shop-delta').textContent = 'Pick something. Prices include tax. The tax is also a price.';
     const leave = () => { DD.audio.play('ui'); clearTimeout(face); UI.hide(); shopBuy = null; ctx.onLeave(); };

@@ -1,0 +1,334 @@
+{
+ "origin": [
+  673,
+  116.5
+ ],
+ "_doc": "Lunch break, Stevie's Burger Joint (docs/SET_PIECES.md). The plate is the mockup's 1344 x 675 game area (browser bar cropped off; the painted sign's 'S' repainted to 'B' by tools/fix_sign_letter.py). The kitchen behind the counter is closed off by blocks, so the counter needs no sprite: it is an invisible 'counter' fixture for [F], and Stevie is drawn over the plate behind it, cropped at the counter top (data.js breakroom.cook). The seated diners stay painted in their booths.",
+ "props": [
+  {
+   "id": "plant_l",
+   "scr": [
+    95,
+    432,
+    70,
+    128,
+    355
+   ],
+   "sprite": true
+  },
+  {
+   "id": "trolley",
+   "scr": [
+    143,
+    458,
+    108,
+    222,
+    345
+   ],
+   "sprite": true
+  },
+  {
+   "id": "trash",
+   "scr": [
+    255,
+    378,
+    235,
+    272,
+    316
+   ],
+   "sprite": true
+  },
+  {
+   "id": "coffee_vend",
+   "scr": [
+    295,
+    373,
+    258,
+    333,
+    237
+   ],
+   "sprite": true,
+   "use": "vending"
+  },
+  {
+   "id": "vending_1",
+   "scr": [
+    347,
+    348,
+    310,
+    402,
+    193
+   ],
+   "sprite": true
+  },
+  {
+   "id": "vending_2",
+   "scr": [
+    403,
+    318,
+    380,
+    470,
+    170
+   ],
+   "sprite": true
+  },
+  {
+   "id": "booths",
+   "scr": [
+    462,
+    625,
+    215,
+    587,
+    385
+   ],
+   "sprite": true,
+   "note": "the left and middle booths with their tables: one row along x"
+  },
+  {
+   "id": "table_c",
+   "scr": [
+    460,
+    447,
+    367,
+    502,
+    350
+   ],
+   "sprite": true
+  },
+  {
+   "id": "table_d",
+   "scr": [
+    590,
+    518,
+    507,
+    645,
+    412
+   ],
+   "sprite": true
+  },
+  {
+   "id": "plant_m",
+   "scr": [
+    540,
+    652,
+    512,
+    567,
+    572
+   ],
+   "sprite": true
+  },
+  {
+   "id": "booth_b",
+   "at": [
+    15.2,
+    14.3,
+    18.4,
+    17.5
+   ],
+   "h": 47,
+   "sprite": true,
+   "note": "cut by the frame: footprint from its corners"
+  },
+  {
+   "id": "table_r",
+   "scr": [
+    870,
+    593,
+    805,
+    945,
+    487
+   ],
+   "sprite": true
+  },
+  {
+   "id": "booth_r",
+   "scr": [
+    985,
+    567,
+    887,
+    1082,
+    440
+   ],
+   "sprite": true,
+   "h": 65
+  },
+  {
+   "id": "cabinet",
+   "scr": [
+    975,
+    305,
+    950,
+    996,
+    222
+   ],
+   "sprite": true
+  },
+  {
+   "id": "cooler",
+   "scr": [
+    1010,
+    322,
+    987,
+    1033,
+    210
+   ],
+   "sprite": true,
+   "cooler": true
+  },
+  {
+   "id": "bin_g",
+   "scr": [
+    1055,
+    347,
+    1032,
+    1080,
+    270
+   ],
+   "sprite": true
+  },
+  {
+   "id": "bin_b",
+   "scr": [
+    1095,
+    366,
+    1070,
+    1124,
+    285
+   ],
+   "sprite": true
+  },
+  {
+   "id": "police",
+   "scr": [
+    905,
+    408,
+    870,
+    929,
+    280
+   ],
+   "sprite": true,
+   "note": "a fixture: the officer on his break stays painted; the pocket behind him is blocked"
+  },
+  {
+   "id": "counter",
+   "at": [
+    4.4,
+    7.9,
+    9.0,
+    9.0
+   ],
+   "h": 70,
+   "use": "counter",
+   "note": "no sprite and not solid: the kitchen blocks are the counter's collision, this footprint only reaches its painted front for [F]",
+   "solid": false
+  }
+ ],
+ "blocks": [
+  [
+   0,
+   0,
+   8.6,
+   4.6
+  ],
+  [
+   8.4,
+   0,
+   9.5,
+   1.3
+  ],
+  [
+   8.6,
+   1.2,
+   10.3,
+   4.6
+  ],
+  [
+   0,
+   4.6,
+   10.6,
+   6.0
+  ],
+  [
+   0,
+   6.0,
+   11.4,
+   7.7
+  ],
+  [
+   0,
+   7.7,
+   9.5,
+   8.14
+  ],
+  [
+   2.1,
+   8.14,
+   7.0,
+   8.86
+  ],
+  [
+   2.1,
+   8.86,
+   4.6,
+   9.6
+  ],
+  [
+   10.3,
+   4.6,
+   11.75,
+   6.0
+  ],
+  [
+   14.65,
+   17.5,
+   20,
+   19.4
+  ],
+  [
+   0,
+   19.4,
+   20,
+   20
+  ]
+ ],
+ "edge": {
+  "size": [
+   20,
+   20
+  ],
+  "m": [
+   10,
+   24,
+   10,
+   8
+  ],
+  "step": 0.5,
+  "hud": []
+ },
+ "doors": [
+  {
+   "id": "lift",
+   "quad": [
+    [
+     1160,
+     231
+    ],
+    [
+     1249,
+     274
+    ],
+    [
+     1160,
+     363
+    ]
+   ],
+   "art": {
+    "closed": "elevator_closed",
+    "opening": "elevator_opening",
+    "open": "elevator_fully_open"
+   },
+   "painted": "closed",
+   "role": "exit"
+  }
+ ]
+}

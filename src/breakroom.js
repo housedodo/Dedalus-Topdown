@@ -24,7 +24,7 @@
 
   B.counter = () => DD.world.obstacles.find((o) => o.use === 'counter');
   // where Stevie stands, in world tiles: behind the counter's long front face (for the grill steam and the greeting range).
-  // He is drawn from the booth art's own mark (render.js drawCook), so this only needs to be close.
+  // He is drawn from the booth art's own mark, or on a set piece at def.cook (render.js drawCook), so this only needs to be close.
   B.cookSpot = function () {
     const o = B.counter(); if (!o) return null;
     return o.w >= o.h ? { x: o.x + o.w * 0.45, y: o.y + o.h - 1.1, o } : { x: o.x + o.w - 1.1, y: o.y + o.h * 0.45, o };
@@ -87,12 +87,12 @@
     W.load(def, G.floorN, D().blueprints[0]);
     DD.enemies.clear(); DD.combat.clear(); DD.hazards.reset(); DD.fx.reset(); DD.input.reset(); DD.loot.reset();
     DD.props.reset(); DD.bosses.reset(); DD.sideroom.reset(); G.clockOff = true; G.overtime = false;
-    P.x = 10.4; P.y = 3.3; // just stepped out of the lift (elevator on wall a at t 10.4)
+    const sp = def.spawn || { x: 10.4, y: 3.3 }; P.x = sp.x; P.y = sp.y; // just stepped out of the lift
     P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.charges = P.maxCharges(); P.invuln = 1; P.iframe = 0; P.overtime = 0;
     W.resolve(P);
     DD.render.buildGround(); DD.live.reset(W);
     dir.state = 'clear'; dir.def = def; dir.queue = []; dir.markers = []; dir.wave = -1;
-    G.exit = W.exitFrom(def.elevator, 'ELEVATOR', 'elevator');
+    G.exit = W.exitFrom(def.elevator, 'ELEVATOR', 'elevator'); G.exit.setDoor = def.elevator.art || null; // set piece: the painted lift's sheet-16 doors
     G.floorLabel = 'Lunch break • Stevie\'s Burger Joint'; G.waveLabel = 'Elevator when ready';
     G.state = 'run'; G.clearT = 0; G.deadT = 0; G.timeScale = 1;
     B.cook = newCook(); B.stock = rollStock(); B.visits++;
