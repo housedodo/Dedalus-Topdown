@@ -1,6 +1,7 @@
 /* bosses.js — the four floor bosses + the boss encounter flow.
  *
- *   Floor 1  Linda, Head of Reception      desk turret (badge fans, alarm adds) → leaves the desk: turnstile slams
+ *   Floor 1  Linda Sterling, Reception      desk: file volleys, alarm adds, ducks for cover → vaults the counter: megaphone,
+ *                                           paper cyclone, briefcase charge (sheet 07 frames, see AI.linda)
  *   Floor 2  Gary, Facilities Manager       floor-buffer rushes that leave slip puddles, wrench → buffer runs away, sign tosses
  *   Floor 3  Mrs. Kane, Director of HR      megaphone cone push, write-up adds, binder slam → MANDATORY TRAINING rings
  *   Floor 4  Mr. Sterling, VP of Hunting    briefcase charge (stuns on walls), slam → spin + charge/slam chains, security
@@ -55,36 +56,176 @@
     if (along > 0 && along < len && Math.abs(across) < w / 2 + P.r * 0.5) DD.combat.hurtPlayer(dmg, P.x - c, P.y - s);
   }
 
-  // ───────────────────────── LINDA ─────────────────────────
+  // ───────────────────────── LINDA STERLING ─────────────────────────
+  // Sheet 07 (src/bossart.js). e.anim names the frame render.js draws; e.atDesk says the frame carries the desk.
+  //   PHASE 1, behind the reception desk (her own curved desk, inside the painted counter; the desk is solid):
+  //     desk_idle ─cd→ alarm_reach (telegraph) → alarm_slam (SECURITY: interns) → alarm_recoil ─┐
+  //               ─cd→ throw_windup (cone) → throw_release (file fan) → throw_midair (steps out: wide spread) ─┤→ desk_idle
+  //               ─6 dmg in 1.6 s→ desk_duck (cover: hits do 30 %) → pops up straight into a throw ─────────────┘
+  //   SWITCH at phase2 HP: desk_duck → vault over the counter (arc) → lands on the lobby floor (shock ring) with the
+  //     rage portrait card → rage_stance. The desk stays where it was, empty, and stays solid.
+  //   PHASE 2, on the floor: rage_stance (walks) ─cd→ megaphone_blast (cone, shove) | paper_cyclone (orbiting papers,
+  //     then a burst) | charge_strike (briefcase dash; a wall stuns her: hit_stagger, vulnerable)
+  //   Any stagger shows desk_duck at the desk / hit_stagger on the floor. Death: down_fall → defeat (B.onDeath).
+  const LD = (e) => e.def.linda;
+  function deskOf(e) { // her desk: solid footprint in front of the seat, drawn empty whenever she is not drawn sitting at it
+    const W = DD.world, art = DD.bossArt && DD.bossArt.linda; if (!art) return null;
+    const o = { kind: 'bossdesk', x: e.ax - 0.55, y: e.ay + 0.35, w: 1.55, h: 0.7, z: 46, brk: false, hp: 0, maxHp: 0, hitT: -9, v: 0, zb: 0, fixed: true, gate: false, open: false,
+      boss: e, seatX: e.ax, seatY: e.ay, draw: (c, o) => { if (!(o.boss && !o.boss.dead && o.boss.atDesk)) DD.render.drawBossDesk(c, o); } };
+    W.obstacles.push(o); return o;
+  }
+  function landingSpot(e) { // in front of the counter, toward the player, on free floor
+    const W = DD.world, P = DD.player, a0 = Math.atan2(P.y - e.ay, P.x - e.ax);
+    for (const dist of [3.4, 4.2, 5.0, 2.8, 6.0]) for (const da of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1]) {
+      const x = e.ax + Math.cos(a0 + da) * dist, y = e.ay + Math.sin(a0 + da) * dist;
+      if (x < 1 || y < 1 || x > W.w - 1 || y > W.h - 1 || W.hitsObstacle(x, y, e.r + 0.15)) continue;
+      return { x, y };
+    }
+    return { x: P.x, y: P.y };
+  }
+  function lindaDeskState(e, st, dur, anim) { e.state = st; e.t = 0; e.dur = dur; e.anim = anim; }
   AI.linda = {
-    init(e) { e.state = 'desk'; e.cd = 1.4; e.n = 0; e.pose = 'desk'; e.ax = e.x; e.ay = e.y; },
-    reset(e) { e.state = e.p2 ? 'walk' : 'desk'; e.cd = Math.max(e.cd, 0.6); },
+    init(e) {
+      e.ax = e.x; e.ay = e.y; e.atDesk = true; e.anim = 'desk_idle'; e.pose = 'desk'; e.state = 'desk'; e.cd = 1.4; e.n = 0; e.coverK = 0;
+      e.hurtLog = []; e.lastHp = e.hp; e.desk = deskOf(e);
+    },
+    reset(e) { // after a stagger
+      e.coverK = 0; e.lift = 0;
+      if (e.p2) { e.state = 'walk'; e.anim = 'rage_stance'; e.cd = Math.max(e.cd, 0.6); }
+      else { e.x = e.ax; e.y = e.ay; e.kvx = e.kvy = 0; lindaDeskState(e, 'desk', 0, 'desk_idle'); e.cd = Math.max(e.cd, 0.6); }
+    },
     update(e, dt) {
-      const d = e.def.linda;
-      if (common(e, dt, () => { e.state = 'walk'; e.cd = 1.2; adds(e, ['intern', 'intern']); })) { e.pose = 'desk'; return; }
+      const d = LD(e), W = DD.world, P = DD.player;
+      // recent damage (for the duck)
+      if (e.hp < e.lastHp) e.hurtLog.push({ t: e.clock, d: e.lastHp - e.hp }); e.lastHp = e.hp;
+      while (e.hurtLog.length && e.clock - e.hurtLog[0].t > d.duckWindow) e.hurtLog.shift();
+      if (common(e, dt, () => { // the switch: duck, then vault the counter
+        e.coverK = 0; e.noStagger = true; e.atDesk = true; e.x = e.ax; e.y = e.ay; lindaDeskState(e, 'duckout', 0.35, 'desk_duck');
+      })) { e.anim = 'desk_idle'; e.atDesk = true; return; }
       const { dist, ang } = geo(e);
       switch (e.state) {
-        case 'desk':
-          e.pose = 'desk'; e.face = ang; e.x = e.ax; e.y = e.ay; e.kvx = e.kvy = 0; e.cd -= dt;
-          if (e.cd <= 0) { e.n++; e.t = 0; if (e.n % d.alarmEvery === 0) { e.state = 'alarm'; e.dur = T(e, d.alarmWind); } else { e.state = 'throw'; e.dur = T(e, d.throwWind); } }
+        // ── phase 1 ──
+        case 'desk': {
+          e.x = e.ax; e.y = e.ay; e.kvx = e.kvy = 0; e.atDesk = true; e.anim = 'desk_idle'; e.face = ang; e.cd -= dt;
+          const recent = e.hurtLog.reduce((a, h) => a + h.d, 0);
+          if (recent >= d.duckAfter) { e.hurtLog.length = 0; lindaDeskState(e, 'duck', d.duck, 'desk_duck'); e.coverK = d.duckCut; DD.fx.float(e.x, e.y, 'TAKES COVER', '#cfd6dc', 14); break; }
+          if (e.cd <= 0) {
+            e.n++; e.lock = ang;
+            if (e.n % d.alarmEvery === 0) lindaDeskState(e, 'reach', T(e, d.alarmReach), 'alarm_reach');
+            else lindaDeskState(e, 'windup', T(e, d.throwWind), 'throw_windup');
+          }
           break;
-        case 'walk':
-          e.pose = 'idle'; e.face = ang; e.cd -= dt; h.chase(e, ang, h.speedOf(e), dt);
-          if (e.cd <= 0) { e.n++; e.t = 0; e.lock = ang; if (dist < 6 && e.n % 2) { e.state = 'slam'; e.dur = T(e, d.slamWind); } else { e.state = 'throw'; e.dur = T(e, d.throwWind); } }
+        }
+        case 'reach': // 02: arm up toward the dome, the alert telegraphs on the floor
+          e.t += dt; e.tele = { kind: 'circle', x: e.x, y: e.y, r: 2.2, t: e.t, T: e.dur, soft: true };
+          if (e.t >= e.dur) {
+            e.tele = null; lindaDeskState(e, 'slam', d.alarmSlam, 'alarm_slam');
+            DD.audio.play('alarm'); DD.fx.addShake(5); DD.fx.ring(e.x, e.y, 0.3, 3.2, '#ff4a3d', 0.45, 5); DD.fx.flash(e.x + 0.6, e.y - 0.6, 46, '#ff5a46', 50);
+            DD.fx.float(e.x, e.y, 'SECURITY TO RECEPTION!', '#ff6a5a', 16); adds(e, d.adds, d.maxAdds);
+          }
           break;
-        case 'throw':
-          e.pose = e.p2 ? 'throw' : 'desk'; e.t += dt; if (e.t < e.dur * 0.7) e.lock = ang; e.face = e.lock;
+        case 'slam': // 03: the burst around the dome
+          e.t += dt; if (e.t >= e.dur) lindaDeskState(e, 'recoil', d.alarmRecoil, 'alarm_recoil');
+          break;
+        case 'recoil': // 04
+          e.t += dt; if (e.t >= e.dur) { lindaDeskState(e, 'desk', 0, 'desk_idle'); e.cd = T(e, d.idle); }
+          break;
+        case 'windup': // 05: clipboard up, the cone shows where the files go
+          e.t += dt; if (e.t < e.dur * 0.7) e.lock = ang; e.face = e.lock;
           e.tele = { kind: 'cone', x: e.x, y: e.y, ang: e.lock, range: 6, arc: d.spread, t: e.t, T: e.dur };
-          if (e.t >= e.dur) { e.tele = null; fan(e, e.lock, d.badges + (e.p2 ? 2 : 0), d.spread, d.speed, '#7fd0ff', 0.24); e.state = e.p2 ? 'walk' : 'desk'; e.cd = d.throwCd * (e.p2 ? 0.7 : 1); }
+          if (e.t >= e.dur) { e.tele = null; fan(e, e.lock, d.files, d.spread, d.speed, '#f2efe6', 0.24); lindaDeskState(e, 'release', d.throwRelease, 'throw_release'); }
           break;
-        case 'alarm':
-          e.pose = 'alarm'; e.t += dt; e.tele = { kind: 'circle', x: e.x, y: e.y, r: 1.8, t: e.t, T: e.dur, soft: true };
-          if (e.t >= e.dur) { e.tele = null; DD.audio.play('alarm'); DD.fx.float(e.x, e.y, 'SECURITY TO RECEPTION!', '#ff6a5a', 16); DD.fx.ring(e.x, e.y, 0.3, 3, '#ff4a3d', 0.4, 4); adds(e, d.adds); e.state = 'desk'; e.cd = d.throwCd; }
+        case 'release': // 06
+          e.t += dt; if (e.t >= e.dur) { // 07: she steps out beside the desk and throws everything she has left
+            lindaDeskState(e, 'midair', d.throwMid, 'throw_midair'); e.atDesk = false;
+            const sa = -Math.PI / 4; e.x = e.ax + Math.cos(sa) * d.step; e.y = e.ay + Math.sin(sa) * d.step; // a step to screen-right, still inside the counter
+            e.lock = Math.atan2(P.y - e.y, P.x - e.x); e.face = e.lock;
+            fan(e, e.lock, d.filesMid, d.spreadMid, d.speed * 0.85, '#d9a65a', 0.26); DD.fx.paper(e.x, e.y, 10, 50); DD.audio.play('heavy');
+          }
           break;
-        case 'slam':
-          e.pose = 'slam'; e.t += dt; if (e.t < e.dur * 0.6) e.lock = ang; e.face = e.lock;
-          e.tele = { kind: 'line', x: e.x, y: e.y, ang: e.lock, len: d.slamLen, w: d.slamW, t: e.t, T: e.dur };
-          if (e.t >= e.dur) { e.tele = null; slamLine(e, e.lock, d.slamLen, d.slamW, d.dmg); DD.fx.float(e.x, e.y, 'TURNSTILE!', '#ffd35a', 15); e.state = 'walk'; e.cd = 1.1; }
+        case 'midair':
+          e.t += dt; if (e.t >= e.dur) { e.x = e.ax; e.y = e.ay; e.atDesk = true; lindaDeskState(e, 'desk', 0, 'desk_idle'); e.cd = T(e, d.idle); }
+          break;
+        case 'duck': // 08: behind the desk, hits barely land; pops straight up into a throw
+          e.t += dt; e.x = e.ax; e.y = e.ay;
+          if (e.t >= e.dur) { e.coverK = 0; e.lock = ang; lindaDeskState(e, 'windup', T(e, d.throwWind) * 0.7, 'throw_windup'); }
+          break;
+        // ── the switch ──
+        case 'duckout':
+          e.t += dt; if (e.t >= e.dur) {
+            const L = landingSpot(e); e.vx0 = e.x; e.vy0 = e.y; e.vx1 = L.x; e.vy1 = L.y;
+            lindaDeskState(e, 'vault', d.vault, 'throw_midair'); e.atDesk = false; e.air = true; DD.audio.play('heavy'); DD.fx.paper(e.x, e.y, 14, 60);
+          }
+          break;
+        case 'vault': { // over the counter in an arc; she is untouchable in the air
+          e.t += dt; const k = Math.min(1, e.t / e.dur);
+          e.x = e.vx0 + (e.vx1 - e.vx0) * k; e.y = e.vy0 + (e.vy1 - e.vy0) * k; e.lift = Math.sin(k * Math.PI) * 46; e.face = Math.atan2(e.vy1 - e.vy0, e.vx1 - e.vx0);
+          e.tele = { kind: 'circle', x: e.vx1, y: e.vy1, r: d.landR, t: e.t, T: e.dur };
+          if (k >= 1) {
+            e.lift = 0; e.air = false; e.tele = null; lindaDeskState(e, 'land', d.land, 'rage_stance');
+            DD.fx.ring(e.x, e.y, 0.4, d.landR + 0.6, '#ff4a3d', 0.45, 6); DD.fx.puff(e.x, e.y, '#c9c2b0', 14, 5, 0.5, 9); DD.fx.paper(e.x, e.y, 18, 30); DD.fx.addShake(9); DD.audio.play('slam');
+            if (Math.hypot(P.x - e.x, P.y - e.y) < d.landR + P.r * 0.5) { DD.combat.hurtPlayer(d.dmg, e.x, e.y); W.move(P, Math.cos(ang) * d.push, Math.sin(ang) * d.push); }
+            if (DD.ui.bossRage) DD.ui.bossRage(e.def, DD.game.floorN);
+          }
+          break;
+        }
+        case 'land': // 09: the rage stance, a beat to read the change
+          e.t += dt; e.face = ang; if (e.t >= e.dur) { e.noStagger = false; e.state = 'walk'; e.anim = 'rage_stance'; e.cd = d.cd * 0.6; }
+          break;
+        // ── phase 2 ──
+        case 'walk':
+          e.anim = 'rage_stance'; e.face = ang; e.cd -= dt; h.chase(e, ang, h.speedOf(e), dt);
+          if (e.cd <= 0) {
+            e.n++; e.t = 0; e.lock = ang; const r = DD.rand();
+            if (dist < d.megaRange - 0.6 && r < 0.4) { e.state = 'mega'; e.dur = T(e, d.megaWind); e.anim = 'rage_stance'; }
+            else if (dist < 3.2 && r < 0.75) { e.state = 'cycwind'; e.dur = T(e, d.cycWind); e.anim = 'paper_cyclone'; }
+            else { e.state = 'cwind'; e.dur = T(e, d.chargeWind); e.anim = 'charge_strike'; }
+          }
+          break;
+        case 'mega': // 10: aims, then the blast: a cone that hurts and shoves
+          e.t += dt; if (e.t < e.dur * 0.6) e.lock = ang; e.face = e.lock;
+          e.anim = e.t < e.dur * 0.5 ? 'rage_stance' : 'megaphone_blast';
+          e.tele = { kind: 'cone', x: e.x, y: e.y, ang: e.lock, range: d.megaRange, arc: d.megaArc, t: e.t, T: e.dur, theme: 'sonic' };
+          if (e.t >= e.dur) {
+            e.tele = null; e.state = 'megashow'; e.t = 0; e.anim = 'megaphone_blast'; DD.audio.play('escalate'); DD.fx.addShake(6);
+            for (let i = 1; i <= 3; i++) DD.fx.ring(e.x + Math.cos(e.lock) * i * 1.2, e.y + Math.sin(e.lock) * i * 1.2, 0.2, 0.6 + i * 0.4, '#c79bff', 0.3 + i * 0.05, 3);
+            DD.fx.float(e.x, e.y, 'OVERTIME IS MANDATORY!', '#d9b8ff', 15);
+            if (h.inCone(e, d.megaRange, d.megaArc, e.lock) && DD.combat.hurtPlayer(d.dmg, e.x, e.y)) W.move(P, Math.cos(e.lock) * d.push, Math.sin(e.lock) * d.push);
+          }
+          break;
+        case 'megashow':
+          e.t += dt; if (e.t >= d.megaShow) { e.state = 'walk'; e.cd = d.cd; }
+          break;
+        case 'cycwind': // 11: arms out, the papers start to turn
+          e.t += dt; e.face = ang; e.tele = { kind: 'circle', x: e.x, y: e.y, r: d.cycR, t: e.t, T: e.dur };
+          if (e.t >= e.dur) { e.tele = null; e.state = 'cyclone'; e.t = 0; e.tick = 0; DD.audio.play('charge'); }
+          break;
+        case 'cyclone': // the vortex: drifts at you, anything inside it gets papercuts; ends in a burst
+          e.t += dt; e.tick -= dt; e.face = ang; e.anim = 'paper_cyclone'; h.chase(e, ang, d.cycSpeed, dt);
+          if (Math.floor(e.t * 8) !== Math.floor((e.t - dt) * 8)) DD.fx.paper(e.x, e.y, 2, 40);
+          if (e.tick <= 0 && Math.hypot(P.x - e.x, P.y - e.y) < d.cycR + P.r * 0.4) { e.tick = d.cycTick; DD.combat.hurtPlayer(d.dmg, e.x, e.y); }
+          if (e.t >= d.cycTime) {
+            for (let i = 0; i < d.cycBurst; i++) { const a = (i / d.cycBurst) * Math.PI * 2 + e.clock; DD.combat.fireProj({ x: e.x + Math.cos(a) * 0.8, y: e.y + Math.sin(a) * 0.8, ang: a, speed: 6.5, dmg: 1, color: '#f2efe6', r: 0.22, life: 1.6, look: 'paper' }); }
+            DD.audio.play('shoot'); DD.fx.addShake(4); e.state = 'walk'; e.cd = d.cd;
+          }
+          break;
+        case 'cwind': // 12: briefcase up, the lane she will take
+          e.t += dt; if (e.t < e.dur * 0.65) e.lock = ang; e.face = e.lock;
+          e.tele = { kind: 'line', x: e.x, y: e.y, ang: e.lock, len: d.chargeSpeed * d.chargeTime, w: 1.3, t: e.t, T: e.dur };
+          if (e.t >= e.dur) { e.tele = null; e.state = 'charge'; e.t = 0; e.hit = false; DD.audio.play('charge'); }
+          break;
+        case 'charge': {
+          e.t += dt; e.anim = 'charge_strike';
+          let blocked = h.walk(e, e.lock, d.chargeSpeed, dt);
+          if (blocked && W.smashNear(e.x + Math.cos(e.lock) * 0.5, e.y + Math.sin(e.lock) * 0.5, e.r + 0.3, 99)) blocked = false;
+          if (Math.floor(e.t * 20) !== Math.floor((e.t - dt) * 20)) DD.fx.puff(e.x, e.y, '#c9c2b0', 2, 2, 0.3, 6);
+          if (!e.hit && h.hitCircle(e.x, e.y, e.r)) { e.hit = true; DD.combat.hurtPlayer(d.chargeDmg, e.x, e.y); }
+          if (blocked && e.t > 0.08) { e.state = 'stun'; e.t = 0; e.vuln = true; e.anim = 'hit_stagger'; DD.fx.addShake(10); DD.audio.play('slam'); DD.fx.paper(e.x, e.y, 12, 50); DD.fx.float(e.x, e.y, 'STUNNED', '#ffd35a', 18); }
+          else if (e.t > d.chargeTime) { e.state = 'walk'; e.cd = d.cd * 0.8; }
+          break;
+        }
+        case 'stun': // 13: ran into something; takes 1.5x damage
+          e.t += dt; e.anim = 'hit_stagger'; if (e.t >= d.stun) { e.vuln = false; e.state = 'walk'; e.cd = 0.5; }
           break;
       }
     },
@@ -282,7 +423,8 @@
   };
   B.onDeath = function (e) {
     const G = DD.game, b = e.def.boss;
-    B.corpses.push({ key: b.frames.down, x: e.x, y: e.y, flip: Math.cos(e.face) - Math.sin(e.face) < 0, t: 0 });
+    B.corpses.push({ key: b.frames.down, art: b.art || null, x: e.x, y: e.y, flip: Math.cos(e.face) - Math.sin(e.face) < 0, t: 0 }); // art: 14 down_fall → 15 defeat
+    if (e.desk) e.desk.boss = null; // an empty desk from now on
     B.buffers.length = 0; B.rings.length = 0;
     G.runStats.bosses = (G.runStats.bosses || 0) + 1; G.slowT = 0.9;
     DD.fx.addHitstop(0.14); DD.fx.addShake(10); DD.fx.ring(e.x, e.y, 0.4, 5, '#ffd35a', 0.6, 6); DD.fx.paper(e.x, e.y, 24, 50);

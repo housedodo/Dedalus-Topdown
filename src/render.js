@@ -291,7 +291,38 @@
   const BOSS_AX = { linda_throw: 0.24, kane_mega: 0.32, kane_double: 0.5, kane_point: 0.5, gary_ride: 0.4, gary_rush: 0.5, sterl_charge: 0.62, linda_desk: 0.42 };
   const WHITE = {};
   function whiteOf(key, im) { let c = WHITE[key]; if (!c) { c = WHITE[key] = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); } return c; }
+  // sheet-cut bosses (src/bossart.js, DD.bossArt[def.boss.art]): one image per frame, each with its own floor anchor
+  // (ax, ay). The AI names the frame in e.anim; e.lift raises it (a vault). Desk frames never flip (the desk is fixed).
+  const BIMG = {};
+  function bossImg(art, name, white) {
+    const A = DD.bossArt && DD.bossArt[art], f = A && (name === '_desk' ? A.desk : A.frames[name]); if (!f) return null;
+    const k = art + ':' + name; let o = BIMG[k];
+    if (!o) { o = BIMG[k] = { f, im: new Image(), ready: false, white: null }; o.im.onload = () => { o.ready = true; }; o.im.src = f.src; }
+    if (!o.ready) return null;
+    if (white && !o.white) { const c = document.createElement('canvas'); c.width = o.im.width; c.height = o.im.height; const g = c.getContext('2d'); g.drawImage(o.im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); o.white = c; }
+    return o;
+  }
+  function bossAnim(e) {
+    if (e.state === 'staggered') return e.p2 ? 'hit_stagger' : 'desk_duck';
+    return e.anim || 'desk_idle';
+  }
+  const DESK_ANIMS = { desk_idle: 1, alarm_reach: 1, alarm_slam: 1, alarm_recoil: 1, throw_windup: 1, throw_release: 1, desk_duck: 1 };
+  function drawBossArt(e, white, flip) {
+    const name = bossAnim(e), o = bossImg(e.def.boss.art, name); if (!o) return false;
+    const f = o.f, lift = Math.round(e.lift || 0), bob = name === 'desk_idle' || name === 'rage_stance' ? Math.round(Math.sin(e.clock * 3) * 0.6) : 0;
+    ctx.save(); if (DESK_ANIMS[name] && flip < 0) ctx.scale(-1, 1); // undo the facing flip: the desk is fixed
+    const X = -f.ax, Y = -f.ay - lift + bob;
+    ctx.drawImage(o.im, X, Y);
+    if (white || e.flash > 0) { const w = bossImg(e.def.boss.art, name, true); if (w && w.white) { ctx.globalAlpha = white ? 1 : 0.35; ctx.drawImage(w.white, X, Y); ctx.globalAlpha = 1; } }
+    ctx.restore(); return true;
+  }
+  R.drawBossDesk = function (c, o) { // Linda's desk once she has left it (or stepped out): the empty desk at its seat anchor
+    const art = o.boss ? o.boss.def.boss.art : 'linda', b = bossImg(art, '_desk'); if (!b) return;
+    const x = Math.round(sx(o.seatX, o.seatY)), y = Math.round(sy(o.seatX, o.seatY));
+    c.drawImage(b.im, x - b.f.ax, y - b.f.ay);
+  };
   function drawBossSprite(e, white) {
+    if (e.def.boss.art && DD.bossArt && DD.bossArt[e.def.boss.art]) return drawBossArt(e, white, updVis(e, e.x, e.y, e.face).flip);
     const b = e.def.boss, key = b.frames[e.pose] || b.frames.idle, im = uim(key); if (!im) return false;
     const ax = BOSS_AX[key] || 0.5, bob = e.pose === 'idle' || e.pose === 'desk' ? Math.round(Math.sin(e.clock * 3) * 0.6) : 0;
     ctx.drawImage(white ? whiteOf(key, im) : im, Math.round(-im.width * ax), Math.round(-im.height + 3 + bob));
@@ -428,6 +459,12 @@
       for (let i = 0; i < tr.length; i += 2) { const q = P3(tr[i], tr[i + 1], 20); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); } ctx.lineTo(x, y - 20); ctx.stroke();
       ctx.save(); ctx.translate(x, y - 20); ctx.rotate(Math.atan2((p.vx + p.vy) * 16, (p.vx - p.vy) * 32));
       ctx.fillStyle = '#fff4c8'; ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.fillRect(-8, -2.6, 16, 5.2); ctx.strokeRect(-8, -2.6, 16, 5.2); ctx.restore();
+    } else if (p.look === 'paper' || (!p.friendly && (p.color === '#f2efe6' || p.color === '#d9a65a'))) { // Linda's files: tumbling sheets / folders
+      const folder = p.color === '#d9a65a';
+      ctx.save(); ctx.translate(Math.round(x), Math.round(y - 20)); ctx.rotate(p.t * (folder ? 6 : 11)); ctx.scale(1, 0.55 + 0.45 * Math.abs(Math.cos(p.t * 9)));
+      ctx.fillStyle = folder ? '#c8924a' : '#f4f1e8'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.fillRect(-7, -9, 14, 18); ctx.strokeRect(-7, -9, 14, 18);
+      ctx.fillStyle = folder ? '#e9c07a' : '#9aa6b4'; for (let i = 0; i < 3; i++) ctx.fillRect(-4, -5 + i * 4, 8, 1.5);
+      ctx.restore();
     } else if (p.look === 'crt') { // Server Closet Clerk: a tumbling beige CRT monitor
       ctx.save(); ctx.translate(x, y - 22); ctx.rotate(p.t * 7);
       ctx.fillStyle = '#d9d2b8'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.fillRect(-9, -8, 18, 15); ctx.strokeRect(-9, -8, 18, 15);
@@ -1088,6 +1125,12 @@
     }
   }
   function drawCorpse(c) {
+    if (c.art) { // sheet-cut boss: the fall, then lying there
+      const o = bossImg(c.art, c.t < 0.5 ? 'down_fall' : 'defeat'); if (!o) return;
+      ctx.save(); ctx.translate(Math.round(sx(c.x, c.y)), Math.round(sy(c.x, c.y))); if (c.flip) ctx.scale(-1, 1);
+      ctx.globalAlpha = 0.3; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(0, -1, o.f.w * 0.32, 8, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.drawImage(o.im, -o.f.ax, -o.f.ay); ctx.restore(); return;
+    }
     const im = uim(c.key); if (!im) return; const x = sx(c.x, c.y), y = sy(c.x, c.y);
     ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (c.flip) ctx.scale(-1, 1);
     ctx.globalAlpha = 0.35; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(0, -2, im.width * 0.4, 9, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;

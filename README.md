@@ -220,6 +220,13 @@ plus optional `callout`, `paper`, `recoil`, `sweet`, and on heavies `fullMul`, `
   baked into every frame are cut out, so the equipped weapon is drawn in the hand instead; a frame whose grip the
   detector gets wrong is pinned in the tool's `FIX` table. `python3 tools/build_select_backdrop.py` turns
   `assets/sheets/select-employee-mockup.webp` into the SELECT EMPLOYEE backdrop and pointer (`src/selectart.js`).
+- `python3 tools/build_boss_linda.py [--debug DIR]` cuts boss sheet 07
+  (`assets/sheets/boss-linda-sterling-sheet-07.jpg`, 4x4 labelled cells on magenta) into Linda Sterling's 16 frames,
+  keys the magenta to alpha, scales them to the floor's art scale with a floor anchor per frame (desk frames share
+  her seat), builds the empty-desk prop she leaves behind and writes `src/bossart.js` (`DD.bossArt.linda`). Phase 1
+  (frames 01-08) runs from behind the reception desk: alarm 02-04 calls interns, throws 05-07, duck 08 for cover
+  (damage taken drops to 30%). At half health she ducks and vaults the counter into phase 2 (09-12: megaphone cone,
+  paper cyclone, briefcase charge, 13 when she hits a wall); 14-15 are her fall and corpse, 16 the rage callout.
 - `python3 tools/build_lunch_backdrop.py` cuts the kitchen behind Stevie's portrait in the lunch counter window out of
   the breakroom mockup into `src/lunchart.js`.
 - Internal enemy ids `styx`, `harpy`, `talos`, `siren` are legacy keys only and never shown to players.

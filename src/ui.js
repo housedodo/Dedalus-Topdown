@@ -127,7 +127,16 @@
     $('bi-face').src = art(b.face); $('bi-floor').textContent = 'FLOOR ' + floorN + ' · PERFORMANCE REVIEW';
     $('bi-name').textContent = def.name; $('bi-title').textContent = def.title || ''; $('bi-line').textContent = b.line || '';
     $('banner').classList.remove('on'); clearTimeout(bannerTimer); // the card replaces any banner
-    $('bossintro').classList.add('on'); clearTimeout(introT); introT = setTimeout(() => $('bossintro').classList.remove('on'), 2600);
+    $('bossintro').classList.remove('rage'); $('bossintro').classList.add('on'); clearTimeout(introT); introT = setTimeout(() => $('bossintro').classList.remove('on', 'rage'), 2600);
+  };
+  // phase-2 callout: the same card, with the sheet's rage portrait (frame 16) when the boss has one
+  UI.bossRage = function (def, floorN) {
+    const b = def.boss || {}, A = b.art && DD.bossArt && DD.bossArt[b.art];
+    $('bi-face').src = (A && A.portrait) || (DD.uiArt && DD.uiArt[b.face]) || '';
+    $('bi-floor').textContent = 'FLOOR ' + floorN + ' · ' + (b.p2 || 'PHASE 2');
+    $('bi-name').textContent = def.name; $('bi-title').textContent = b.p2sub || ''; $('bi-line').textContent = b.p2line || '';
+    $('banner').classList.remove('on'); clearTimeout(bannerTimer);
+    $('bossintro').classList.add('on', 'rage'); clearTimeout(introT); introT = setTimeout(() => $('bossintro').classList.remove('on', 'rage'), 2600);
   };
   UI.overtimeAlert = function (on) { if (cache.ota !== on) { cache.ota = on; $('ot-beacon').src = (DD.uiArt && DD.uiArt.beacon) || ''; $('otalert').classList.toggle('on', !!on); } };
 

@@ -489,6 +489,8 @@
   .exitwin .row-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding: 0 12px; }
   #bossintro { position: absolute; left: 50%; top: 22%; transform: translate(-50%, -20px); display: flex; gap: 14px; align-items: center; background: #f6efdc; border: 2px solid #1c2230; box-shadow: 6px 6px 0 rgba(10,14,24,.55), inset 0 0 0 2px #fffaf0; padding: 10px 16px 10px 10px; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; max-width: 92vw; }
   #bossintro.on { opacity: 1; transform: translate(-50%, 0); }
+  #bossintro.rage { background: #f3d9cf; border-color: #7a1620; }
+  #bossintro.rage img { border-color: #7a1620; background: #3a1a1e; }
   #bossintro img { width: 96px; height: 96px; object-fit: cover; object-position: top; border: 2px solid #1c2230; background: #c8ccd2; }
   #bossintro small { display: block; font: 8px var(--pix); color: var(--crimson); letter-spacing: .12em; }
   #bossintro b { display: block; font: 400 30px/1 var(--chi); color: var(--navy); margin: 4px 0 2px; }
@@ -753,6 +755,7 @@
 <script src="src/uiart.js"></script>
 <script src="src/lunchart.js"></script>
 <script src="src/selectart.js"></script>
+<script src="src/bossart.js"></script>
 <script src="src/overrides.js"></script>
 <script src="src/iso.js"></script>
 <script src="src/input.js"></script>

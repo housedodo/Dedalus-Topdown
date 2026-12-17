@@ -202,12 +202,27 @@
       },
       // ── FLOOR BOSSES (bosses.js). role 'Boss' = boss bar + intro card + defeat pose; boss.frames maps AI poses → DD.uiArt keys.
       //    Two phases each: the second starts at boss.phase2 (fraction of HP) with a banner. All attacks telegraph on the floor.
-      linda: {
-        name: 'Linda', role: 'Boss', ai: 'linda', shape: 'boss', color: '#9a4a5e', title: 'Head of Reception — Linda',
-        hp: 64, r: 0.85, speed: 2.5, cost: 10, sev: 45, poise: 14, kbResist: 0.95, hgt: 86, gore: '#8a1f2a', paper: true,
-        boss: { floor: 1, face: 'linda_face', line: 'Do you have an appointment? You do not have an appointment.', phase2: 0.5, p2: 'LINDA LEAVES THE DESK', p2sub: 'Visitor badges are now mandatory',
+      linda: { // Linda Sterling (sheet 07, src/bossart.js): desk-bound at reception, then out on the floor
+        name: 'Linda Sterling', role: 'Boss', ai: 'linda', shape: 'boss', color: '#9a4a5e', title: 'Head of Reception — Linda Sterling',
+        hp: 64, r: 0.85, speed: 2.6, cost: 10, sev: 45, poise: 14, kbResist: 0.95, hgt: 86, gore: '#8a1f2a', paper: true,
+        boss: { floor: 1, face: 'linda_face', art: 'linda', line: 'Do you have an appointment? You do not have an appointment.', phase2: 0.5,
+                p2: 'LINDA LEAVES THE DESK', p2sub: 'Overtime enforcement is now in effect', p2line: 'THAT IS IT. I am coming OVER there.',
                 frames: { desk: 'linda_desk', alarm: 'linda_alarm', idle: 'linda_throw', throw: 'linda_throw', slam: 'linda_slam', down: 'linda_down' } },
-        linda: { throwCd: 2.0, throwWind: 0.7, badges: 5, spread: 0.95, speed: 7.5, alarmEvery: 3, alarmWind: 1.1, adds: ['intern', 'intern'], slamWind: 0.9, slamLen: 7, slamW: 1.3, dmg: 1 },
+        linda: {
+          // phase 1, at the desk: idle → (throw volley | alarm | duck) → idle
+          idle: 1.1, alarmEvery: 3, adds: ['intern', 'intern'], maxAdds: 5,
+          alarmReach: 0.9, alarmSlam: 0.35, alarmRecoil: 0.45,                  // 02 reach (telegraph) → 03 slam (adds) → 04 recoil
+          throwWind: 0.7, throwRelease: 0.3, throwMid: 0.55,                    // 05 windup → 06 release (fan) → 07 step out (wide spread)
+          files: 5, filesMid: 7, spread: 0.95, spreadMid: 1.5, speed: 7.5, step: 0.55,
+          duckAfter: 6, duckWindow: 1.6, duck: 1.4, duckCut: 0.3,              // 08: after 6 dmg in 1.6 s she ducks; hits do 30 %
+          // the switch: duck, vault the counter, land on the lobby floor, 09 rage stance
+          vault: 0.6, land: 0.9, landR: 2.2,
+          // phase 2, on the floor: 09 stance/walk → 10 megaphone | 11 cyclone | 12 charge; 13 stagger; 14 → 15 defeat
+          cd: 1.2, megaWind: 0.75, megaShow: 0.45, megaRange: 5.2, megaArc: 1.2, push: 1.4,
+          cycWind: 0.5, cycTime: 2.4, cycR: 1.9, cycTick: 0.55, cycSpeed: 1.6, cycBurst: 12,
+          chargeWind: 0.75, chargeSpeed: 12.5, chargeTime: 0.85, chargeDmg: 2, stun: 1.3,
+          dmg: 1,
+        },
       },
       gary: {
         name: 'Gary', role: 'Boss', ai: 'gary', shape: 'boss', color: '#7a6a4a', title: 'Regional Facilities Manager — Gary',

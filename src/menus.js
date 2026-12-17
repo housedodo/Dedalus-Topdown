@@ -283,7 +283,7 @@
     it_audit: 'IT Compliance. Scans you from across the room, then stamps an ACCESS DENIED zone that slows you down. Step out early.',
     it_cio: 'CIO Sterling. Laptop by day, briefcase full of hardware by night. Charges, swings wide, and shrugs off light hits.',
     vp: 'Executive floor. Charges through desks, swings wide, and radios Security when it goes badly.',
-    linda: 'Floor 1 manager. Head of Reception. Throws visitor badges in fans, rings the front-desk alarm for interns, slams the guest book.',
+    linda: 'Floor 1 manager. Head of Reception. Fights from behind her desk: alarm bell for interns, file volleys, ducks for cover. At half health she vaults the counter: megaphone blasts, paper cyclone, briefcase charge.',
     gary: 'Floor 2 manager. Regional Facilities. Rides a floor buffer that leaves wet floor behind, swings a pipe wrench, throws caution signs.',
     kane: 'Floor 3 manager. Director of HR. Megaphone shoves, points the HR staff at you, drops binders that ripple outward.',
     sterling: 'Floor 4 manager. VP of Hunting. Shoulder-charges into walls, ground-slams, spins. Calls Security when it turns against him.',

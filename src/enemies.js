@@ -72,7 +72,7 @@
           e.splatT -= dt;
           if (bumped && Math.hypot(e.kvx, e.kvy) > 4) { // wall/desk splat: +2 damage and a 1 s stun
             e.splatT = 0; e.kvx = e.kvy = 0; DD.fx.addShake(4); DD.fx.puff(e.x, e.y, '#e8e4d6', 8, 3, 0.4, 20); DD.fx.float(e.x, e.y, 'SPLAT!', '#ffd35a', 16);
-            DD.combat.damageEnemy(e, DD.sys.slamDmg(), { slam: true }); if (!e.dead) { e.stagger = Math.max(e.stagger || 0, 1); e.state = 'staggered'; }
+            DD.combat.damageEnemy(e, DD.sys.slamDmg(), { slam: true }); if (!e.dead && !e.noStagger) { e.stagger = Math.max(e.stagger || 0, 1); e.state = 'staggered'; }
             DD.sys.onSlam(e); // Facilities: slams write up / hold / pay
           }
         }

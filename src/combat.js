@@ -90,7 +90,7 @@
 
   C.damageEnemy = function (e, dmg, o) {
     o = o || {};
-    if (e.dead || e.spawnT > 0) return false;
+    if (e.dead || e.spawnT > 0 || e.air) return false; // air: a boss mid-vault (Linda over her counter)
     const G = DD.game, def = e.def;
     if (e.shield > 0 && !o.dot) { // HR Rep shield soaks one hit
       e.shield--; e.flash = 0.08;
@@ -102,6 +102,7 @@
     }
     if (e.elite || e.auraT > 0) { dmg = DD.sys.eliteDamage(e, dmg, o); if (dmg < 0) return false; } // policy / manager aura
     if (e.vuln) dmg *= 1.5;
+    if (e.coverK > 0 && !o.dot) { dmg *= e.coverK; DD.fx.float(e.x, e.y - 0.4, 'COVER', '#cfd6dc', 12); DD.audio.play('block'); } // ducked behind a desk
     e.hp -= dmg; e.flash = 0.09; e.lastHit = G.time; e.whiteF = (DD.render.frameN || 0) + 1; // 1 frame solid white, then the tint
     DD.fx.float(e.x, e.y, (Math.round(dmg * 10) / 10) + (o.crit ? '!' : ''), o.crit ? '#ffd35a' : o.dot ? '#ffb347' : '#ffffff', o.crit ? 22 : 16);
 
@@ -142,6 +143,7 @@
   };
 
   C.stagger = function (e, t) {
+    if (e.noStagger) return; // mid-transition (a boss changing phase) plays out
     e.stagger = Math.max(e.stagger, t); e.tele = null;
     if (e.state !== 'stun') e.state = 'staggered';
   };
