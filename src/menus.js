@@ -384,11 +384,11 @@
   };
   M.onDeath = function (won) {
     const g = G(), pay = endShift();
-    $('ei-title').textContent = won ? 'EXIT INTERVIEW — SHIFT COMPLETE' : 'EXIT INTERVIEW — TERMINATED!';
-    $('term-img').hidden = !!won; $('ei-won').hidden = !won; // no FIRED stamp on a win
+    $('ei-title').textContent = won ? (g.runStats.cashed ? 'EXIT INTERVIEW — CASHED OUT' : 'EXIT INTERVIEW — SHIFT COMPLETE') : 'EXIT INTERVIEW — TERMINATED!';
+    $('ei-won').firstElementChild.nextElementSibling.textContent = g.runStats.cashed ? 'Golden parachute deployed. The suite is somebody else\'s problem now. See you never.' : 'Eight floors, eight managers, one shift. Nobody noticed. See you tomorrow at nine.'; $('term-img').hidden = !!won; $('ei-won').hidden = !won; // no FIRED stamp on a win
     $('term-img').src = art('fired'); $('ei-face').src = won ? $('hud-portrait').src : art('severed'); // a win keeps the plain ID photo $('ei-cash').src = art('cash'); $('ei-medal').src = art('medal');
     const fl = D().floors[(g.floorN - 1) % D().floors.length];
-    $('dead-stats').innerHTML = [[won ? 'FLOORS CLEARED' : 'FLOOR REACHED', String(g.floorN)], ['LAST FLOOR', fl.name.toUpperCase()], ['TICKETS SOLVED', g.runStats.kills], ['MANAGERS LET GO', g.runStats.bosses || 0], ['FLOORS UNDER PAR', g.runStats.underPar || 0], ['BUDGET EARNED', '$' + g.runStats.sev], ['TIME WORKED', mmss(g.time)], ['JOB TITLE', pay.promoted ? 'PROMOTED: ' + pay.promoted.name.toUpperCase() : DD.sys.rank().name.toUpperCase()]].concat(pay.promoted && pay.promoted.unlock ? [['UNLOCKED', pay.promoted.unlock.toUpperCase()]] : []).map((x) => '<div><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>').join('');
+    $('dead-stats').innerHTML = [[won ? 'FLOORS CLEARED' : 'FLOOR REACHED', String(won && g.runStats.cashed ? g.floorN - 1 : g.floorN)], ['LAST FLOOR', fl.name.toUpperCase()], ['TICKETS SOLVED', g.runStats.kills], ['MANAGERS LET GO', g.runStats.bosses || 0], ['FLOORS UNDER PAR', g.runStats.underPar || 0], ['BUDGET EARNED', '$' + g.runStats.sev], ['TIME WORKED', mmss(g.time)], ['JOB TITLE', pay.promoted ? 'PROMOTED: ' + pay.promoted.name.toUpperCase() : DD.sys.rank().name.toUpperCase()]].concat(pay.promoted && pay.promoted.unlock ? [['UNLOCKED', pay.promoted.unlock.toUpperCase()]] : []).map((x) => '<div><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>').join('');
     $('ei-sev').textContent = '+$' + pay.severance; $('ei-com').textContent = '+' + pay.commend + ' ★';
     $('ei-bank').textContent = 'ON FILE: $' + meta.severance + ' SEVERANCE · ' + meta.commend + ' ★ COMMENDATIONS';
     stack.length = 0; DD.ui.show('dead'); DD.audio.play('stamp'); focusFirst('dead');

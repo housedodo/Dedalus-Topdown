@@ -51,7 +51,7 @@
 
   // what a finished shift pays out (Exit Interview)
   H.payout = function () {
-    const G = DD.game, rs = G.runStats, po = C().payout, cm = C().commend, floors = Math.max(0, G.floorN - (rs.won ? 0 : 1)), bosses = rs.bosses || 0;
+    const G = DD.game, rs = G.runStats, po = C().payout, cm = C().commend, floors = Math.max(0, G.floorN - (rs.won && !rs.cashed ? 0 : 1)), bosses = rs.bosses || 0;
     const base = floors * po.perFloor + rs.kills * po.perKill + Math.round(rs.sev * po.budgetPct) + bosses * po.perBoss;
     return { floors, bosses, severance: Math.round(base * (1 + (G.modSev || 0))), commend: floors * cm.perFloor + bosses * cm.perBoss + (rs.underPar || 0) * cm.underPar };
   };

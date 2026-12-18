@@ -18,17 +18,17 @@
     invoice: { w: 0.7, h: 0.7, solid: true, art: 'invoice' },
     tube: { w: 0.8, h: 0.8, solid: true, art: 'tube' },
     card: { w: 0, h: 0, art: 'card' },
-    safe: { w: 0.9, h: 0.9, solid: true, art: 'safe' },
+    safe: { w: 0.9, h: 0.9, solid: true, art: 'safe', wall: true },
     shredder: { w: 0.9, h: 0.7, solid: true, art: 'shredder' },
     shelf: { w: 2.0, h: 0.8, art: 'shelf', slide: 'x' },
     shelf2: { w: 0.8, h: 2.0, art: 'shelf2', slide: 'y' },
     gavel: { w: 0.7, h: 0.7, solid: true, art: 'gavel' },
-    locker: { w: 0.9, h: 0.8, solid: true, art: 'locker' },
+    locker: { w: 0.9, h: 0.8, solid: true, art: 'locker', wall: true },
     valve: { w: 0.7, h: 0.7, solid: true, art: 'valve' },
-    fuse: { w: 0.8, h: 0.6, solid: true, art: 'fuse' },
+    fuse: { w: 0.8, h: 0.6, solid: true, art: 'fuse', wall: true },
     dump: { w: 1.2, h: 0.8, solid: true, art: 'dump' },
     chute: { w: 0.9, h: 0.8, solid: true, art: 'chute' },
-    door: { w: 0.9, h: 0.5, solid: true, art: 'door' },
+    door: { w: 0.9, h: 0.5, solid: true, art: 'door', wall: true },
   };
   const NAME = {
     invoice: { idle: 'idle', armed: 'armed', hot: 'fuse_hot', crit: 'critical', boom: 'exploded', paid: 'paid' },
@@ -57,13 +57,15 @@
     const w = W(), d = w.def || {}, sp = w.spawn;
     if (Math.hypot(x - sp.x, y - sp.y) < 5) return false;
     const far = (p, r) => p && Math.hypot(x - (p.x != null ? p.x : p[0]), y - (p.y != null ? p.y : p[1])) < r;
-    if (far(d.bossAt, 7) || far(d.exit, 4.5) || far(d.spots && d.spots.exit, 4.5)) return false;
+    if (far(d.bossAt, 7) || far(d.exit, 6.5) || far(d.spots && d.spots.exit, 6.5)) return false;
     for (const t of taken) if (Math.hypot(t.x - x, t.y - y) < 5.5) return false;
     if (spec.slide) { // track: clear for the whole travel
       for (let k = -4; k <= 4; k += 0.5) { const px = x + (spec.slide === 'x' ? k : 0), py = y + (spec.slide === 'y' ? k : 0); if (!free(px, py, 0.9)) return false; }
       return true;
     }
-    return free(x, y, spec.solid ? 1.1 : 0.8);
+    if (!free(x, y, spec.wall ? 0.9 : spec.solid ? 1.6 : 0.8)) return false; // open floor, clear of walls and doorways, unless the object is meant to stand against one
+    if (spec.wall) { let w = 0; for (const k of [[1.1, 0], [-1.1, 0], [0, 1.1], [0, -1.1]]) if (W().hitsObstacle(x + k[0], y + k[1], 0.3)) w++; if (w < 1 || w > 2) return false; }
+    return true;
   }
   F.reset = function (def) {
     const w = W();
@@ -127,7 +129,7 @@
       case 'gavel': return f.st === 'ready' ? t('[F] BANG THE GAVEL: SILENCE IN COURT') : null;
       case 'locker': return f.st === 'locked' ? t('[F] OPEN EVIDENCE: 1 FREE RE-ROUTE') : null;
       case 'valve': return F.pressure > 5 ? t('[HOLD F] BLEED PRESSURE ' + Math.round(F.pressure) + '%', F.pressure > 70 ? '#ff8a7a' : '#7fe8ff') : null;
-      case 'fuse': return f.st === 'closed' ? t('[F] PULL THE FUSES: LIGHTS OUT FOR ALL') : null;
+      case 'fuse': return f.st === 'closed' && f.cd <= 0 ? t('[F] PULL THE FUSES: LIGHTS OUT FOR ALL') : null;
       case 'dump': return f.st === 'closed' && f.cd <= 0 ? t('[F] HIDE IN THE DUMPSTER') : null;
       case 'chute': return t(F.parachuteArmed > 0 ? '[F] AGAIN: CASH OUT AND END THE RUN' : '[F] GOLDEN PARACHUTE: CASH OUT (+$150, RUN ENDS)', '#ffd35a');
       case 'door': return f.st === 'disg' || f.st === 'glow' ? t('[F] THE CORNER OFFICE DOOR') : null;
@@ -156,13 +158,13 @@
         return true;
       case 'valve': return true; // held: handled in update
       case 'fuse':
-        if (f.st === 'closed') { set(f, 'pulled'); F.dark = 10; F.darkSlow = true; FLOAT(f.x, f.y, 'LIGHTS OUT', '#7fe8ff', 18); DD.fx.addShake(4); }
+        if (f.st === 'closed' && f.cd <= 0) { set(f, 'pulled'); F.dark = 10; F.darkSlow = true; FLOAT(f.x, f.y, 'LIGHTS OUT', '#7fe8ff', 18); DD.fx.addShake(4); }
         return true;
       case 'dump':
         if (f.st === 'closed' && f.cd <= 0) { set(f, 'occ'); F.hideT = 3; p.invuln = Math.max(p.invuln || 0, 3); p.rootT = Math.max(p.rootT || 0, 3); FLOAT(f.x, f.y, 'SHHH...', '#cfeaff'); }
         return true;
       case 'chute':
-        if (F.parachuteArmed > 0) { set(f, 'open'); pay(150, f.x, f.y, 'GOLDEN PARACHUTE'); const g = G(); g.state = 'won'; g.runStats.won = true; DD.menus.onWin(); }
+        if (F.parachuteArmed > 0) { set(f, 'open'); pay(150, f.x, f.y, 'GOLDEN PARACHUTE'); const g = G(); g.state = 'won'; g.runStats.won = true; g.runStats.cashed = true; DD.menus.onWin(); }
         else { F.parachuteArmed = 4; set(f, 'crack'); DD.ui.banner('GOLDEN PARACHUTE', 'Press F again to cash out. The run ends now: the boss is somebody else\'s problem.', 2400); }
         return true;
       case 'door':
@@ -185,6 +187,7 @@
 
   // ── tick ──
   function fighting() { const s = DD.director && DD.director.state; return s === 'fight' || s === 'boss'; }
+  function nearestValve() { const p = P(); let b = null, bd = 1e9; for (const v of F.list) if (v.type === 'valve' && v.st !== 'vent') { const d = Math.hypot(v.x - p.x, v.y - p.y); if (d < bd) { bd = d; b = v; } } return b; }
   F.update = function (dt) {
     const g = G(), p = P(); if (g.phase !== 'floor' || g.state !== 'run') return;
     if (F.dark > 0) { F.dark -= dt; if (F.darkSlow) for (const e of DD.enemies.list) if (!e.dead) { e.slowT = Math.max(e.slowT || 0, 0.2); e.slowAmt = Math.max(e.slowAmt || 0, 0.3); } if (F.dark <= 0) F.darkSlow = false; }
@@ -198,8 +201,8 @@
       if (bleeding) F.pressure = Math.max(0, F.pressure - dt * 14);
       for (const f of F.list) if (f.type === 'valve') {
         f.t += dt;
-        if (f.st === 'vent') { if ((f.hurt = (f.hurt || 0) - dt) <= 0) { f.hurt = 0.4; if (Math.hypot(p.x - f.x, p.y - f.y) < 1.8) DD.combat.hurtPlayer(1, f.x, f.y); } if (f.t > 3) { set(f, 'low'); } }
-        else if (F.pressure >= 100 && f.st !== 'vent') { set(f, 'vent'); F.pressure = 45; DD.fx.addShake(5); FLOAT(f.x, f.y, 'PSSSHHH!', '#ff8a7a', 16); }
+        if (f.st === 'vent') { if ((f.hurt = (f.hurt || 0) - dt) <= 0) { f.hurt = 0.4; if (f.t > 0.8 && Math.hypot(p.x - f.x, p.y - f.y) < 1.8) DD.combat.hurtPlayer(1, f.x, f.y); } if (f.t > 3) { set(f, 'low'); } }
+        else if (F.pressure >= 100 && f.st !== 'vent' && f === nearestValve()) { set(f, 'vent'); F.pressure = 45; DD.fx.addShake(5); FLOAT(f.x, f.y, 'PSSSHHH!', '#ff8a7a', 16); }
         else if (bleeding && reach(f, p, 1.2)) { if (f.st !== 'turn') set(f, 'turn'); }
         else if (f.st === 'turn') set(f, 'low');
       }
@@ -273,8 +276,8 @@
       const warn = f.st === 'wa' || f.st === 'wb';
       ctx.save(); ctx.strokeStyle = warn ? (f.st === 'wa' ? '#ffd35a' : '#ff8a4a') : 'rgba(160,130,60,0.55)'; ctx.lineWidth = warn ? 5 : 3; ctx.beginPath(); ctx.moveTo(sx(a0[0], a0[1]), sy(a0[0], a0[1])); ctx.lineTo(sx(a1[0], a1[1]), sy(a1[0], a1[1])); ctx.stroke(); ctx.restore();
     }
-    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x, y, Math.max(10, a.w * 0.38), 6, 0, 0, Math.PI * 2); ctx.fill();
-    if (img) ctx.drawImage(img, x - a.ax, y - a.ay, a.w, a.h);
+    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x, y + (f.spec.slide ? 20 : 0), Math.max(10, a.w * 0.38), 6, 0, 0, Math.PI * 2); ctx.fill();
+    if (img) { if (f.spec.slide) { ctx.save(); ctx.translate(x, y + 20); if (f.type === 'shelf') ctx.scale(-1, 1); ctx.drawImage(img, -a.ax, -a.ay, a.w, a.h); ctx.restore(); } else ctx.drawImage(img, x - a.ax, y - a.ay, a.w, a.h); }
     if (f.type === 'card' && f.st === 'floor') { ctx.save(); ctx.globalAlpha = 0.5 + 0.3 * Math.sin(DD.game.time * 5); ctx.fillStyle = '#7fe8ff'; ctx.beginPath(); ctx.arc(x, y - 8, 11, 0, 6.3); ctx.fill(); ctx.restore(); }
   };
 })();

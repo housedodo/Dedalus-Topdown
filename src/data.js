@@ -294,7 +294,7 @@
       // ── floors 5-8 bosses (AI in src/bosses.js; docs/GEMINI_BOSS_PROMPTS.md). Frames are borrowed from the older bosses until their own sheets exist.
       tally: {
         name: 'Ms. Tally', role: 'Boss', ai: 'tally', shape: 'boss', color: '#3e5a4a', title: 'Chief Accountant — Ms. Tally',
-        hp: 96, r: 0.9, speed: 2.6, cost: 11, sev: 60, poise: 22, kbResist: 0.95, hgt: 86, gore: '#6adf9a', paper: true,
+        hp: 96, r: 0.8, speed: 2.6, cost: 11, sev: 60, poise: 22, kbResist: 0.95, hgt: 86, gore: '#6adf9a', paper: true,
         boss: { floor: 5, face: 'kane_face', line: 'Your numbers do not add up. Neither do you.', phase2: 0.5, p2: 'THE AUDIT', p2sub: 'AUDITED stamps drop where you stood',
                 art: 'tally', pmap: { idle: { 1: 'phase1_idle_stand', 2: 'phase2_rage_stance' }, ladder: { 1: ['phase1_ladder_windup', 'phase1_ladder_push'], 2: ['phase1_ladder_windup', 'phase2_double_ladder'] },
                   tape: ['phase1_tape_windup', 'phase1_tape_whip'], balance: ['phase1_balance_raise', 'phase1_balance_slam'], exposed: 'phase1_exposed_recover',

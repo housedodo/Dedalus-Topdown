@@ -406,7 +406,7 @@
             if (e.peek) { mv = Math.atan2(e.peek.y - e.y, e.peek.x - e.x); if (Math.hypot(e.peek.x - e.x, e.peek.y - e.y) < 0.3) e.peek = null; }
             else { mv = ang + (e.orbit * Math.PI) / 2; e.searchT = (e.searchT || 0) + dt; if (e.searchT > 2.2) { e.searchT = 0; e.orbit *= -1; } } // none: circle the player, turning back now and then
           }
-          else if (dist > d.maxD) mv = ang;
+          else if (dist > d.maxD) mv = DD.world.steer(e, ang, DD.player.x, DD.player.y);
           else { mv = ang + (e.orbit * Math.PI) / 2; sp *= 0.7; }
           if (e.losOk) { e.blindT = 0; e.peek = null; }
           const b = walk(e, mv, sp, dt);
@@ -478,7 +478,7 @@
           e.face = ang;
           let mv = ang + (e.orbit * Math.PI) / 2, sp = speedOf(e) * 0.7, retreat = false;
           if (dist < d.keepD - 1.5) { mv = ang + Math.PI; sp = speedOf(e); retreat = true; }
-          else if (dist > d.keepD + 2.5) { mv = ang; sp = speedOf(e) * 0.9; }
+          else if (dist > d.keepD + 2.5) { mv = DD.world.steer(e, ang, DD.player.x, DD.player.y); sp = speedOf(e) * 0.9; }
           const b = walk(e, mv, sp, dt);
           if (retreat) { if (cornered(e, b, dist, dt)) break; } else if (b) e.orbit *= -1;
           e.cd -= dt;
@@ -522,7 +522,7 @@
         case 'move': {
           e.face = ang; e.cd -= dt;
           let mv = ang, sp = speedOf(e);
-          if (dist < d.keepD - 1) { mv = ang + Math.PI; sp *= 1.1; } else if (dist > d.keepD + 1.5) mv = ang; else { mv = ang + (e.orbit * Math.PI) / 2; sp *= 0.6; }
+          if (dist < d.keepD - 1) { mv = ang + Math.PI; sp *= 1.1; } else if (dist > d.keepD + 1.5) mv = DD.world.steer(e, ang, DD.player.x, DD.player.y); else { mv = ang + (e.orbit * Math.PI) / 2; sp *= 0.6; }
           if (walk(e, mv, sp, dt)) e.orbit *= -1;
           if (e.cd <= 0 && dist < d.range && seesPlayer(e)) { e.state = 'cast'; e.t = 0; e.dur = d.windup * tempo(); }
           break;
@@ -632,7 +632,7 @@
           if (dist < C.flee.r && e.fleeCd <= 0) { e.state = 'flee'; e.t = 0; DD.fx.float(e.x, e.y - 0.5, 'NOPE', '#c9a2ff', 13); break; }
           let mv = ang + (e.orbit * Math.PI) / 2, sp = speedOf(e) * 0.6, retreat = false;
           if (dist < d.keepD - 1.5) { mv = ang + Math.PI; sp = speedOf(e); retreat = true; }
-          else if (dist > d.keepD + 3) { mv = ang; sp = speedOf(e) * 0.8; }
+          else if (dist > d.keepD + 3) { mv = DD.world.steer(e, ang, DD.player.x, DD.player.y); sp = speedOf(e) * 0.8; }
           const b = walk(e, mv, sp, dt);
           if (retreat) { if (cornered(e, b, dist, dt)) break; } else if (b) e.orbit *= -1;
           e.cd -= dt;
