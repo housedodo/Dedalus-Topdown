@@ -212,11 +212,29 @@
         name: 'Server Closet Clerk', role: 'Ranged', ai: 'shooter', shape: 'it_clerk', color: '#b8443a',
         hp: 4, r: 0.36, speed: 2.9, cost: 2, sev: 5, poise: 0, kbResist: 0.2, hgt: 68, gore: '#8a1f2a',
         shooter: { minD: 4.5, maxD: 8, cd: 3.4, windup: 0.95, count: 1, spread: 0, speed: 6.5, dmg: 1, recover: 0.7, r: 0.34, color: '#d9d2b8', look: 'crt' },
+        // sheet 08 (src/itheavy.js): frame lists into the 6x4 atlas, ms per frame. `states` picks the clip for an AI state
+        // (anything else plays idle); the lift holds its last frame (CRT overhead) until the wind-up telegraph ends;
+        // the CRT projectile leaves the hand on frame 6. hit = the frame shown while staggered.
+        anim: { sheet: 'it_heavy', hit: 10, states: { windup: 'lift', throw: 'throw', recover: 'recover' }, clips: {
+          idle: { f: [0, 1], ms: 180, loop: true },
+          lift: { f: [2, 3, 4], ms: 110 },
+          throw: { f: [5, 6, 7, 8], ms: 90, ev: { 6: 'release' } },
+          recover: { f: [9, 10, 11], ms: 120 },
+        } },
       },
       it_admin: {
         name: 'Sysadmin', role: 'Bruiser', ai: 'bruiser', shape: 'it_admin', color: '#5a6a3a',
         hp: 12, r: 0.6, speed: 2.4, cost: 3, sev: 8, poise: 3, kbResist: 0.7, hgt: 72, gore: '#8a1f2a',
         bruiser: { range: 2.8, windup: 0.95, radius: 1.9, reach: 1.2, dmg: 1, recover: 0.9, cd: 1.5, scaldLife: 2.0 },
+        // sheet 08: keyboard raised (held on frame 15 through the telegraph), slam, the keyboard bursts on frame 17
+        // (AoE, debris, shake), then debris_follow runs straight into aftermath during the recovery
+        anim: { sheet: 'it_heavy', hit: 21, states: { windup: 'windup', slam: 'slam', recover: 'debris_follow' }, clips: {
+          idle: { f: [12], ms: 200, loop: true },
+          windup: { f: [13, 14, 15], ms: 110 },
+          slam: { f: [16, 17], ms: 80, ev: { 17: 'smash' } },
+          debris_follow: { f: [18, 19, 20], ms: 90, next: 'aftermath' },
+          aftermath: { f: [21, 22, 23], ms: 140 },
+        } },
       },
       it_audit: {
         name: 'IT Auditor', role: 'Debuffer', ai: 'auditor', shape: 'it_audit', color: '#c9c2b0',

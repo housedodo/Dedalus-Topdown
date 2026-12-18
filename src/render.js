@@ -191,7 +191,16 @@
   function loadOne(k, d, hand) {
     const img = new Image(), o = (SP[k] = { d, img, white: null, ready: false, hand: hand || null });
     img.onload = () => {
-      try { o.img = DD.crisp(img, { hard: true, cw: d.cw, ch: d.ch }); } catch (e) { o.img = img; } // hard edges + full outline, like the props
+      let src = img;
+      if (d.chroma) { // sheet keyed on #FF00FF: whatever magenta survived the cut goes to alpha 0 on load
+        const k = document.createElement('canvas'); k.width = img.width; k.height = img.height; const g = k.getContext('2d'); g.drawImage(img, 0, 0);
+        try {
+          const id = g.getImageData(0, 0, k.width, k.height), p = id.data;
+          for (let i = 0; i < p.length; i += 4) if (p[i] > 200 && p[i + 1] < 60 && p[i + 2] > 200) p[i] = p[i + 1] = p[i + 2] = p[i + 3] = 0;
+          g.putImageData(id, 0, 0); src = k;
+        } catch (e) { /* tainted canvas: keep the pre-keyed image */ }
+      }
+      try { o.img = DD.crisp(src, { hard: true, cw: d.cw, ch: d.ch }); } catch (e) { o.img = src; } // hard edges + full outline, like the props
       o.ready = true; const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
       const g = c.getContext('2d'); g.drawImage(o.img, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); o.white = c; // hit-flash silhouette
     };
@@ -357,20 +366,37 @@
     }
     ctx.restore();
   }
+  // frame-clip enemies (def.anim, e.g. sheet 08): one atlas laid out like the source sheet (frame i at column i % cols,
+  // row floor(i / cols)), one anchor for every frame (the foot baseline). enemies.js steps the clip; this draws it.
+  function drawClip(e, v, white) {
+    const A = e.def.anim, o = SP[A.sheet], d = o.d, hit = e.state === 'staggered' || e.stagger > 0;
+    const f = hit ? A.hit : DD.enemies.anim.frame(e), moving = Math.hypot(v.vx, v.vy) > 24 && !(e.ac && e.ac.req !== 'idle');
+    const bob = moving ? Math.round(Math.abs(Math.sin(e.clock * 9)) * 3) : 0;
+    ctx.drawImage(white && o.white ? o.white : o.img, (f % d.cols) * d.cw, Math.floor(f / d.cols) * d.ch, d.cw, d.ch, -d.ax, -d.ay - bob, d.cw, d.ch);
+    return true;
+  }
+  let CRT = null;
+  function crtImg() {
+    const d = DD.spriteData && DD.spriteData.it_heavy; if (!d || !d.crt) return null;
+    if (!CRT) { CRT = new Image(); CRT.src = d.crt.src; }
+    return CRT.complete && CRT.naturalWidth ? CRT : null;
+  }
   R.frameN = 0;
   function drawEnemy(e) {
     const x = sx(e.x, e.y), y = sy(e.x, e.y), v = updVis(e, e.x, e.y, e.face), boss = e.def.role === 'Boss';
     const white = e.whiteF >= R.frameN; // the 1-frame white hit flash (combat.js sets whiteF)
     const H = baseH(v, white, e.clock);
     H.prog = e.tele ? DD.clamp(e.tele.t / e.tele.T, 0, 1) : 0;
-    ctx.save(); ctx.translate(x, y);
+    ctx.save(); ctx.translate(Math.round(x), Math.round(y)); // whole art pixels: no sub-pixel drawImage
     shadow(e.r * (boss ? 1.5 : 1.1), boss ? 0.7 : 0.6);
     if (e.spawnT > 0) { const k = 1 - e.spawnT / 0.55; ctx.globalAlpha = k; ctx.translate(0, (1 - k) * 24); }
     ctx.save(); ctx.scale(v.flip, 1);
     if (boss) drawBossSprite(e, white);
     else {
-      const pose = SP[e.def.shape] && SP[e.def.shape].ready ? enemyPose(e, v) : null;
-      if (pose) { ctx.translate(0, -pose[2]); spr(e.def.shape, pose[0], pose[1], white); } else if (A.shapes[e.def.shape]) A.shapes[e.def.shape](ctx, e, H);
+      const clip = e.def.anim && SP[e.def.anim.sheet] && SP[e.def.anim.sheet].ready;
+      const pose = !clip && SP[e.def.shape] && SP[e.def.shape].ready ? enemyPose(e, v) : null;
+      if (clip) drawClip(e, v, white);
+      else if (pose) { ctx.translate(0, -pose[2]); spr(e.def.shape, pose[0], pose[1], white); } else if (A.shapes[e.def.shape]) A.shapes[e.def.shape](ctx, e, H);
     }
     ctx.restore();
     if (e.shield > 0) {
@@ -480,6 +506,7 @@
 
   // ── projectiles ──────────────────────────────────────────────────────────
   function drawProj(p) {
+    if (p.hideT > p.t) return; // still painted in the thrower's hand (sheet 08 frame 6)
     const x = sx(p.x, p.y), y = sy(p.x, p.y);
     A.glow(ctx, x, y, 8, 4, '#000000', 0.5);
     const tr = p.trail || [];
@@ -494,7 +521,10 @@
       ctx.fillStyle = folder ? '#c8924a' : '#f4f1e8'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.fillRect(-7, -9, 14, 18); ctx.strokeRect(-7, -9, 14, 18);
       ctx.fillStyle = folder ? '#e9c07a' : '#9aa6b4'; for (let i = 0; i < 3; i++) ctx.fillRect(-4, -5 + i * 4, 8, 1.5);
       ctx.restore();
-    } else if (p.look === 'crt') { // Server Closet Clerk: a tumbling beige CRT monitor
+    } else if (p.look === 'crt' && crtImg()) { // Server Closet Clerk: the monitor from sheet 08's throw, tumbling
+      const im = crtImg(); ctx.save(); ctx.translate(Math.round(x), Math.round(y - 22)); ctx.rotate(Math.round(p.t * 7 / (Math.PI / 8)) * (Math.PI / 8)); // 16 steps a turn: reads as sprite frames
+      ctx.drawImage(im, -Math.round(im.width / 2), -Math.round(im.height / 2)); ctx.restore();
+    } else if (p.look === 'crt') { // (fallback while the sheet loads) a tumbling beige CRT monitor
       ctx.save(); ctx.translate(x, y - 22); ctx.rotate(p.t * 7);
       ctx.fillStyle = '#d9d2b8'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.fillRect(-9, -8, 18, 15); ctx.strokeRect(-9, -8, 18, 15);
       ctx.fillStyle = '#3c5a52'; ctx.fillRect(-6, -5, 12, 9); ctx.fillStyle = '#8fc4a8'; ctx.fillRect(-5, -4, 4, 2);
@@ -813,7 +843,7 @@
       if (e.shield > 0) gl(e.x, e.y, e.def.hgt * 0.5, 60, 60, '#8fe8ff', 0.25);
       if (e.state === 'windup' || e.state === 'cwind' || e.state === 'cast') gl(e.x, e.y, e.def.hgt * 0.5, 55, 55, e.state === 'cast' ? '#c9a2ff' : '#ff4a3d', 0.22);
     }
-    for (const p of DD.combat.projs) { if (p.friendly) gl(p.x, p.y, 20, 36, 36, '#ffd37a', 0.6); else gl(p.x, p.y, 18, 52, 52, '#ff4fb0', 0.85); }
+    for (const p of DD.combat.projs) { if (p.hideT > p.t) continue; if (p.friendly) gl(p.x, p.y, 20, 36, 36, '#ffd37a', 0.6); else if (p.look === 'crt') gl(p.x, p.y, 18, 34, 34, '#f0e6c8', 0.35); else gl(p.x, p.y, 18, 52, 52, '#ff4fb0', 0.85); }
     for (const h of DD.hazards.list) {
       if (h.type === 'alarm' && h.state === 'active') gl(h.x, h.y, 0, h.r * EX * 1.5, h.r * EX * 0.75, THEMES[h.theme || 'fire'].glow, 0.35);
       else if (h.type === 'scald') gl(h.x, h.y, 0, h.r * EX * 1.4, h.r * EX * 0.7, '#ff7a2a', 0.25 * DD.clamp((h.life - h.t) / 0.6, 0, 1));

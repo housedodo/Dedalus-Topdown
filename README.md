@@ -244,6 +244,14 @@ plus optional `callout`, `paper`, `recoil`, `sweet`, and on heavies `fullMul`, `
   (frames 01-08) runs from behind the reception desk: alarm 02-04 calls interns, throws 05-07, duck 08 for cover
   (damage taken drops to 30%). At half health she ducks and vaults the counter into phase 2 (09-12: megaphone cone,
   paper cyclone, briefcase charge, 13 when she hits a wall); 14-15 are her fall and corpse, 16 the rage callout.
+- `python3 tools/build_it_heavy.py [--debug DIR]` cuts sheet 08 (`assets/sheets/it-workers-heavy-sheet-08.webp`, 6x4
+  cells under a title bar) into one atlas laid out like the sheet (`src/itheavy.js`, `DD.spriteData.it_heavy`): frame
+  i at column i % 6, row floor(i / 6), one cell size and one foot-baseline anchor [0.5, 0.95]. Frames 0-11 are the
+  Server Closet Clerk's CRT throw, 12-23 the Sysadmin's keyboard smash. The clips (frames, ms per frame, loop or
+  one-shot, event frames) are in `src/data.js` under each enemy's `anim`; enemies.js steps them on the sim clock
+  (`DD.enemies.anim`), the CRT leaves the hand on frame 6 and the keyboard lands (AoE, debris, shake) on frame 17.
+  The flying monitor is cut out of frames 6-8 and frame 7's monitor is the CRT projectile's art. Cell rects on
+  both boss and IT sheets come from the grid lines (`tools/sheetgrid.py`), not from the image size.
 - `python3 tools/build_lunch_backdrop.py` cuts the kitchen behind Stevie's portrait in the lunch counter window out of
   the breakroom mockup into `src/lunchart.js`.
 - Internal enemy ids `styx`, `harpy`, `talos`, `siren` are legacy keys only and never shown to players.

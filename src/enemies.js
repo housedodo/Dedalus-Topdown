@@ -55,6 +55,33 @@
   }
   const seesPlayer = (e) => { const P = DD.player; return clearLine(e.x, e.y, P.x, P.y, e.r, P.r); };
 
+  // ── frame clips (def.anim, e.g. sheet 08): the sim steps them, the renderer only reads the frame ──────────────────
+  // e.ac = { req: clip the AI state asked for, name: clip playing (a clip's `next` chains on), i, t (ms), done }.
+  // Frame timers run on the clamped sim dt in whole frames, so every frame of a clip shows and every event fires
+  // exactly once, on the frame it is keyed to (an AI's onFrame(e, event)).
+  const ANIM = (E.anim = {
+    play(e, name) { e.ac = { req: name, name, i: 0, t: 0, done: false }; animEvent(e); },
+    frame(e) { const A = e.def.anim, ac = e.ac; if (!ac) return A.clips.idle.f[0]; return A.clips[ac.name].f[ac.i]; },
+    update(e, dt) {
+      const A = e.def.anim, want = A.states[e.state] || 'idle';
+      if (!e.ac || e.ac.req !== want) ANIM.play(e, want);
+      const ac = e.ac; ac.t += Math.min(dt, 0.1) * 1000;
+      for (let c = A.clips[ac.name]; !ac.done && ac.t >= c.ms; c = A.clips[ac.name]) {
+        ac.t -= c.ms;
+        if (ac.i + 1 < c.f.length) ac.i++;
+        else if (c.loop) ac.i = 0;
+        else if (c.next) { ac.name = c.next; ac.i = 0; }
+        else { ac.done = true; ac.t = 0; break; }
+        animEvent(e);
+      }
+    },
+  });
+  function animEvent(e) {
+    const c = e.def.anim.clips[e.ac.name], ev = c.ev && c.ev[c.f[e.ac.i]], ai = AI[e.def.ai];
+    if (ev && ai.onFrame) ai.onFrame(e, ev);
+  }
+  const clipDone = (e, name) => e.ac && e.ac.req === name && e.ac.done;
+
   E.h = { speedOf, walk, sameLevel, chase, hitCircle, inCone, tempo, clearLine }; // shared with bosses.js
   E.clear = () => { E.list.length = 0; E.ringT = 0; };
   E.aliveCount = () => { let n = 0; for (const e of E.list) if (!e.dead) n++; return n; };
@@ -125,7 +152,7 @@
   }
 
   // ── attack tokens: how many may be winding up / attacking at the same moment ──────────────────────────
-  const ATK = { windup: 1, lunge: 1, swing: 1, cwind: 1, charge: 1 };
+  const ATK = { windup: 1, lunge: 1, swing: 1, cwind: 1, charge: 1, throw: 1, slam: 1 };
   const weightOf = (e) => (e.def.ai === 'shooter' || e.def.ai === 'auditor' ? CFG().rangedWeight : 1);
   function tokenCap() {
     const c = CFG().tokens, G = DD.game, n = (G.floorN || 1) - 1;
@@ -275,6 +302,7 @@
         continue;
       }
       AI[e.def.ai].update(e, dt);
+      if (e.def.anim && !e.dead) ANIM.update(e, dt);
     }
     // soft separation between enemies, and the player shoves enemies out of their body
     for (let i = 0; i < list.length; i++) {
@@ -379,13 +407,13 @@
           e.face = e.lock;
           e.tele = { kind: 'line', x: e.x, y: e.y, ang: e.lock, len: 14, w: 0.22, t: e.t, T: e.dur };
           if (e.t >= e.dur) {
-            for (let i = 0; i < d.count; i++) {
-              const a = e.lock + (i - (d.count - 1) / 2) * d.spread;
-              DD.combat.fireProj({ x: e.x, y: e.y, ang: a, speed: d.speed, dmg: d.dmg, r: d.r || 0.2, life: 3, color: d.color || '#ff5a6e', look: d.look });
-            }
-            DD.audio.play('shoot');
-            e.state = 'recover'; e.t = 0; e.tele = null;
+            if (e.def.anim) { e.state = 'throw'; e.t = 0; e.fired = false; break; } // the throw clip lets go on its release frame
+            shooterFire(e); e.state = 'recover'; e.t = 0;
           }
+          break;
+        case 'throw': // sheet 08 Clerk: wind back and hurl; onFrame('release') fires, then recover once the clip ends
+          e.t += dt; e.face = e.lock;
+          if (clipDone(e, 'throw') || e.t > 1) { if (!e.fired) shooterFire(e); e.state = 'recover'; e.t = 0; }
           break;
         case 'recover':
           e.t += dt;
@@ -395,6 +423,17 @@
       }
     },
   };
+
+  function shooterFire(e) {
+    const d = e.def.shooter, fwd = e.def.anim ? 0.55 : 0; // an animated throw lets go from the hand, in front of the body
+    for (let i = 0; i < d.count; i++) {
+      const a = e.lock + (i - (d.count - 1) / 2) * d.spread;
+      DD.combat.fireProj({ x: e.x + Math.cos(e.lock) * fwd, y: e.y + Math.sin(e.lock) * fwd, ang: a, speed: d.speed, dmg: d.dmg, r: d.r || 0.2, life: 3, color: d.color || '#ff5a6e', look: d.look,
+        hideT: e.def.anim ? e.def.anim.clips.throw.ms / 1000 : 0 }); // the hitbox is live from frame 6, the art takes over on frame 7
+    }
+    DD.audio.play('shoot'); e.tele = null; e.fired = true;
+  }
+  AI.shooter.onFrame = (e, ev) => { if (ev === 'release' && e.state === 'throw' && !e.fired) shooterFire(e); };
 
   // the nearest free spot beside the shooter (1.2 to 4 tiles out, either side) with a clear line to the player
   function peekSpot(e, ang) {
@@ -477,13 +516,14 @@
           e.t += dt;
           e.tele = { kind: 'circle', x: e.cx, y: e.cy, r: d.radius, t: e.t, T: e.dur };
           if (e.t >= e.dur) {
-            e.tele = null; e.state = 'recover'; e.t = 0;
-            DD.fx.addShake(9); DD.fx.addHitstop(0.05); DD.audio.play('slam');
-            DD.fx.ring(e.cx, e.cy, 0.5, d.radius, '#ff8a3d', 0.35, 5); DD.fx.puff(e.cx, e.cy, '#c7a36a', 12, 5, 0.5, 8);
-            DD.fx.flash(e.cx, e.cy, 70, '#ffd9a0', 6); DD.fx.decal('scorch', e.cx, e.cy, 1.5, '#ff7a2a'); DD.fx.spark(e.cx, e.cy, '#ffb347', 14, 8, 0.5, 8);
-            if (hitCircle(e.cx, e.cy, d.radius)) DD.combat.hurtPlayer(d.dmg, e.cx, e.cy);
-            DD.hazards.add({ type: 'scald', x: e.cx, y: e.cy, r: 1.5, state: 'active', t: 0, life: d.scaldLife, tick: 0.8, tickT: 0, dmg: 1 });
+            if (e.def.anim) { e.state = 'slam'; e.t = 0; e.smashed = false; break; } // the slam clip lands on its smash frame
+            bruiserSmash(e); e.state = 'recover'; e.t = 0;
           }
+          break;
+        case 'slam': // sheet 08 Sysadmin: the keyboard comes down; onFrame('smash') lands it, then recover once the clip ends
+          e.t += dt;
+          e.tele = e.smashed ? null : { kind: 'circle', x: e.cx, y: e.cy, r: d.radius, t: e.dur, T: e.dur };
+          if (clipDone(e, 'slam') || e.t > 0.6) { if (!e.smashed) bruiserSmash(e); e.state = 'recover'; e.t = 0; }
           break;
         case 'recover':
           e.t += dt;
@@ -493,6 +533,17 @@
       }
     },
   };
+
+  function bruiserSmash(e) {
+    const d = e.def.bruiser; e.tele = null; e.smashed = true;
+    DD.fx.addShake(9); DD.fx.addHitstop(0.05); DD.audio.play('slam');
+    DD.fx.ring(e.cx, e.cy, 0.5, d.radius, '#ff8a3d', 0.35, 5); DD.fx.puff(e.cx, e.cy, '#c7a36a', 12, 5, 0.5, 8);
+    DD.fx.flash(e.cx, e.cy, 70, '#ffd9a0', 6); DD.fx.decal('scorch', e.cx, e.cy, 1.5, '#ff7a2a'); DD.fx.spark(e.cx, e.cy, '#ffb347', 14, 8, 0.5, 8);
+    if (e.def.anim) DD.fx.spark(e.cx, e.cy, '#e8e2cc', 12, 7, 0.55, 10); // flying keycaps
+    if (hitCircle(e.cx, e.cy, d.radius)) DD.combat.hurtPlayer(d.dmg, e.cx, e.cy);
+    DD.hazards.add({ type: 'scald', x: e.cx, y: e.cy, r: 1.5, state: 'active', t: 0, life: d.scaldLife, tick: 0.8, tickT: 0, dmg: 1 });
+  }
+  AI.bruiser.onFrame = (e, ev) => { if (ev === 'smash' && e.state === 'slam' && !e.smashed) bruiserSmash(e); };
 
   // ───────────────────────── BUFFER (HR Rep) ─────────────────────────
   // shields the colleagues nearest the player (the weakest first among equals); runs from the player toward the others
