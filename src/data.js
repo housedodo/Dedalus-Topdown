@@ -394,6 +394,25 @@
           { budget: 12, pool: { intern: 2, harpy: 2, talos: 1, siren: 1, it_clerk: 1, it_audit: 1 } },
         ],
       },
+      {
+        id: 'ledger', name: 'Accounts Payable', tag: 'Floor 5', blurb: 'Net 90. Gross misconduct.',
+        // a big painted level (assets/sets/accounts-mockup.webp, the Gemini painting upscaled 2x; docs/LEVEL_BUILD.md): library wing,
+        // glass-walled offices, the open-plan ledger hall with the glass audit cube, and the vault wing. The plate is bigger than the
+        // screen (view 1344x756), so the camera scrolls. Walls come from the plate's wall tops, props are cut out of it.
+        set: 'accounts', size: { w: 64, h: 64 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 14,
+        spawn: { x: 28, y: 24 }, bossAt: { x: 35, y: 44 },
+        spots: { exit: { x: 15.6, y: 35.4, door: 'exit', art: 'exit' } }, // the foyer elevator beside the library arch
+        palette: { carpet: '#3e5a4a', trim: '#c9a24a', wall: '#e8dcc0', wallB: '#d8ccb0', edge: '#c8bca0', base: '#232a33', partition: '#a49c88', wood: '#8a5a34', sun: '255,236,180' },
+        decor: {}, obstacles: [], hazards: [],
+        rules: [{ type: 'cable', every: 6 }, { type: 'ceiling', every: 7 }],
+        boss: 'kane', par: 300,
+        waves: [
+          { budget: 12, pool: { intern: 3, harpy: 2, talos: 1, siren: 1, it_clerk: 1 } },
+          { budget: 15, pool: { intern: 2, harpy: 2, talos: 2, siren: 1, it_help: 2, it_audit: 1 } },
+          { budget: 17, pool: { intern: 2, harpy: 2, talos: 2, siren: 2, it_admin: 1, it_audit: 1 } },
+          { budget: 18, pool: { intern: 2, harpy: 3, talos: 2, siren: 2, it_cio: 1, it_clerk: 1 } },
+        ],
+      },
     ],
 
     // ───────────────────────── THE BREAKROOM (between every floor) ─────────────────────────

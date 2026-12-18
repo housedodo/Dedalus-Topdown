@@ -154,7 +154,7 @@
   function planExit() {
     const W = DD.world; G.exitSpot = null;
     const fixed = W.def.spots && W.def.spots.exit; // a set piece's exit is one of its painted doors
-    if (fixed) { G.exitSpot = Object.assign({}, fixed); W.reserved.push(Object.assign({}, W.wallSpot(fixed.wall, fixed.t).rect, { exit: true })); return; }
+    if (fixed) { G.exitSpot = Object.assign({}, fixed); if (fixed.x === undefined) W.reserved.push(Object.assign({}, W.wallSpot(fixed.wall, fixed.t).rect, { exit: true })); return; } // {x, y}: a door that is not on a back wall (the big painted levels)
     // reachability is tested from where the player will actually stand: the raw spawn point can sit inside a cubicle
     // (W.resolve pushes the player out later), and a blocked start cell failed every candidate (bullpen: 6 of 9 loads)
     let sx0 = W.spawn.x, sy0 = W.spawn.y;

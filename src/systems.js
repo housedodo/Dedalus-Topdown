@@ -393,8 +393,8 @@
     }
     if (S.drops.length) { ctx.save(); ctx.strokeStyle = 'rgba(170,215,240,0.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (const d of S.drops) { const x = sx(d.x, d.y), y = sy(d.x, d.y) - d.z; ctx.moveTo(x, y); ctx.lineTo(x - 1, y + 7); } ctx.stroke(); ctx.restore(); }
     if (Gm.phase !== 'floor' || !Gm.reward || Gm.state !== 'run' || S.stayOn()) return;
-    const X = Gm.exit && Gm.exit.wall ? { wall: Gm.exit.wall, t: Gm.exit.wt } : (!Gm.exit && Gm.exitSpot ? Gm.exitSpot : null); if (!X) return;
-    const info = S.rewardInfo(Gm.reward), zb = DD.world.wallBase(X.wall), o = X.wall === 'a' ? h.P3(X.t, 0.02, zb) : h.P3(0.02, X.t, zb);
+    const X = Gm.exit && Gm.exit.wall ? { wall: Gm.exit.wall, t: Gm.exit.wt } : (Gm.exit && Gm.exit.abs ? Gm.exit : (!Gm.exit && Gm.exitSpot ? Gm.exitSpot : null)); if (!X) return;
+    const info = S.rewardInfo(Gm.reward), zb = X.wall ? DD.world.wallBase(X.wall) : 0, o = X.wall ? (X.wall === 'a' ? h.P3(X.t, 0.02, zb) : h.P3(0.02, X.t, zb)) : h.P3(X.x, X.y, 0);
     const bx = o[0], by = o[1] - (Gm.exitSpot && Gm.exitSpot.plate ? 146 : 122) + Math.sin(Gm.time * 2.4) * 3, open = !!Gm.exit; // over a painted elevator's floor indicator
     ctx.save(); ctx.globalAlpha = open ? 1 : 0.85;
     ctx.fillStyle = h.INK; ctx.beginPath(); ctx.arc(bx, by, 17, 0, Math.PI * 2); ctx.fill();

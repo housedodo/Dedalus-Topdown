@@ -24,7 +24,7 @@
     cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
     iso.vw = vw; iso.vh = vh;
     const W = DD.world, S = W && W.def && W.def.set && DD.decor && DD.decor.set(W.def.set);
-    if (S) { iso.zoom = Math.max(vw / S.a.w, vh / S.a.h); vig = null; return; } // set piece: the painted plate fills the screen, framed like the painting
+    if (S) { const vwp = S.a.view || [S.a.w, S.a.h]; iso.zoom = Math.max(vw / vwp[0], vh / vwp[1]); vig = null; return; } // a plate with `view` (the big painted levels) is bigger than the screen: the camera scrolls over it at the view's scale // set piece: the painted plate fills the screen, framed like the painting
     const raw = Math.min(vw / 1300, vh / 720) * 1.3, pick = DD.settings && DD.settings.scale; // Employee Handbook: pixel scale (auto = close camera like the reference shots)
     iso.zoom = pick && pick !== 'auto' ? +pick : Math.max(0.5, Math.min(2.5, Math.floor(raw * 4) / 4)); // snapped to quarter steps
     // art cohesion: on HiDPI screens snap to a whole number of device pixels per art pixel, so every sprite pixel is the
@@ -1164,7 +1164,7 @@
   function drawDoors() {
     const G = DD.game, X = G.exit; drawSetDoors();
     if (X && X.wall) drawWallExit(X);
-    else if (!X && G.phase === 'floor' && G.exitSpot) drawWallExit({ wall: G.exitSpot.wall, wt: G.exitSpot.t, t: 0, in: 0, door: 'exit', locked: true, plate: G.exitSpot.plate, setDoor: G.exitSpot.art });
+    else if (!X && G.phase === 'floor' && G.exitSpot && G.exitSpot.wall) drawWallExit({ wall: G.exitSpot.wall, wt: G.exitSpot.t, t: 0, in: 0, door: 'exit', locked: true, plate: G.exitSpot.plate, setDoor: G.exitSpot.art });
     const S = DD.sideroom; if (!S.doors.length || DD.game.phase !== 'floor') return;
     const spots = DD.world.def.spots || {};
     for (const d of S.doors) {

@@ -401,6 +401,7 @@
   };
   // where a room's exit is: a wall door ({wall, t}) or a spot on the floor ({cx, cy} from the centre)
   W.exitFrom = function (e, label, door) {
+    if (e.x !== undefined) return { x: e.x, y: e.y, r: 1.0, t: 0, in: 0, label, door: door || 'exit', abs: true };
     if (e.wall) { const s = W.wallSpot(e.wall, e.t); return { x: s.x, y: s.y, r: 1.0, t: 0, in: 0, label, wall: s.wall, wt: s.t, door: door || 'elevator' }; }
     return { x: W.w / 2 + e.cx, y: W.h / 2 + e.cy, r: 1.2, t: 0, in: 0, label };
   };
