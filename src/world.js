@@ -88,7 +88,7 @@
 
     W.obstacles = [];
     const spawn = W.spawn;
-    for (const o of (def.set ? setObstacles(def) : [])) W.obstacles.push(o);
+    for (const o of (def.set ? setObstacles(def) : [])) W.obstacles.push(o); // (set-piece props are painted into the plate, so blueprints cannot remove them: Open Floor Plan only changes the numbers there)
     for (const o00 of def.obstacles) {
       if (bp.walls === 'less' && o00.opt) continue;
       const o = mir(o00);

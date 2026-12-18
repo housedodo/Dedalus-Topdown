@@ -184,8 +184,8 @@
       },
       harpy: {
         name: 'Karo Kevin', role: 'Ranged', ai: 'shooter', shape: 'harpy', color: '#b8343a',
-        hp: 3, r: 0.34, speed: 3.2, cost: 2, sev: 4, poise: 0, kbResist: 0.2, hgt: 66, gore: '#8a1f2a', paper: true,
-        shooter: { minD: 5, maxD: 8, cd: 3.1, windup: 0.8, count: 2, spread: 0.36, speed: 8, dmg: 1, recover: 0.5 },
+        hp: 4, r: 0.34, speed: 3.2, cost: 2, sev: 4, poise: 0, kbResist: 0.2, hgt: 66, gore: '#8a1f2a', paper: true,
+        shooter: { minD: 5, maxD: 8, cd: 2.6, windup: 0.8, count: 3, spread: 0.36, speed: 8, dmg: 1, recover: 0.5 },
       },
       talos: {
         name: 'Security Guard', role: 'Bruiser', ai: 'bruiser', shape: 'talos', color: '#b0762e',
@@ -194,8 +194,8 @@
       },
       siren: {
         name: 'HR Rep', role: 'Buffer', ai: 'buffer', shape: 'siren', color: '#8d5fd3',
-        hp: 5, r: 0.36, speed: 2.8, cost: 3, sev: 7, poise: 0, kbResist: 0, hgt: 66, gore: '#a98be0',
-        buffer: { keepD: 7.5, cd: 5.0, windup: 0.8, targets: 2, shieldHits: 1, haste: 1.45, hasteTime: 4, range: 12 },
+        hp: 6, r: 0.36, speed: 2.8, cost: 3, sev: 7, poise: 0, kbResist: 0, hgt: 66, gore: '#a98be0',
+        buffer: { keepD: 7.5, cd: 4.2, windup: 0.8, targets: 2, shieldHits: 2, haste: 1.45, hasteTime: 5, range: 12 },
       },
       vp: {
         name: 'VP of Hunting', role: 'Elite', ai: 'elite', shape: 'vp', color: '#8a3a2e',
@@ -205,13 +205,13 @@
       // ── IT DEPARTMENT (tools/build_it.py cuts assets/it-dept-sheet.webp). Server-room staff; they also turn up on floors 3-4.
       it_help: {
         name: 'Help Desk Junior', role: 'Rushdown', ai: 'rusher', shape: 'it_help', color: '#7fa6d0',
-        hp: 3, r: 0.34, speed: 3.6, cost: 1, sev: 3, poise: 0, kbResist: 0, hgt: 68, gore: '#8a1f2a',
+        hp: 3, r: 0.34, speed: 3.6, cost: 1, sev: 3, poise: 0, kbResist: 0, hgt: 68, gore: '#8a1f2a', reboot: 0.6, // turned off and on again: gets up once at 60% HP
         rusher: { range: 3.2, windup: 0.7, lungeSpeed: 10, lungeTime: 0.24, recover: 0.9, cd: 1.7 },
       },
       it_clerk: {
         name: 'Server Closet Clerk', role: 'Ranged', ai: 'shooter', shape: 'it_clerk', color: '#b8443a',
         hp: 4, r: 0.36, speed: 2.9, cost: 2, sev: 5, poise: 0, kbResist: 0.2, hgt: 68, gore: '#8a1f2a',
-        shooter: { minD: 4.5, maxD: 8, cd: 3.4, windup: 0.95, count: 1, spread: 0, speed: 6.5, dmg: 1, recover: 0.7, r: 0.34, color: '#d9d2b8', look: 'crt' },
+        shooter: { minD: 4.5, maxD: 8, cd: 3.4, windup: 0.95, count: 1, spread: 0, speed: 6.5, dmg: 1, recover: 0.7, r: 0.34, color: '#d9d2b8', look: 'crt', drain: 1 }, // drain: a hit also blue-screens your dash (loses a charge)
         // sheet 08 (src/itheavy.js): frame lists into the 6x4 atlas, ms per frame. `states` picks the clip for an AI state
         // (anything else plays idle); the lift holds its last frame (CRT overhead) until the wind-up telegraph ends;
         // the CRT projectile leaves the hand on frame 6. hit = the frame shown while staggered.
@@ -224,7 +224,7 @@
       },
       it_admin: {
         name: 'Sysadmin', role: 'Bruiser', ai: 'bruiser', shape: 'it_admin', color: '#5a6a3a',
-        hp: 12, r: 0.6, speed: 2.4, cost: 3, sev: 8, poise: 3, kbResist: 0.7, hgt: 72, gore: '#8a1f2a',
+        hp: 12, r: 0.6, speed: 2.4, cost: 3, sev: 8, poise: 3, kbResist: 0.7, hgt: 72, gore: '#8a1f2a', dmgCap: 2, // access control: no single hit does more than 2 (crits and explosions are capped)
         bruiser: { range: 2.8, windup: 0.95, radius: 1.9, reach: 1.2, dmg: 1, recover: 0.9, cd: 1.5, scaldLife: 2.0 },
         // sheet 08: keyboard raised (held on frame 15 through the telegraph), slam, the keyboard bursts on frame 17
         // (AoE, debris, shake), then debris_follow runs straight into aftermath during the recovery
@@ -272,7 +272,7 @@
       },
       gary: {
         name: 'Gary', role: 'Boss', ai: 'gary', shape: 'boss', color: '#7a6a4a', title: 'Regional Facilities Manager — Gary',
-        hp: 98, r: 0.95, speed: 2.4, cost: 10, sev: 50, poise: 23, kbResist: 0.95, hgt: 86, gore: '#8a1f2a',
+        hp: 98, r: 0.85, speed: 2.4, cost: 10, sev: 50, poise: 23, kbResist: 0.95, hgt: 86, gore: '#8a1f2a',
         boss: { floor: 2, face: 'gary_face', line: 'Who tracked toner across MY carpet?', phase2: 0.5, p2: 'THE BUFFER GOT AWAY FROM HIM', p2sub: 'Runaway floor buffer — watch the puddles',
                 frames: { ride: 'gary_ride', idle: 'gary_ride', rush: 'gary_rush', wrench: 'gary_wrench', foot: 'gary_wrench', stun: 'gary_down', down: 'gary_down' } },
         gary: { rushWind: 0.9, rushSpeed: 11, rushTime: 1.1, rushW: 1.7, puddleEvery: 0.55, puddleLife: 9, wrenchRange: 2.7, wrenchArc: deg(120), wrenchWind: 0.6, signCd: 3.2, stun: 1.3, buffer: { speed: 6.5, r: 0.9, dmg: 1 }, dmg: 1, rushDmg: 2 },
@@ -350,7 +350,7 @@
         // callers and Kane's sound rings are painted out). The mezzanine is two tiers 100 px up along both back walls, one
         // flight of stairs down from each wing where the plate paints them; its props and railings carry z0 100.
         set: 'callcenter', size: { w: 31, h: 33 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 10,
-        spawn: { x: 13.0, y: 12.0 }, bossAt: { x: 11.0, y: 8.5 },
+        spawn: { x: 13.0, y: 12.0 }, bossAt: { x: 11.0, y: 8.5 }, cache: { x: 25.3, y: 12.7 }, // dead-end payoff: a supply cache waits at the end of the east pocket
         spots: { exit: { wall: 'a', t: 15.9, door: 'exit' } }, // an office door under the CALL CENTER sign, up on the mezzanine
         palette: { carpet: '#6e2c3a', tierCarpet: '#7a3442', trim: '#8a5a34', wall: '#e8dcc4', wallB: '#d4c7ad', edge: '#d0c3a8', base: '#2f343c', partition: '#a49c88', wood: '#8a5a34', sun: '255,226,190' },
         decor: {},
@@ -380,7 +380,7 @@
         // walled with one door that opens for whoever walks up. Three test rigs (sheet-16 racks) break open for cash.
         // The id stays 'tartarus' for saves and QA.
         set: 'qalabs', size: { w: 31, h: 33 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 8,
-        spawn: { x: 13.5, y: 9.0 }, bossAt: { x: 5.6, y: 17.6 }, // open floor beside the cubicle banks (was inside cu_f)
+        spawn: { x: 13.5, y: 9.0 }, bossAt: { x: 5.6, y: 17.6 }, cache: { x: 17.0, y: 21.0 }, // dead-end payoff // open floor beside the cubicle banks (was inside cu_f)
         spots: { exit: { wall: 'a', t: 14.3, door: 'exit', art: 'exit' } }, // the DEBUG DEPT. double door on the back wall
         palette: { carpet: '#3e4e5e', trim: '#8a5a34', wall: '#e8dcc0', wallB: '#d8ccb0', edge: '#c8bca0', base: '#232a33', partition: '#b0a68e', wood: '#8a5a34', sun: '220,235,255' },
         decor: {},
@@ -448,10 +448,10 @@
         { id: 'posterClub', cost: 0 }, { id: 'clipboard', cost: 3 }, { id: 'banner', cost: 4 }, { id: 'phoneCord', cost: 4 }, { id: 'tapeFlail', cost: 5 }, { id: 'heavyStapler', cost: 6 },
       ],
       stevie: [ // Stevie off the clock: permanent lunch buffs (Severance)
-        { id: 'refill',   name: 'Free Refill',       icon: 'i_coffee', desc: 'The first coffee of every lunch break is on the house.', cost: 80 },
-        { id: 'combo',    name: 'Combo Upgrade',     icon: 'i_burger', desc: 'Lunch Combo heals 2 more HP.', cost: 110 },
-        { id: 'bagged',   name: 'Bagged Lunch',      icon: 'i_soda',   desc: 'Start every shift with +1 max HP.', cost: 140 },
-        { id: 'discount', name: 'Employee Discount', icon: 'i_donut',  desc: 'Everything at the counter costs 20% less.', cost: 160 },
+        { id: 'refill',   name: 'Free Refill',       icon: 'i_coffee', desc: 'The first coffee of every lunch break is on the house.', cost: 35 },
+        { id: 'combo',    name: 'Combo Upgrade',     icon: 'i_burger', desc: 'Lunch Combo heals 2 more HP.', cost: 90 },
+        { id: 'bagged',   name: 'Bagged Lunch',      icon: 'i_soda',   desc: 'Start every shift with +1 max HP.', cost: 60 },
+        { id: 'discount', name: 'Employee Discount', icon: 'i_donut',  desc: 'Everything at the counter costs 20% less.', cost: 110 },
       ],
       it: [ // IT Guy: run modifiers. Unlock with Commendations, toggle before a shift. sev = Severance bonus while active
         { id: 'firewall', name: 'Firewall Down',    desc: '+30% enemies on every floor.', cost: 2, sev: 0.25, threat: 0.3 },
@@ -693,6 +693,7 @@
       standard:  { name: 'Standard shift', desc: 'Clear the floor.', w: 5 },
       meeting:   { name: 'All-Hands Meeting', desc: 'Enemies keep coming for 40s. Outlast it: +1 extra upgrade.', w: 2, time: 40 },
       firedrill: { name: 'Fire Drill', desc: 'Reach the exit within 15s of it opening: +$40 and heal 2.', w: 2, time: 15, cash: 40, heal: 2 },
+      nightshift:{ name: 'Night Shift', desc: 'The lights are off. 20% more enemies, +30% Budget.', w: 2, threat: 0.2, budget: 1.3 },
       audit:     { name: 'Surprise Audit', desc: 'Take no damage before the exit opens: +1 extra upgrade.', w: 2 },
     },
     stayLate: { cash: 40, budget: 1.4, desc: 'One more wave in Mandatory Overtime. Survive it: +1 upgrade and +$40.' },
@@ -712,7 +713,7 @@
     // ───────────────────────── FACILITIES BLUEPRINTS (next-floor modifiers) ─────────────────────────
     blueprints: [
       { id: 'standard',  name: 'Standard Layout',  desc: 'No changes. Facilities calls this "the control group".', threat: 0, sev: 0, walls: 'normal', rarityBoost: 0 },
-      { id: 'open',      name: 'Open Floor Plan',  desc: 'Fewer walls. +25% enemies. +50% Budget.', threat: 0.25, sev: 0.5, walls: 'less', rarityBoost: 0 },
+      { id: 'open',      name: 'Open Floor Plan',  desc: 'Crowded shift: +25% enemies. +50% Budget.', threat: 0.25, sev: 0.5, walls: 'less', rarityBoost: 0 },
       { id: 'partition', name: 'Partitioned Wing', desc: 'More cover. 10% fewer enemies.', threat: -0.1, sev: 0, walls: 'more', rarityBoost: 0 },
       { id: 'reorg',     name: 'Surprise Reorg',   desc: '+40% enemies. Updates are better: more rares and epics.', threat: 0.4, sev: 0.2, walls: 'normal', rarityBoost: 1 },
     ],

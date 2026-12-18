@@ -19,7 +19,7 @@
 
   // ── Director: waves ──────────────────────────────────────────────────────
   function threatScale() {
-    return (1 + D().run.threatPerDepth * (G.floorN - 1)) * (1 + D().run.heatThreat * G.heat) * (1 + G.bp.threat) * (1 + (G.modThreat || 0)) * DD.dev.threatMul;
+    return (1 + D().run.threatPerDepth * (G.floorN - 1)) * (1 + D().run.heatThreat * G.heat) * (1 + G.bp.threat) * (1 + (G.modThreat || 0)) * (1 + (G.reward && G.reward.room && D().roomTypes[G.reward.room] ? D().roomTypes[G.reward.room].threat || 0 : 0)) * DD.dev.threatMul;
   }
   function buildWave(w) {
     const list = w.fixed ? w.fixed.slice() : [];

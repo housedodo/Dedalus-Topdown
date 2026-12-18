@@ -47,12 +47,29 @@ Regression checks live in `tools/qa/fixes.js` (`node tools/qa/fixes.js` prints `
 | 4.2 | `dist/` output had no `<!DOCTYPE html>`, so browsers used quirks mode. | `tools/bundle.js` writes the doctype first. | `tools/bundle.js` |
 | 4.3 | HUD overlapped at 800x600 and on a portrait phone (bug B6). | New small-screen CSS: floor name truncates, the clock drops below the wave box, skills move to their own row, Budget/Tickets sit above them, health bar goes full width. | `index.html` |
 
+## Stage 5: the open items from the report
+
+| # | Item | What changed | Files |
+|---|---|---|---|
+| 5.1 | Scald puddle hurt the instant it landed | 0.55 s warning (dashed outline, no damage), radius 1.5 to 1.25. | `src/enemies.js`, `src/hazards.js`, `src/render.js` |
+| 5.2 | Harpy and HR Rep too weak | Karo Kevin: 4 HP, fires 3 shots every 2.6 s (was 2 every 3.1 s). HR Rep: 6 HP, shields last 2 hits, casts every 4.2 s, haste 5 s. | `src/data.js` |
+| 5.3 | Stevie's permanent buffs overpriced | Free Refill 80 to 35, Combo Upgrade 110 to 90, Bagged Lunch 140 to 60, Employee Discount 160 to 110. | `src/data.js` |
+| 5.4 | IT enemies were re-skins | Help Desk Junior **reboots** once at 60% HP. Server Closet Clerk's CRT **blue-screens** a dash charge. Sysadmin has **access control**: no single hit does more than 2 damage. | `src/data.js`, `src/combat.js`, `src/enemies.js` |
+| 5.5 | Gary could barely pass the Floor 2 partition doorway (2.1 wide, boss body 1.9) | Loot rack moved out of the doorway, doorway collision widened to 2.4, Gary's body radius 0.95 to 0.85. The painted glass keeps its art, so 0.15 tile of each glass edge is now walkable. | `assets/sets/servers-props.json`, `src/sets/servers.js`, `src/data.js` |
+| 5.6 | F3 and F4 aisle dead ends had nothing in them | Each floor hides a supply cache (weapon or utility) at the dead end (`cache` in the floor def, placed by `L.spawnFloor`). | `src/data.js`, `src/loot.js` |
+| 5.7 | Open Floor Plan did nothing on set pieces | Cannot be done honestly: set-piece props are painted into the plate, so removing one removes its collision but not its picture. Tried, rejected. The card now says what it does ("Crowded shift: +25% enemies, +50% Budget"). | `src/data.js`, `src/world.js` |
+| 5.8 | Layouts never vary | Mirroring is also blocked by the painted plates. Added a **Night Shift** room type instead: lights off (a dark lightmap with only your own light, enemies and exits glowing), +20% enemies, +30% Budget. | `src/data.js`, `src/render.js`, `src/main.js`, `src/systems.js` |
+
+`tools/edit_set.py` (new) patches a built set piece's JSON and its generated JS together, so a one-prop change no longer needs the 1-minute rebuild.
+
+Still open: Stevie's "Combo Upgrade scales lunch HP", the Health Check double heal, the Lanyard boss-phase shield, and moving the Floor 4 coffee counter.
+
 ## Not changed, and why
 
-- **Layouts never vary between runs.** Needs new set-piece variants, not a bugfix; see `FLOOR_CONCEPTS.md`.
-- **IT enemies are re-skins.** Needs new art and AI; briefs are in `GEMINI_DESIGN_BRIEF.md`.
+- **Layouts never vary between runs.** Night Shift adds variety of mood; real layout variants need new plates (`FLOOR_CONCEPTS.md`).
+- **IT enemies share art with the standard ones.** They now behave differently (stage 5); new art briefs are in `GEMINI_DESIGN_BRIEF.md`.
 - **Floors 3 and 4 are about 50 % solid.** The aisle fixes from the first pass opened the main routes; the rest is level design.
-- **Scald puddle and HR Rep damage.** Left as is; flagged for a second balance pass after the new content lands.
+- **HR Rep still deals no damage of its own.** She is a buffer by design; buffed instead.
 
 ## Tests added or changed
 

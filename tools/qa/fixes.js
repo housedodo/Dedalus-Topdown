@@ -98,6 +98,46 @@ const { chromium } = require('playwright');
   check('4 HR updates unlock the tier-4 set bonus', pk.t4 >= 0.2 + 0.3 - 0.01, String(pk.t4));
   check('Executive review offers no commons when rares exist', pk.rareCommons <= 1, String(pk.rareCommons));
 
+  // 6. open items: Open Floor Plan works on set pieces, partitions never wall anyone in, Gary's doorway is wide, dead-end caches
+  const lv = await page.evaluate(() => {
+    const D = DD.DATA, out = { open: [], part: [], gary: null, cache: [] };
+    for (let f = 1; f <= 4; f++) {
+      for (const id of ['standard', 'open', 'partition']) {
+        DD.dev.god = true; DD.game.newRun(); DD.game.bp = D.blueprints.find((b) => b.id === id); DD.game.floorN = f; DD.game.loadFloor();
+        const W = DD.world, b = W.def.bossAt; let bad = 0;
+        for (let i = 0; i < 100; i++) { const p = W.randomFreePoint(6, 2, DD.player); if (!W.reachAt(p.x, p.y) || W.hitsObstacle(p.x, p.y, 0.5)) bad++; }
+        const rec = { f, n: W.obstacles.length, bad, spawnOk: Array.from(W.reach).reduce((a, c) => a + c, 0) > 300, bossOk: !b || f === 1 || W.reachAt(b.x, b.y) };
+        if (id === 'open') out.open.push(rec); else if (id === 'partition') out.part.push(rec); else out['std' + f] = rec;
+        if (id === 'standard' && f === 2) { let w = 0; for (let y = 10.5; y < 15; y += 0.1) if (!W.hitsObstacle(10.8, y, 0.85)) w++; out.gary = w; }
+        if (id === 'standard' && W.def.cache) out.cache.push({ f, items: DD.loot.list.length, reach: W.reachAt(W.def.cache.x, W.def.cache.y) });
+      }
+    }
+    return out;
+  });
+  check('open and partitioned layouts keep spawns reachable', lv.open.concat(lv.part).every((r) => r.bad === 0 && r.spawnOk && r.bossOk), JSON.stringify(lv.open.concat(lv.part).filter((r) => r.bad || !r.spawnOk || !r.bossOk)));
+  check('Floor 2 partition doorway has a 1.7-wide gap for Gary', lv.gary >= 5, String(lv.gary));
+  check('dead-end supply caches are placed on reachable ground', lv.cache.length === 2 && lv.cache.every((c) => c.items >= 1 && c.reach), JSON.stringify(lv.cache));
+
+  // 7. open items: IT enemy identities, buffs, scald warning, Stevie prices, Night Shift
+  const it = await page.evaluate(() => {
+    const D = DD.DATA, P = DD.player, C = DD.combat, out = {};
+    DD.dev.god = false; DD.game.newRun(); DD.game.floorN = 2; DD.game.loadFloor(); P.stats.crit = 0;
+    const mk = (id) => DD.enemies.spawn(id, P.x + 1.5, P.y, { noEmerge: true, noElite: true });
+    let e = mk('it_help'); C.damageEnemy(e, 99, {}); out.reboot1 = { dead: e.dead, hp: e.hp }; C.damageEnemy(e, 99, {}); out.reboot2 = e.dead;
+    e = mk('it_admin'); const h0 = e.hp; C.damageEnemy(e, 9, {}); out.cap = h0 - e.hp;
+    P.charges = 2; P.invuln = 0; P.iframe = 0; DD.game.state = 'run'; C.fireProj({ x: P.x, y: P.y, ang: 0, speed: 0.01, dmg: 1, r: 0.3, life: 2, drain: 1 }); C.update(0.05); out.drain = P.charges;
+    DD.hazards.add({ type: 'scald', x: P.x, y: P.y, r: 1, state: 'active', t: 0, arm: 0.55, life: 3, tick: 0.8, tickT: 0, dmg: 1 }); const hp0 = P.hp; P.invuln = 0; DD.hazards.update(0.2); out.armed = P.hp === hp0;
+    out.harpy = D.enemies.harpy.hp; out.hr = D.enemies.siren.buffer.shieldHits; out.stevie = D.career.stevie.map((x) => x.cost);
+    DD.game.next = { reward: 'budget', dept: 'IT', room: 'nightshift' }; DD.game.newRun = DD.game.newRun; const base = DD.game.floorN; DD.game.loadFloor(); out.night = DD.game.reward.room;
+    return out;
+  });
+  check('Help Desk Junior reboots once, then stays down', it.reboot1.dead === false && it.reboot1.hp >= 1 && it.reboot2 === true, JSON.stringify(it));
+  check('Sysadmin caps any single hit at 2', Math.abs(it.cap - 2) < 0.01, String(it.cap));
+  check('Clerk CRT hit blue-screens a dash charge', it.drain === 1, String(it.drain));
+  check('scald puddle warns before it burns', it.armed === true);
+  check('Harpy and HR Rep buffed; Stevie repriced', it.harpy === 4 && it.hr === 2 && it.stevie.join() === '35,90,60,110', it.stevie.join());
+  check('Night Shift room type exists and loads', it.night === 'nightshift');
+
   console.log(errors.length ? errors.join('\n') : 'NO ERRORS');
   await browser.close();
   console.log(fails.length ? 'FIXES FAIL: ' + fails.join(', ') : 'FIXES OK'); process.exit(fails.length || errors.length ? 1 : 0);

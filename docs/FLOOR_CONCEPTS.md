@@ -60,11 +60,11 @@ All variants reuse the existing plate and props; they change **blocks, doors, sp
 
 | Variant | Applies to | Change |
 |---|---|---|
-| **Mirrored** | all four | Flip the plate and the collision horizontally. Needs a flipped sprite pass in `render.js`; the layout reads as new. |
-| **Night Shift** | all four | Lights off except desk lamps and monitors; enemies have a glowing eye; +1 heat. |
+| **Mirrored** | all four | Flip the plate and the collision horizontally. Painted signs would read backwards, so it needs a sign-repaint pass first. |
+| **Night Shift** | all four | **Built** as a room type (`roomTypes.nightshift`): lights off, +20% enemies, +30% Budget. |
 | **Renovation** | 1, 3, 4 | Drop-cloths, scaffolding and plastic sheeting close some aisles and open others (swap two `blocks` sets). |
 | **Fire Drill Layout** | 2, 3 | Every door is wedged open. Waves arrive from 3 sides instead of 2. |
-| **Open Floor Plan** | 3, 4 | Currently a no-op on set pieces. Fix: tag 4 to 6 cubicles per plate with `opt: true` so the blueprint can remove them. |
+| **Open Floor Plan** | 3, 4 | Cannot remove props: they are painted into the plate (tried; collision vanished, picture stayed). Needs the plate painted twice, with and without the cubicles. |
 
 ## Part C: Mid-floor encounters
 

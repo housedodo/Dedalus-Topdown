@@ -34,6 +34,8 @@
   // one supply cache per combat floor: always on floor 1 (so the system is seen), then about every other floor
   L.spawnFloor = function (n) {
     L.reset();
+    const ck = DD.world.def && DD.world.def.cache; // a floor can hide its cache at the end of a dead-end aisle: always there, the reward for going looking
+    if (ck && DD.world.reachAt(ck.x, ck.y) && !DD.world.hitsObstacle(ck.x, ck.y, 0.4)) { const k = DD.rand() < 0.65 ? 'weapon' : 'utility', i = L.rollSupply(k); if (i) { L.drop(k, i, ck.x, ck.y); return; } }
     if (n > 1 && DD.rand() > 0.5) return;
     const kind = n === 1 || DD.rand() < 0.65 ? 'weapon' : 'utility', id = L.rollSupply(kind);
     if (!id) return;

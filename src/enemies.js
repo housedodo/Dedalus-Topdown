@@ -435,7 +435,7 @@
     const d = e.def.shooter, fwd = e.def.anim ? 0.55 : 0; // an animated throw lets go from the hand, in front of the body
     for (let i = 0; i < d.count; i++) {
       const a = e.lock + (i - (d.count - 1) / 2) * d.spread;
-      DD.combat.fireProj({ x: e.x + Math.cos(e.lock) * fwd, y: e.y + Math.sin(e.lock) * fwd, ang: a, speed: d.speed, dmg: d.dmg, r: d.r || 0.2, life: 3, color: d.color || '#ff5a6e', look: d.look,
+      DD.combat.fireProj({ x: e.x + Math.cos(e.lock) * fwd, y: e.y + Math.sin(e.lock) * fwd, ang: a, speed: d.speed, dmg: d.dmg, r: d.r || 0.2, life: 3, color: d.color || '#ff5a6e', look: d.look, drain: d.drain || 0,
         hideT: e.def.anim ? e.def.anim.clips.throw.ms / 1000 : 0 }); // the hitbox is live from frame 6, the art takes over on frame 7
     }
     DD.audio.play('shoot'); e.tele = null; e.fired = true;
@@ -548,7 +548,7 @@
     DD.fx.flash(e.cx, e.cy, 70, '#ffd9a0', 6); DD.fx.decal('scorch', e.cx, e.cy, 1.5, '#ff7a2a'); DD.fx.spark(e.cx, e.cy, '#ffb347', 14, 8, 0.5, 8);
     if (e.def.anim) DD.fx.spark(e.cx, e.cy, '#e8e2cc', 12, 7, 0.55, 10); // flying keycaps
     if (hitCircle(e.cx, e.cy, d.radius)) DD.combat.hurtPlayer(d.dmg, e.cx, e.cy);
-    DD.hazards.add({ type: 'scald', x: e.cx, y: e.cy, r: 1.5, state: 'active', t: 0, life: d.scaldLife, tick: 0.8, tickT: 0, dmg: 1 });
+    DD.hazards.add({ type: 'scald', x: e.cx, y: e.cy, r: 1.25, state: 'active', t: 0, arm: 0.55, life: d.scaldLife + 0.55, tick: 0.8, tickT: 0, dmg: 1 }); // arm: a half-second warning before it hurts
   }
   AI.bruiser.onFrame = (e, ev) => { if (ev === 'smash' && e.state === 'slam' && !e.smashed) bruiserSmash(e); };
 

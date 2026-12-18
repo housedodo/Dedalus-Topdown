@@ -247,6 +247,7 @@
     if (St.killHaste > 0) Pl.hasteT = 2; // Fast Lane
     if (St.killHeal > 0) { Pl.killCount = (Pl.killCount || 0) + 1; if (Pl.killCount >= 20 && Pl.hp < Pl.maxHp) { Pl.killCount = 0; Pl.hp++; DD.fx.heal(Pl.x, Pl.y, false); DD.fx.float(Pl.x, Pl.y - 0.6, 'WELLNESS', '#e8829e', 14); } } // Wellness Program
     let add = ST().killPay || 0; if (e.elite) add += Math.round(e.def.sev * (D().elites.sevMul - 1));
+    { const rt = G().reward && D().roomTypes[G().reward.room]; if (rt && rt.budget && G().phase === 'floor') add += Math.round(e.def.sev * (rt.budget - 1)); } // Night Shift pays more
     if (S.stayOn()) add += Math.round(e.def.sev * (D().stayLate.budget - 1));
     return add;
   };

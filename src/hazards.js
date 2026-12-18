@@ -118,7 +118,7 @@
         }
       } else if (h.type === 'scald') {
         if (h.t >= h.life) { H.list.splice(i, 1); continue; }
-        damageZone(h, dt);
+        if (!h.arm || h.t >= h.arm) damageZone(h, dt);
       } else if (h.type === 'lane') {
         const len = h.axis === 'x' ? W.w : W.h;
         if (h.state === 'tele') {

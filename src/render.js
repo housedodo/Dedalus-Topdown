@@ -662,6 +662,9 @@
         }
       } else if (h.type === 'scald') {
         const fade = DD.clamp((h.life - h.t) / 0.6, 0, 1);
+        if (h.arm && h.t < h.arm) { // warning: dashed outline, not hot yet
+          ctx.strokeStyle = 'rgba(255,235,160,' + (0.55 + 0.4 * Math.sin(t * 30)).toFixed(2) + ')'; ctx.lineWidth = 2.5; ctx.setLineDash([8, 6]); groundCircle(ctx, h.x, h.y, h.r); ctx.stroke(); ctx.setLineDash([]); continue;
+        }
         ctx.fillStyle = 'rgba(255,110,40,' + (0.32 * fade + 0.08 * Math.sin(t * 12)).toFixed(2) + ')'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
         ctx.strokeStyle = 'rgba(255,170,80,' + (0.9 * fade).toFixed(2) + ')'; ctx.lineWidth = 2.5; groundCircle(ctx, h.x, h.y, h.r); ctx.stroke();
       } else if (h.type === 'lane') {
@@ -956,7 +959,8 @@
     if (!lc) { lc = document.createElement('canvas'); lg = lc.getContext('2d'); lspr = lightSprite(); }
     if (lc.width !== w || lc.height !== h) { lc.width = w; lc.height = h; }
     lg.globalCompositeOperation = 'source-over'; lg.globalAlpha = 1; lg.clearRect(0, 0, w, h);
-    const mood = curMood; lg.fillStyle = 'rgba(' + mood.amb + ',' + Math.min(0.3, mood.a + (DD.world.def && DD.world.def.set ? 0 : n * 0.006)).toFixed(3) + ')'; lg.fillRect(0, 0, w, h);
+    const mood = curMood, G0 = DD.game, night = G0.phase === 'floor' && G0.reward && G0.reward.room === 'nightshift'; // Night Shift: the lights are off
+    lg.fillStyle = night ? 'rgba(6,10,26,0.8)' : 'rgba(' + mood.amb + ',' + Math.min(0.3, mood.a + (DD.world.def && DD.world.def.set ? 0 : n * 0.006)).toFixed(3) + ')'; lg.fillRect(0, 0, w, h);
     lg.globalCompositeOperation = 'destination-out';
     const z = iso.zoom * S;
     const L = (wx, wy, zp, rad, a) => { // rad in world-ish screen px (pre-zoom)
