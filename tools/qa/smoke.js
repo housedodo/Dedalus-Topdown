@@ -47,7 +47,8 @@ const SHOTS = OUTDIR;
     if (i === 4) await page.screenshot({ path: SHOTS + '/03-mid.png' });
   }
   // skip floors through the full flow
-  for (let f = 0; f < 3; f++) {
+  const lastFloor = await page.evaluate(() => DD.DATA.floors.length);
+  for (let f = 0; f < lastFloor - 1; f++) {
     await page.evaluate(() => DD.game.skipFloor());
     await page.waitForFunction(() => DD.game.exit || (DD.bosses.alive() && DD.bosses.alive().spawnT <= 0), null, { timeout: 8000 });
     await page.evaluate(() => { const b = DD.bosses.alive(); if (b) DD.combat.damageEnemy(b, 999, {}); });
@@ -73,7 +74,7 @@ const SHOTS = OUTDIR;
   }
   const info = await page.evaluate(() => ({ floor: DD.game.floorN, state: DD.game.state, boons: DD.player.boons.map((b) => b.id), fps: DD.game.fps, ent: DD.enemies.list.length }));
   console.log(JSON.stringify(info));
-  // floor 4: clear it, beat the manager, take the exit → Exit Interview, SHIFT COMPLETE
+  // last floor: clear it, beat the manager, take the exit → Exit Interview, SHIFT COMPLETE
   await page.evaluate(() => DD.game.skipFloor());
   await page.waitForFunction(() => DD.game.exit || (DD.bosses.alive() && DD.bosses.alive().spawnT <= 0), null, { timeout: 8000 });
   await page.evaluate(() => { const b = DD.bosses.alive(); if (b) DD.combat.damageEnemy(b, 999, {}); });
