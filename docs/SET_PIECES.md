@@ -336,7 +336,10 @@ Then walk the room:
 | `blocks[]` | invisible collision [x0,y0,x1,y1] |
 | `edge` | `size` [X,Y], `m` [l,t,r,b] px, `step` (cell size, 0.5), `hud` [[sx0,sy0,sx1,sy1]], `out` [[sx,sy,…]] |
 | `doors[]` | `id`, `quad` [TL,TR,BL], `art` {state: key}, `painted`, `role`, `at` (for auto), `flip`, `side` |
-| `gates[]` | turnstile lanes (atrium only): flap sprites drawn while shut |
+| `gates[]` | turnstile lanes (atrium only). Without `unit`: painted flaps, cut as sprites drawn while shut, on a 7 s timer. With `unit` {`o` lane centre, `flip` (lanes along y, art mirrored), `near`, `far` cabinet footprints, also in `blocks`}: a sheet-10 unit (`src/gateart.js`, `src/turnstiles.js`) that opens for whoever walks up |
+| `gates_out[]` | old painted lanes whose flaps are painted out of the background (with the `out` props) |
+| `props[].out` | painted out of the background and of every neighbour's cut-out (brass and red rope pixels excepted); no sprite |
+| `refloor` | rebuilds the floor under what is painted out: `mats` [[x0,y0,x1,y1]] floor-mat rects, `lines_x` / `lines_y` floor stripes along y / along x, `redo` extra floor rects to rebuild. Each hole pixel is copied from floor elsewhere, moved by a world translation that keeps which mat it is on, its distance to that mat's edges and to each stripe (signed, clamped at 0.3 tiles), block by block so carpet comes from nearby; mat edges hidden all along are mirrored from the opposite edge. About 5 min for the atrium |
 | `front[]` | screen polygons drawn above everything |
 | `tiers` | copy of the floor def's tiers, for `set_grid` only |
 

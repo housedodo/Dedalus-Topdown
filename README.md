@@ -203,7 +203,7 @@ Classic scripts on a global `DD` namespace (works from `file://`), in load order
 | Group | Modules |
 |---|---|
 | Core | `util`, `data` (all tuning), `tiles`/`uiart` (generated art), `iso`, `input`, `audio` (sfx + music states), `fx` |
-| Simulation | `world` (arena, collision, wall door spots), `hazards`, `combat`, `player`, `enemies`, `bosses` |
+| Simulation | `world` (arena, collision, wall door spots), `turnstiles` (sheet-10 gate units), `hazards`, `combat`, `player`, `enemies`, `bosses` |
 | Interaction | `interact`, `loot` ([F] targets and prompts) |
 | Rooms | `breakroom`, `props`, `sideroom`, `systems` (departments, rooms, elites, Stay Late, alarm, memos, ranks, variants), `hub` |
 | Drawing | `art`, `decor` (baked room shell), `sprites`, `players` (the playable looks), `render` (depth-sorted frame) |
@@ -252,6 +252,16 @@ plus optional `callout`, `paper`, `recoil`, `sweet`, and on heavies `fullMul`, `
   (`DD.enemies.anim`), the CRT leaves the hand on frame 6 and the keyboard lands (AoE, debris, shake) on frame 17.
   The flying monitor is cut out of frames 6-8 and frame 7's monitor is the CRT projectile's art. Cell rects on
   both boss and IT sheets come from the grid lines (`tools/sheetgrid.py`), not from the image size.
+- `python3 tools/build_gates.py [--debug DIR]` cuts sheet 10 (`assets/sheets/turnstile-gates-sheet-10.webp`, 4x3
+  labelled cells, grid lines found by `tools/sheetgrid.py`, which falls back to brightness where the lines are magenta
+  too) into `src/gateart.js` (`DD.gateArt`): each of the 12 frames as a near and a far half of one size and one anchor
+  (the floor under the lane centre), keyed, glass kept see-through, magenta spill taken out, scaled to the floor art.
+  The Atrium's turnstile rows are these units now (`assets/sets/atrium-props.json` `gates[].unit`; the painted
+  pedestals and flaps are painted out). `src/turnstiles.js` runs them: anyone (player or non-boss enemy) within 2
+  tiles opens a lane, 01-02-03-04 at 80 ms, passable from 04; it holds on 05 while anyone is near and closes 0.6 s
+  after the last one leaves, 06-07-08-01 at 90 ms, solid again from 07, and never on someone in the lane. The two
+  halves are separate depth items, so whoever walks through sorts between the cabinets. Frames 09-12 (single
+  pedestals, lockdown, broken) are cut but not used yet.
 - `python3 tools/build_lunch_backdrop.py` cuts the kitchen behind Stevie's portrait in the lunch counter window out of
   the breakroom mockup into `src/lunchart.js`.
 - Internal enemy ids `styx`, `harpy`, `talos`, `siren` are legacy keys only and never shown to players.

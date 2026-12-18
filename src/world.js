@@ -61,7 +61,10 @@
       return o;
     };
     for (const p of A.props) out.push(mk(p, p.ia ? 'ia' : A.sprites[p.id] && p.sprite ? 'plate' : 'block'));
-    for (const p of A.gates) out.push(mk(Object.assign({ gate: true }, p), 'plate'));
+    for (const p of A.gates) {
+      if (p.unit && DD.turnstiles) { const o = mk(Object.assign({ gate: true }, p), 'gateunit'); out.push(o, ...DD.turnstiles.make(p, o)); } // sheet-10 unit: sensor gate
+      else out.push(mk(Object.assign({ gate: true }, p), 'plate')); // painted flaps on the 7 s timer
+    }
     for (const b of A.blocks || []) out.push(mk({ id: 'block', at: b }, 'block'));
     return out;
   }
@@ -206,7 +209,7 @@
     if (e.stuck > 0.35 && !(e.detourT > 0)) { e.detour = (DD.rand() < 0.5 ? -1 : 1) * DD.rr(0.9, 1.4); e.detourT = DD.rr(0.4, 0.8); e.stuck = 0; }
   };
 
-  // security gates (turnstiles) swing open and shut on a timer
+  // security gates: sheet-10 turnstile units open for whoever walks up (turnstiles.js); painted ones run on a timer
   W.update = function (dt) {
     const P = DD.player, G = DD.game, fighting = DD.director.state === 'fight' || DD.director.state === 'clear';
     for (const o of W.obstacles) {
@@ -215,11 +218,12 @@
         if (o.pulseT <= 0) { o.pulseT = DD.rr(5, 7); DD.hazards.add({ type: 'alarm', theme: 'sonic', x: o.x + o.w / 2, y: o.y + o.h / 2, r: 2.8, state: 'tele', tele: 1.2, t: 0, life: 1.8, tick: 0.5, tickT: 0, dmg: 1 }); DD.audio.play('alarm'); }
       }
     }
-    let any = false; for (const o of W.obstacles) if (o.gate) { any = true; break; }
+    if (DD.turnstiles) DD.turnstiles.update(dt, W.obstacles);
+    let any = false; for (const o of W.obstacles) if (o.gate && !o.ts) { any = true; break; }
     if (!any) return;
     W.gateT += dt;
     const cyc = 7, openNow = (W.gateT % cyc) > cyc * 0.55;
-    if (openNow !== W.gatesOpen) { W.gatesOpen = openNow; for (const o of W.obstacles) if (o.gate) o.open = openNow; if (DD.audio) DD.audio.play('ui'); }
+    if (openNow !== W.gatesOpen) { W.gatesOpen = openNow; for (const o of W.obstacles) if (o.gate && !o.ts) o.open = openNow; if (DD.audio) DD.audio.play('ui'); }
   };
 
   const solid = (o) => !o.open;

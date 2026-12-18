@@ -3,7 +3,7 @@
   752,
   46
  ],
- "_doc": "Floor 1 set (Ground Floor Atrium). origin = plate pixel of world (0,0). Each prop: id, at = world footprint [x0,y0,x1,y1] in tiles, h = height px for the cut-out hull, sprite = cut a depth-sorted sprite (free-standing), solid = collision. 'gate' props are turnstile lanes. 'extra' = extra plate polygon added to the cut-out. 'front' polygons are drawn over everything. 'blocks' = invisible collision rectangles [x0,y0,x1,y1]: walls the plate paints and the parts of the world outside the painting. 'col' = a collision footprint that differs from the cut-out footprint 'at' (closes squeeze gaps without changing the art).",
+ "_doc": "Floor 1 set (Ground Floor Atrium). origin = plate pixel of world (0,0). Each prop: id, at = world footprint [x0,y0,x1,y1] in tiles, h = height px for the cut-out hull, sprite = cut a depth-sorted sprite (free-standing), solid = collision. 'gate' props are turnstile lanes. 'extra' = extra plate polygon added to the cut-out. 'front' polygons are drawn over everything. 'blocks' = invisible collision rectangles [x0,y0,x1,y1]: walls the plate paints and the parts of the world outside the painting. 'col' = a collision footprint that differs from the cut-out footprint 'at' (closes squeeze gaps without changing the art). 'gates' with 'unit' are sheet-10 turnstile units (src/gateart.js): unit.o = lane centre, flip = lanes run along y, near/far = the two cabinets' footprints (also in blocks). 'gates_out' = the painted lanes whose flaps are painted out; props with out:true are painted out of the background. 'refloor' rebuilds the floor under painted-out props: mats = world rects of floor mats, lines_x/lines_y = floor stripes along y / along x.",
  "props": [
   {
    "id": "sign_a",
@@ -130,7 +130,9 @@
     11.7
    ],
    "h": 62,
-   "sprite": true
+   "sprite": true,
+   "out": true,
+   "note": "painted out: sheet-10 turnstile units stand here"
   },
   {
    "id": "ped_b",
@@ -141,7 +143,9 @@
     13.25
    ],
    "h": 62,
-   "sprite": true
+   "sprite": true,
+   "out": true,
+   "note": "painted out: sheet-10 turnstile units stand here"
   },
   {
    "id": "ped_a",
@@ -152,7 +156,9 @@
     14.7
    ],
    "h": 62,
-   "sprite": true
+   "sprite": true,
+   "out": true,
+   "note": "painted out: sheet-10 turnstile units stand here"
   },
   {
    "id": "rope_s6",
@@ -269,7 +275,9 @@
     21.4
    ],
    "h": 60,
-   "sprite": true
+   "sprite": true,
+   "out": true,
+   "note": "painted out: sheet-10 turnstile units stand here"
   },
   {
    "id": "ped_2",
@@ -280,7 +288,9 @@
     21.7
    ],
    "h": 60,
-   "sprite": true
+   "sprite": true,
+   "out": true,
+   "note": "painted out: sheet-10 turnstile units stand here"
   },
   {
    "id": "ped_3",
@@ -291,7 +301,9 @@
     21.7
    ],
    "h": 60,
-   "sprite": true
+   "sprite": true,
+   "out": true,
+   "note": "painted out: sheet-10 turnstile units stand here"
   },
   {
    "id": "ped_4",
@@ -302,7 +314,9 @@
     21.9
    ],
    "h": 60,
-   "sprite": true
+   "sprite": true,
+   "out": true,
+   "note": "painted out: sheet-10 turnstile units stand here"
   },
   {
    "id": "glass_l4",
@@ -546,52 +560,147 @@
   {
    "id": "gate_l1",
    "at": [
-    8.35,
-    20.0,
-    9.5,
-    21.7
+    8.286,
+    20.12,
+    9.408,
+    21.48
    ],
-   "h": 58
+   "h": 40,
+   "unit": {
+    "o": [
+     8.847,
+     20.8
+    ],
+    "flip": true,
+    "near": [
+     9.408,
+     20.12,
+     9.686,
+     21.144
+    ],
+    "far": [
+     8.008,
+     20.456,
+     8.286,
+     21.48
+    ]
+   }
   },
   {
    "id": "gate_l2",
    "at": [
-    9.95,
-    20.3,
-    11.0,
-    21.7
+    9.964,
+    20.12,
+    11.086,
+    21.48
    ],
-   "h": 58
+   "h": 40,
+   "unit": {
+    "o": [
+     10.525,
+     20.8
+    ],
+    "flip": true,
+    "near": [
+     11.086,
+     20.12,
+     11.364,
+     21.144
+    ],
+    "far": [
+     9.686,
+     20.456,
+     9.964,
+     21.48
+    ]
+   }
   },
   {
    "id": "gate_l3",
    "at": [
-    11.45,
-    20.3,
-    12.7,
-    21.9
+    11.642,
+    20.12,
+    12.764,
+    21.48
    ],
-   "h": 58
+   "h": 40,
+   "unit": {
+    "o": [
+     12.203,
+     20.8
+    ],
+    "flip": true,
+    "near": [
+     12.764,
+     20.12,
+     13.042,
+     21.144
+    ],
+    "far": [
+     11.364,
+     20.456,
+     11.642,
+     21.48
+    ]
+   }
   },
   {
    "id": "gate_rb",
    "at": [
-    15.5,
-    11.7,
-    17.1,
-    12.85
+    15.72,
+    11.6,
+    17.079,
+    12.722
    ],
-   "h": 58
+   "h": 40,
+   "unit": {
+    "o": [
+     16.4,
+     12.161
+    ],
+    "flip": false,
+    "near": [
+     15.72,
+     12.722,
+     16.744,
+     13.0
+    ],
+    "far": [
+     16.056,
+     11.322,
+     17.079,
+     11.6
+    ]
+   }
   },
   {
    "id": "gate_ra",
    "at": [
-    15.6,
-    13.25,
-    17.3,
-    14.3
+    15.72,
+    13.278,
+    17.079,
+    14.4
    ],
-   "h": 58
+   "h": 40,
+   "unit": {
+    "o": [
+     16.4,
+     13.839
+    ],
+    "flip": false,
+    "near": [
+     15.72,
+     14.4,
+     16.744,
+     14.678
+    ],
+    "far": [
+     16.056,
+     13.0,
+     17.079,
+     13.278
+    ]
+   }
   }
  ],
  "front": [
@@ -662,6 +771,161 @@
    22.3,
    1.5,
    24.6
+  ],
+  [
+   9.408,
+   20.12,
+   9.686,
+   21.144
+  ],
+  [
+   8.008,
+   20.456,
+   8.286,
+   21.48
+  ],
+  [
+   11.086,
+   20.12,
+   11.364,
+   21.144
+  ],
+  [
+   9.686,
+   20.456,
+   9.964,
+   21.48
+  ],
+  [
+   12.764,
+   20.12,
+   13.042,
+   21.144
+  ],
+  [
+   11.364,
+   20.456,
+   11.642,
+   21.48
+  ],
+  [
+   15.72,
+   12.722,
+   16.744,
+   13.0
+  ],
+  [
+   16.056,
+   11.322,
+   17.079,
+   11.6
+  ],
+  [
+   15.72,
+   14.4,
+   16.744,
+   14.678
+  ],
+  [
+   16.056,
+   13.0,
+   17.079,
+   13.278
   ]
- ]
+ ],
+ "gates_out": [
+  {
+   "id": "gate_l1",
+   "at": [
+    8.35,
+    20.0,
+    9.5,
+    21.7
+   ],
+   "h": 58
+  },
+  {
+   "id": "gate_l2",
+   "at": [
+    9.95,
+    20.3,
+    11.0,
+    21.7
+   ],
+   "h": 58
+  },
+  {
+   "id": "gate_l3",
+   "at": [
+    11.45,
+    20.3,
+    12.7,
+    21.9
+   ],
+   "h": 58
+  },
+  {
+   "id": "gate_rb",
+   "at": [
+    15.5,
+    11.7,
+    17.1,
+    12.85
+   ],
+   "h": 58
+  },
+  {
+   "id": "gate_ra",
+   "at": [
+    15.6,
+    13.25,
+    17.3,
+    14.3
+   ],
+   "h": 58
+  }
+ ],
+ "refloor": {
+  "mats": [
+   [
+    6.9,
+    17.05,
+    9.3,
+    18.7
+   ],
+   [
+    9.45,
+    17.2,
+    12.32,
+    18.9
+   ],
+   [
+    6.65,
+    21.7,
+    9.27,
+    23.35
+   ],
+   [
+    9.75,
+    21.82,
+    12.45,
+    23.45
+   ]
+  ],
+  "lines_x": [
+   4.95,
+   12.67
+  ],
+  "lines_y": [
+   16.23
+  ],
+  "redo": [
+   [
+    9.3,
+    17.1,
+    10.6,
+    19.0
+   ]
+  ]
+ }
 }

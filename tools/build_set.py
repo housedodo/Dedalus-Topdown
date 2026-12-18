@@ -102,6 +102,68 @@ def inpaint(img, regions, masks=None, BS=6, RG=6, SR=110):
             img[y0:y1, x0:x1][fill] = src[fill]; hole[y0:y1, x0:x1][fill] = False
     return img
 
+def refloor(img, hole, spec, floor_ok, trim=None):
+    """Fill `hole` (floor seen once a prop is gone) by copying floor from elsewhere, moved by a world
+    translation that keeps every pixel's floor 'signature': which mat it lies on and how far it is from
+    that mat's edges and from the floor stripes (all clamped at C tiles). So mat borders, mat weave,
+    stripes and carpet each continue as straight lines. spec: {'mats': [[x0,y0,x1,y1]], 'lines_x': [x],
+    'lines_y': [y], 'redo': [[x0,y0,x1,y1]] (visible floor to rebuild as well)}. floor_ok: pixels that show plain floor (no prop, no hole) and may be copied."""
+    H, W = hole.shape; C = 0.3; Q = 40
+    yy, xx = np.mgrid[0:H, 0:W]
+    u = (xx - ORIGIN[0]) / 32.; v = (yy - ORIGIN[1]) / 16.
+    wx = (u + v) / 2; wy = (v - u) / 2
+    mats = spec.get('mats', [])
+    mid = np.zeros((H, W), np.int16)  # nearest mat within C (outline and the carpet next to it count too)
+    for i, (x0, y0, x1, y1) in enumerate(mats):
+        mid[(wx >= x0 - C) & (wx < x1 + C) & (wy >= y0 - C) & (wy < y1 + C)] = i + 1
+    q = lambda d: np.round(np.clip(d, -C, C) * Q).astype(np.int16)  # signed: inside and outside differ
+    cols = [mid]
+    for i, (x0, y0, x1, y1) in enumerate(mats):
+        on = mid == i + 1
+        cols += [np.where(on, q(d), 0) for d in (wx - x0, x1 - wx, wy - y0, y1 - wy)]
+    cols += [q(wx - x) for x in spec.get('lines_x', [])] + [q(wy - y) for y in spec.get('lines_y', [])]  # signed: the carpet differs each side
+    sig = np.unique(np.stack([c.ravel() for c in cols], 1), axis=0, return_inverse=True)[1].reshape(H, W)
+    if trim is not None:  # warm pixels not on a listed stripe (other stripes, brass, litter) are never copied into the floor
+        near = np.zeros((H, W), bool)
+        for x in spec.get('lines_x', []): near |= np.abs(wx - x) < C
+        for y in spec.get('lines_y', []): near |= np.abs(wy - y) < C
+        floor_ok = floor_ok & ~(binary_dilation(trim, iterations=3) & ~near)
+    # translations: world steps of 1/16 tile = whole screen pixels (2, 1) / (-2, 1), nearest first
+    cand = sorted({(a, b) for a in range(-64, 65) for b in range(-64, 65) if (a or b)}, key=lambda t: t[0] ** 2 + t[1] ** 2)
+    left = hole.copy(); out = img.copy(); BS = 24
+    ys0, xs0 = np.nonzero(hole)
+    for by in range(ys0.min() // BS * BS, ys0.max() + 1, BS):  # block by block, so carpet comes from nearby
+        for bx in range(xs0.min() // BS * BS, xs0.max() + 1, BS):
+            blk = np.zeros((H, W), bool); blk[by:by + BS, bx:bx + BS] = True
+            reg = blk & hole
+            if not reg.any(): continue
+            for s_ in np.unique(sig[reg]):
+                todo = reg & (sig == s_) & left
+                while todo.any():
+                    ys, xs = np.nonzero(todo); best = None
+                    for a_, b_ in cand:
+                        dx, dy = 2 * (a_ - b_), a_ + b_
+                        sy, sx = ys + dy, xs + dx
+                        ok = (sy >= 0) & (sy < H) & (sx >= 0) & (sx < W)
+                        ok[ok] &= floor_ok[sy[ok], sx[ok]] & (sig[sy[ok], sx[ok]] == s_)
+                        if ok.all(): best = (dx, dy, ok); break
+                        if best is None or ok.sum() > best[2].sum(): best = (dx, dy, ok)
+                    dx, dy, ok = best
+                    if not ok.any(): break
+                    out[ys[ok], xs[ok]] = img[ys[ok] + dy, xs[ok] + dx]
+                    left[ys[ok], xs[ok]] = False; todo[ys[ok], xs[ok]] = False
+    # mat edges hidden all along their length: mirror the mat (across y, across x, then both) and copy that
+    for i, (x0, y0, x1, y1) in enumerate(mats):
+        for fx, fy in ((0, 1), (1, 0), (1, 1)):
+            ys, xs = np.nonzero(left & (mid == i + 1))
+            if not len(ys): break
+            mx = np.where(fx, x0 + x1 - wx[ys, xs], wx[ys, xs]); my = np.where(fy, y0 + y1 - wy[ys, xs], wy[ys, xs])
+            sx = np.round(ORIGIN[0] + (mx - my) * 32).astype(int); sy = np.round(ORIGIN[1] + (mx + my) * 16).astype(int)
+            ok = (sy >= 0) & (sy < H) & (sx >= 0) & (sx < W)
+            ok[ok] &= floor_ok[sy[ok], sx[ok]]
+            out[ys[ok], xs[ok]] = img[sy[ok], sx[ok]]; left[ys[ok], xs[ok]] = False
+    return out, left
+
 
 # ── geometry helpers ──────────────────────────────────────────────────────────
 def hull(at, h, z0=0):
@@ -227,7 +289,7 @@ def data_url(im, fmt='WEBP'):  # lossless WebP: about half the size of PNG, ever
     return 'data:image/%s;base64,' % fmt.lower() + base64.b64encode(b.getvalue()).decode()
 
 
-BUILD_ONLY = {'extra', 'cut', 'tol', 'R', 'note', 'why', 'nosprite', 'scr'}
+BUILD_ONLY = {'refloor', 'gates_out', 'extra', 'cut', 'tol', 'R', 'note', 'why', 'nosprite', 'scr'}
 
 def from_screen(p):
     """'scr': [Fx, Fy, Lx, Rx, Ty] -> 'at' and 'h'. F = the footprint's front corner on the floor (its lowest base pixel),
@@ -280,7 +342,8 @@ def build(name, debug=None):
     glass = (b - r > 18) & (L > 105) & (g - r > 8)
     gray = (np.abs(r - b) < 14) & (L > 95)  # pedestal steel: never part of a flap
     gates, open_masks, open_regions = spec.get('gates', []), [], []
-    for gt in gates:
+    # gates drawn from sheet 10 (unit: true) have no painted flaps; 'gates_out' = old painted lanes whose flaps go
+    for gt in [g for g in gates if not g.get('unit')]:
         lane = poly_mask(hull(gt['at'], gt.get('h', 58)), W, H)
         lab, n = label(glass & lane)
         keep = np.zeros_like(lane)
@@ -302,7 +365,11 @@ def build(name, debug=None):
     trim = gold_lines(plate)
     pad = lambda a, k=0.12: [a[0] - k, a[1] - k, a[2] + k, a[3] + k]
     hulls = {p['id']: poly_mask(hull(pad(p['at']), p.get('h', 40) + 8, p.get('z0', 0)), W, H) for p in props}
-    for p in props:
+    # what goes: the 'out' props' own pixels and the old lanes' glass flaps. Cut those first, so no neighbour's
+    # cut-out (a rope, a glass panel) keeps a piece of a pedestal that is no longer painted
+    gone = np.zeros((H, W), bool); warm = (plate[..., 0] - plate[..., 2] > 15)
+    for g in spec.get('gates_out', []): gone |= binary_dilation(glass & poly_mask(hull(g['at'], g.get('h', 58)), W, H), iterations=1)
+    for p in sorted(props, key=lambda p: not p.get('out')):
         if not p.get('sprite'): continue
         inside = hulls[p['id']].copy()
         others = np.zeros((H, W), bool)
@@ -319,10 +386,30 @@ def build(name, debug=None):
             for i in range(1, n + 1):
                 if (lab == i).sum() < 12: alpha[lab == i] = False
         if not alpha.any(): print('  EMPTY', p['id']); continue
+        if p.get('out'):  # painted out of the background: the engine draws something else here (sheet-10 turnstiles)
+            p['_out'] = inside; gone |= binary_dilation(alpha, iterations=1); tint[inside] = [255, 120, 0, 120]; continue
+        alpha &= ~(gone & ~warm)  # brass posts and red ropes are never pedestal steel or flap glass: they stay
         im, x, y = rgba_crop(plate, alpha)
         sprites[p['id']] = {'src': data_url(im), 'x': x, 'y': y}
         tint[alpha] = [255, 0, 255, 90]
-    for gt in gates:
+    # whole hulls of the 'out' props and the old lanes ('gates_out') go in one fill, so no hole is filled
+    # from a pedestal or flap that is about to go too; sprites cut from the plate (ropes) still draw over it
+    outs = [(p['id'], p['_out']) for p in props if '_out' in p]
+    outs += [(g['id'], poly_mask(hull(pad(g['at']), g.get('h', 58) + 8), W, H)) for g in spec.get('gates_out', [])]
+    if outs:
+        one = np.zeros((H, W), bool)
+        for _, m in outs: one |= m
+        if 'refloor' in spec:  # rebuild mats, stripes and carpet straight, then patch what is left
+            for x0, y0, x1, y1 in spec['refloor'].get('redo', []):  # floor the plate got wrong: rebuild it too
+                one |= poly_mask([P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], W, H)
+            busy = np.zeros((H, W), bool)
+            for hm in hulls.values(): busy |= hm
+            for gt in gates: busy |= poly_mask(hull(pad(gt['at']), gt.get('h', 58) + 8), W, H)
+            bg, one = refloor(bg, one, spec['refloor'], ~busy & ~one, (plate[..., 0] - plate[..., 2] > 15) & (plate[..., 0] > 100))  # warm: stripes, litter, brass
+            print('  refloor left', int(one.sum()), 'px for the patch fill')
+        if one.any(): bg = inpaint(bg, [{'n': 'out', 'r': [0, 0, 1, 1], 'R': 90}], masks=[one])
+        print('  painted out', len(outs), 'props and lanes')
+    for gt in [g for g in gates if not g.get('unit')]:
         m = gt['_mask']
         if not m.any(): print('  NO FLAP', gt['id']); continue
         im, x, y = rgba_crop(plate, m)
@@ -340,7 +427,7 @@ def build(name, debug=None):
     bgim = Image.fromarray(bg.clip(0, 255).astype(np.uint8))
     keep = lambda p: {k: v for k, v in p.items() if k not in BUILD_ONLY and not k.startswith('_')}
     out = {'origin': ORIGIN[:], 'w': W, 'h': H, 'bg': data_url(bgim), 'sprites': sprites, 'front': front,
-           'props': [keep(p) for p in props], 'gates': [keep(g) for g in gates], 'blocks': blocks,
+           'props': [keep(p) for p in props if not p.get('out')], 'gates': [keep(g) for g in gates], 'blocks': blocks,
            'doors': spec.get('doors', [])}
     js = ('/* ' + name + '.js — generated by tools/build_set.py from assets/sets/' + name + '-*.json + the mockup. Do not edit. */\n'
           '(function () { const DD = (window.DD = window.DD || {}); DD.setArt = DD.setArt || {};\n'
