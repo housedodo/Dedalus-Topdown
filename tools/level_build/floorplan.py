@@ -16,13 +16,23 @@ import build_set as B
 
 def band_mask(arr, band):
     r, g, b = arr[..., 0], arr[..., 1], arr[..., 2]
-    r0, r1, g0, g1, b0, b1 = band
-    return (r > r0) & (r < r1) & (g > g0) & (g < g1) & (b > b0) & (b < b1) & (g - r > 10) & (g - r < 40) & (g >= b - 4)
+    r0, r1, g0, g1, b0, b1 = band[:6]; lo, hi, gb = (band[6:9] + [10, 40, -4][len(band) - 6:]) if len(band) > 6 else (10, 40, -4)
+    return (r > r0) & (r < r1) & (g > g0) & (g < g1) & (b > b0) & (b < b1) & (g - r > lo) & (g - r < hi) & (g >= b + gb)
 
 def compute(spec, arr, P, opts=None):
     """spec['plan']: seeds [[x,y]], wallh, dil, step, n, band, open [[x0,y0,x1,y1]] (force free), shut [[...]] (force blocked).
     Returns (reach bool[N][N], step)."""
     pl = dict(spec.get('plan', {})); pl.update(opts or {})
+    if pl.get('mode') == 'rects':  # hand-picked walkable rects (tile coords) in spec['walk'] / pl['walk']; minus pl['shut']; nothing is detected
+        N = int(pl.get('n', 64) / pl.get('step', 0.25)); st = pl.get('step', 0.25)
+        reach = np.zeros((N, N), bool)
+        rr = lambda r, v: reach.__setitem__((slice(int(round(r[1] / st)), int(round(r[3] / st))), slice(int(round(r[0] / st)), int(round(r[2] / st)))), v)
+        for r in spec.get('walk', []): rr(r, True)
+        for r in pl.get('shut', []): rr(r, False)
+        for r in pl.get('open', []): rr(r, True)
+        z = np.zeros((N, N), bool)
+        return reach, st, z, z, []
+
     H, W = arr.shape[:2]; ox, oy = spec['origin']
     st = pl.get('step', 0.25); n = pl.get('n', 64); N = int(n / st); wh = pl.get('wallh', 120); dil = pl.get('dil', 1)
     m = band_mask(arr, pl.get('band', [84, 128, 106, 150, 92, 140])); m = binary_opening(m, structure=np.ones((pl.get('open_px', 6), 1), bool))
@@ -34,7 +44,7 @@ def compute(spec, arr, P, opts=None):
     wall = np.zeros((N, N), bool); ci = np.floor(wx / st).astype(int); cj = np.floor(wy / st).astype(int)
     ok = (ci >= 0) & (ci < N) & (cj >= 0) & (cj < N); wall[cj[ok], ci[ok]] = True
     if dil: wall = binary_dilation(wall, iterations=dil)
-    vt = pl.get('void', 46); dark = binary_opening(arr.max(2) < vt, iterations=2); ld, nd = label(dark)
+    vt = pl.get('void', 46); dark = binary_opening(arr.max(2) < vt, iterations=pl.get('void_open', 2)); ld, nd = label(dark)
     edge_ids = set(np.unique(np.concatenate([ld[0], ld[-1], ld[:, 0], ld[:, -1]])).tolist()) - {0}
     sizes = np.bincount(ld.ravel()); vmask = np.isin(ld, [i for i in range(1, nd + 1) if i in edge_ids or sizes[i] > 20000])
     void = np.zeros((N, N), bool)

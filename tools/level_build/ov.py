@@ -21,7 +21,7 @@ def main():
         d.line([P(i, 0), P(i, n)], fill=c); d.line([P(0, i), P(n, i)], fill=c); i += st
     d.line([P(0, 0), P(0, n)], fill=(0, 255, 255, 255), width=2); d.line([P(0, 0), P(n, 0)], fill=(0, 255, 255, 255), width=2)
     if '--walk' in a:
-        for r in spec.get('walk', []): x0, y0, x1, y1 = r[:4]; d.polygon([P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], outline=(255, 230, 0, 255))
+        for r in spec.get('walk', []): x0, y0, x1, y1 = r[:4]; d.polygon([P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], fill=(0, 255, 90, 70), outline=(255, 230, 0, 255))
     if '--props' in a:
         for p in spec.get('props', []):
             if 'scr' in p: B.from_screen(p)

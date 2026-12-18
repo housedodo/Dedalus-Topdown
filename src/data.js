@@ -413,6 +413,57 @@
           { budget: 18, pool: { intern: 2, harpy: 3, talos: 2, siren: 2, it_cio: 1, it_clerk: 1 } },
         ],
       },
+      {
+        id: 'docket', name: 'Legal Department', tag: 'Floor 6', blurb: 'Objection. Overruled. Terminated.',
+        // painted level, see docs/LEVEL_BUILD.md (assets/sets/legal-mockup.webp, view 1344x756, scrolling camera)
+        set: 'legal', size: { w: 64, h: 64 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 14,
+        spawn: { x: 27, y: 42 }, bossAt: { x: 38, y: 28 },
+        spots: { exit: { x: 60, y: 37, art: 'exit' } },
+        palette: { carpet: '#7a2f34', trim: '#c9a24a', wall: '#e8dcc0', wallB: '#d8ccb0', edge: '#c8bca0', base: '#3a2418', partition: '#a49c88', wood: '#8a5a34', sun: '255,226,170' },
+        decor: {}, obstacles: [], hazards: [],
+        rules: [{ type: 'cable', every: 6 }, { type: 'ceiling', every: 7 }],
+        boss: 'linda', par: 330,
+        waves: [
+          { budget: 14, pool: { intern: 3, harpy: 2, talos: 2, siren: 1 } },
+          { budget: 17, pool: { intern: 2, harpy: 3, talos: 2, siren: 2, it_help: 1 } },
+          { budget: 19, pool: { intern: 2, harpy: 3, talos: 3, siren: 2, it_audit: 1 } },
+          { budget: 21, pool: { harpy: 3, talos: 3, siren: 2, it_admin: 1, it_cio: 1 } },
+        ],
+      },
+      {
+        id: 'boilers', name: 'Sub-basement Mechanical', tag: 'Floor 7', blurb: 'Steam, sparks and severance.',
+        // painted level, see docs/LEVEL_BUILD.md (assets/sets/boiler-mockup.webp, view 1344x756, scrolling camera)
+        set: 'boiler', size: { w: 64, h: 64 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 14,
+        spawn: { x: 31, y: 40 }, bossAt: { x: 40, y: 15 },
+        spots: { exit: { x: 20, y: 8, art: 'exit' } },
+        palette: { carpet: '#4a4d52', trim: '#d9b43a', wall: '#8b8f94', wallB: '#7c8085', edge: '#6a6e73', base: '#1d2024', partition: '#7c8085', wood: '#6b4a2e', sun: '255,170,90' },
+        decor: {}, obstacles: [], hazards: [],
+        rules: [{ type: 'cable', every: 6 }, { type: 'ceiling', every: 7 }],
+        boss: 'gary', par: 360,
+        waves: [
+          { budget: 16, pool: { intern: 3, harpy: 2, talos: 2, siren: 2 } },
+          { budget: 19, pool: { intern: 2, harpy: 3, talos: 3, siren: 2, it_help: 2 } },
+          { budget: 21, pool: { harpy: 3, talos: 3, siren: 3, it_audit: 1, it_admin: 1 } },
+          { budget: 23, pool: { harpy: 3, talos: 4, siren: 3, it_cio: 1, it_clerk: 1 } },
+        ],
+      },
+      {
+        id: 'suite', name: 'Executive Suite', tag: 'Floor 8', blurb: 'The corner office. The last stop.',
+        // painted level, see docs/LEVEL_BUILD.md (assets/sets/suite-mockup.webp, view 1344x756, scrolling camera)
+        set: 'suite', size: { w: 64, h: 64 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 14,
+        spawn: { x: 30, y: 40 }, bossAt: { x: 30, y: 40 },
+        spots: { exit: { x: 40, y: 40, art: 'exit' } },
+        palette: { carpet: '#2c3140', trim: '#c9a24a', wall: '#2a2f3a', wallB: '#242832', edge: '#3a4050', base: '#14171d', partition: '#5a6272', wood: '#3a2e24', sun: '255,200,120' },
+        decor: {}, obstacles: [], hazards: [],
+        rules: [{ type: 'cable', every: 6 }, { type: 'ceiling', every: 7 }],
+        boss: 'sterling', par: 420,
+        waves: [
+          { budget: 18, pool: { intern: 3, harpy: 3, talos: 2, siren: 2, it_help: 1 } },
+          { budget: 21, pool: { intern: 2, harpy: 3, talos: 3, siren: 3, it_audit: 1 } },
+          { budget: 23, pool: { harpy: 4, talos: 3, siren: 3, it_admin: 1, it_cio: 1 } },
+          { budget: 26, pool: { harpy: 4, talos: 4, siren: 3, it_cio: 2, it_clerk: 1 } },
+        ],
+      },
     ],
 
     // ───────────────────────── THE BREAKROOM (between every floor) ─────────────────────────
