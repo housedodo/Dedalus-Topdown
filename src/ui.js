@@ -124,7 +124,7 @@
   let introT = 0;
   UI.bossIntro = function (def, floorN) {
     const art = (k) => (DD.uiArt && DD.uiArt[k]) || '', b = def.boss || {};
-    $('bi-face').src = art(b.face); $('bi-floor').textContent = 'FLOOR ' + floorN + ' · PERFORMANCE REVIEW';
+    const A0 = b.art && DD.bossArt && DD.bossArt[b.art]; $('bi-face').src = (A0 && A0.portrait && b.pmap && A0.portrait) || art(b.face); $('bi-floor').textContent = 'FLOOR ' + floorN + ' · PERFORMANCE REVIEW';
     $('bi-name').textContent = def.name; $('bi-title').textContent = def.title || ''; $('bi-line').textContent = b.line || '';
     $('banner').classList.remove('on'); clearTimeout(bannerTimer); // the card replaces any banner
     $('bossintro').classList.remove('rage'); $('bossintro').classList.add('on'); clearTimeout(introT); introT = setTimeout(() => $('bossintro').classList.remove('on', 'rage'), 2600);

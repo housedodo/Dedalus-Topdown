@@ -311,14 +311,23 @@
     if (white && !o.white) { const c = document.createElement('canvas'); c.width = o.im.width; c.height = o.im.height; const g = c.getContext('2d'); g.drawImage(o.im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); o.white = c; }
     return o;
   }
+  // def.boss.pmap (sheets 08-11): pose -> frame name | [windup, action] | { phase: ...}. The action frame shows once the windup is 60% done.
+  function pmapFrame(e) {
+    const m = e.def.boss.pmap, ph = e.p3 ? 3 : e.p2 ? 2 : 1;
+    let v = e.state === 'staggered' ? m.stagger : m[e.pose];
+    if (v && typeof v === 'object' && !Array.isArray(v)) v = v[ph] || v[ph - 1] || v[1];
+    if (Array.isArray(v)) v = e.t < (e.dur || 0) * 0.6 ? v[0] : v[1];
+    return v || (typeof m.idle === 'object' ? m.idle[ph] || m.idle[1] : m.idle);
+  }
   function bossAnim(e) {
+    if (e.def.boss.pmap) return pmapFrame(e);
     if (e.state === 'staggered') return e.p2 ? 'hit_stagger' : 'desk_duck';
     return e.anim || 'desk_idle';
   }
   const DESK_ANIMS = { desk_idle: 1, alarm_reach: 1, alarm_slam: 1, alarm_recoil: 1, throw_windup: 1, throw_release: 1, desk_duck: 1 };
   function drawBossArt(e, white, flip) {
     const name = bossAnim(e), o = bossImg(e.def.boss.art, name); if (!o) return false;
-    const f = o.f, lift = Math.round(e.lift || 0), bob = name === 'desk_idle' || name === 'rage_stance' ? Math.round(Math.sin(e.clock * 3) * 0.6) : 0;
+    const f = o.f, lift = Math.round(e.lift || 0), bob = name === 'desk_idle' || /rage_stance|idle_stand$/.test(name) ? Math.round(Math.sin(e.clock * 3) * 0.6) : 0;
     ctx.save(); if (DESK_ANIMS[name] && flip < 0) ctx.scale(-1, 1); // undo the facing flip: the desk is fixed
     const X = -f.ax, Y = -f.ay - lift + bob;
     ctx.drawImage(o.im, X, Y);
@@ -1189,7 +1198,7 @@
   }
   function drawCorpse(c) {
     if (c.art) { // sheet-cut boss: the fall, then lying there
-      const o = bossImg(c.art, c.t < 0.5 ? 'down_fall' : 'defeat'); if (!o) return;
+      const o = (c.t < 0.5 && bossImg(c.art, 'down_fall')) || bossImg(c.art, 'defeat'); if (!o) return;
       ctx.save(); ctx.translate(Math.round(sx(c.x, c.y)), Math.round(sy(c.x, c.y))); if (c.flip) ctx.scale(-1, 1);
       ctx.globalAlpha = 0.3; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(0, -1, o.f.w * 0.32, 8, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
       ctx.drawImage(o.im, -o.f.ax, -o.f.ay); ctx.restore(); return;

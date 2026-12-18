@@ -173,7 +173,7 @@
   P.update = function (dt) {
     if (P.dead) return;
     const D = DD.DATA.player, S = P.stats, I = DD.input, G = DD.game, W = DD.world;
-    P.hasteT = Math.max(0, (P.hasteT || 0) - dt); P.hurtT = Math.max(0, (P.hurtT || 0) - dt); P.invuln = Math.max(0, P.invuln - dt); P.iframe = Math.max(0, P.iframe - dt); P.flash = Math.max(0, P.flash - dt);
+    P.hasteT = Math.max(0, (P.hasteT || 0) - dt); P.rootT = Math.max(0, (P.rootT || 0) - dt); P.gagT = Math.max(0, (P.gagT || 0) - dt); P.hurtT = Math.max(0, (P.hurtT || 0) - dt); P.invuln = Math.max(0, P.invuln - dt); P.iframe = Math.max(0, P.iframe - dt); P.flash = Math.max(0, P.flash - dt);
     P.qcd = Math.max(0, P.qcd - dt); P.ecd = Math.max(0, P.ecd - dt);
     const maxCh = P.maxCharges();
     if (P.charges < maxCh) P.charges = Math.min(maxCh, P.charges + dt * (P.overtime > 0 ? 0.55 : 1) / (D.dash.recharge * Math.max(0.25, 1 + S.dashRecharge)));
@@ -198,7 +198,7 @@
     const ml = Math.hypot(mx, my), smul = ml; // world speed factor: 1 for left/right, 1.4 for straight up/down
     if (ml > 0) { mx /= ml; my /= ml; }
     P.moving = ml > 0; P.mdir.x = mx; P.mdir.y = my;
-    const speed = (P.moving ? smul : 1) * D.speed * (1 + Math.min(S.moveSpeed, DD.DATA.player.moveCap || 0.5)) * (P.hasteT > 0 ? 1 + S.killHaste : 1) * DD.hazards.slowAt(P.x, P.y) * (P.overtime > 0 ? 0.88 : 1) * DD.sys.playerSlow();
+    const speed = (P.moving ? smul : 1) * D.speed * (1 + Math.min(S.moveSpeed, DD.DATA.player.moveCap || 0.5)) * (P.hasteT > 0 ? 1 + S.killHaste : 1) * DD.hazards.slowAt(P.x, P.y) * (P.overtime > 0 ? 0.88 : 1) * DD.sys.playerSlow() * (P.rootT > 0 ? 0 : 1);
     const wet = DD.hazards.at('wet', P.x, P.y); // wet floor: momentum carries, stopping and turning slide
     const walk = (mul) => {
       const tx = P.moving ? mx * speed * mul : 0, ty = P.moving ? my * speed * mul : 0, k = wet ? Math.min(1, dt * 2.4) : 1;
@@ -231,7 +231,8 @@
     if (G.time - P.lastEnd > D.comboReset && P.state === 'free') P.combo = 0;
     const canSkill = P.state === 'free' || P.state === 'charge' || (P.state === 'attack' && P.t >= P.atk.startup + P.atk.active);
     if (canSkill) {
-      if (I.buffered('e', buf()) && P.ecd <= 0) useEscalate();
+      if (P.gagT > 0 && (I.buffered('e', buf()) || I.buffered('q', buf()))) { I.consume('e'); I.consume('q'); if (!(P.gagFx > G.time)) { P.gagFx = G.time + 1; DD.fx.float(P.x, P.y - 0.6, 'OBJECTION!', '#ff6a5a', 14); } }
+      else if (I.buffered('e', buf()) && P.ecd <= 0) useEscalate();
       else if (I.buffered('q', buf()) && P.qcd <= 0) useUtility();
     }
 

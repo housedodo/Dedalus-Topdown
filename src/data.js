@@ -291,6 +291,47 @@
                 frames: { idle: 'sterl_stand', cwind: 'sterl_charge', charge: 'sterl_charge', slam: 'sterl_slam', spin: 'sterl_spin', stun: 'sterl_stand', down: 'sterl_down' } },
         sterling: { cd: 1.0, chargeWind: 1.0, chargeSpeed: 16, stun: 1.5, slamWind: 0.75, slamR: 2.7, spinTime: 2.2, spinR: 1.7, spinSpeed: 3.4, dmg: 1, chargeDmg: 2 },
       },
+      // ── floors 5-8 bosses (AI in src/bosses.js; docs/GEMINI_BOSS_PROMPTS.md). Frames are borrowed from the older bosses until their own sheets exist.
+      tally: {
+        name: 'Ms. Tally', role: 'Boss', ai: 'tally', shape: 'boss', color: '#3e5a4a', title: 'Chief Accountant — Ms. Tally',
+        hp: 96, r: 0.9, speed: 2.6, cost: 11, sev: 60, poise: 22, kbResist: 0.95, hgt: 86, gore: '#6adf9a', paper: true,
+        boss: { floor: 5, face: 'kane_face', line: 'Your numbers do not add up. Neither do you.', phase2: 0.5, p2: 'THE AUDIT', p2sub: 'AUDITED stamps drop where you stood',
+                art: 'tally', pmap: { idle: { 1: 'phase1_idle_stand', 2: 'phase2_rage_stance' }, ladder: { 1: ['phase1_ladder_windup', 'phase1_ladder_push'], 2: ['phase1_ladder_windup', 'phase2_double_ladder'] },
+                  tape: ['phase1_tape_windup', 'phase1_tape_whip'], balance: ['phase1_balance_raise', 'phase1_balance_slam'], exposed: 'phase1_exposed_recover',
+                  stamp: 'phase2_stamp_windup', stampfire: 'phase2_stamp_slam', stagger: { 1: 'phase1_exposed_recover', 2: 'phase2_hit_stagger' } },
+                frames: { idle: 'kane_point', ladder: 'kane_mega', tape: 'kane_mega', balance: 'kane_binder', stamp: 'kane_double', down: 'kane_down' } },
+        tally: { keepD: 5.5, ladderWind: 0.9, ladderSpeed: 9, ladderLife: 1.5, ladderW: 1.4, ladderDmg: 2, tapeWind: 0.7, tapeRange: 5, tapeArc: deg(90), pull: 1.5, balWind: 1.2, shield: 2, exposed: 2, stampWind: 0.8, stampN: 3, stampGap: 0.4, stampR: 1.6, dmg: 1 },
+      },
+      harlan: {
+        name: 'Judge Harlan', role: 'Boss', ai: 'harlan', shape: 'boss', color: '#7a2f34', title: 'Presiding Judge — Harlan',
+        hp: 104, r: 0.95, speed: 2.4, cost: 11, sev: 65, poise: 24, kbResist: 0.95, hgt: 90, gore: '#a03a44', paper: true,
+        boss: { floor: 6, face: 'sterl_face', line: 'Objection. Overruled. Terminated.', phase2: 0.5, p2: 'CONTEMPT OF COURT', p2sub: 'The Verdict is a circle. Leave it.',
+                art: 'harlan', pmap: { idle: { 1: 'phase1_idle_stand', 2: 'phase2_rage_stance' }, statement: ['phase1_statement_windup', 'phase1_statement_throw'], cross: ['phase1_objection', 'phase1_crossexam_point'],
+                  gavel: ['phase1_gavel_raise', 'phase1_gavel_slam'], verdict: ['phase2_verdict_windup', 'phase2_verdict_beam'], summon: 'phase2_summon_snap',
+                  stagger: { 1: 'phase1_recover_breath', 2: 'phase2_hit_stagger' } },
+                frames: { idle: 'sterl_stand', statement: 'sterl_slam', cross: 'sterl_charge', gavel: 'sterl_slam', verdict: 'sterl_spin', down: 'sterl_down' } },
+        harlan: { keepD: 4.5, stmtWind: 0.8, stmtN: 5, stmtSpread: deg(60), stmtSpeed: 7, crossWind: 1.0, gag: 8, gavelWind: 0.9, gavelR: 3, gavelPush: 3, verdictWind: 1.2, verdictR: 4.5, verdictDmg: 3, dmg: 1 },
+      },
+      ottis: {
+        name: 'Mr. Ottis', role: 'Boss', ai: 'ottis', shape: 'boss', color: '#3c5a7a', title: 'The Boiler — Mr. Ottis',
+        hp: 118, r: 1.0, speed: 2.2, cost: 12, sev: 70, poise: 28, kbResist: 0.97, hgt: 92, gore: '#8a5a2a',
+        boss: { floor: 7, face: 'gary_face', line: 'Forty years down here. Nobody asked.', phase2: 0.5, p2: 'PRESSURE RELEASE', p2sub: 'The gauge is in the red. Mind the steam.',
+                art: 'ottis', pmap: { idle: { 1: 'phase1_idle_stand', 2: 'phase2_rage_stance' }, wrench: { 1: ['phase1_wrench_windup', 'phase1_wrench_swing'], 2: ['phase1_wrench_windup', 'phase2_wrench_slam'] },
+                  foot: ['phase1_valve_stomp_windup', 'phase1_valve_stomp'], cwind: 'phase1_charge_windup', rush: 'phase1_charge_run', stun: 'phase1_stunned',
+                  vent: ['phase2_vent_windup', 'phase2_vent_burst'], stagger: { 1: 'phase1_stunned', 2: 'phase2_hit_stagger' } },
+                frames: { idle: 'gary_ride', rush: 'gary_rush', wrench: 'gary_wrench', foot: 'gary_wrench', stun: 'gary_down', down: 'gary_down' } },
+        ottis: { wrenchWind: 0.7, wrenchRange: 3, wrenchArc: deg(120), wrenchDmg: 2, valveWind: 1.0, steamLen: 10, steamLife: 2.5, chargeWind: 1.0, chargeSpeed: 12, chargeTime: 0.75, chargeDmg: 2, stun: 1.4, ventWind: 1.2, ventR: 3.5, ventDmg: 1, steamEvery: 7 },
+      },
+      daedalus: {
+        name: 'Mr. Daedalus', role: 'Boss', ai: 'daedalus', shape: 'boss', color: '#2a2f3a', title: 'Chief Executive — Mr. Daedalus',
+        hp: 130, r: 0.95, speed: 3.0, cost: 12, sev: 80, poise: 30, kbResist: 0.97, hgt: 92, gore: '#c9a24a', paper: true,
+        boss: { floor: 8, face: 'sterl_face', line: 'You are not lost. You are exactly where the maze wants you.', phase2: 0.66, phase3: 0.33, p2: 'IT AND FACILITIES', p2sub: 'The building itself is on his side', p3: 'HR AND ALL OF THE ABOVE', p3sub: 'Mandatory fun. Dash through the rings.',
+                art: 'daedalus', pmap: { idle: { 1: 'phase1_idle_stand', 2: 'phase2_idle_stand', 3: 'phase3_rage_stance' }, report: ['phase1_report_windup', 'phase1_report_throw'], cease: 'phase1_cease_point',
+                  cast: 'phase2_server_cast', vent: 'phase2_vent_point', rise: 'phase2_transition_rise', pulse: ['phase3_pulse_windup', 'phase3_pulse_burst'], chute: 'phase3_parachute_shield',
+                  stagger: { 1: 'phase1_hit_stagger', 2: 'phase2_hit_stagger', 3: 'phase3_rage_stance' } },
+                frames: { idle: 'sterl_stand', report: 'sterl_slam', cease: 'sterl_charge', cast: 'sterl_charge', vent: 'sterl_slam', pulse: 'sterl_spin', chute: 'sterl_spin', down: 'sterl_down' } },
+        daedalus: { keepD: 5.5, reportWind: 0.8, reportSpread: deg(40), reportSpeed: 7.5, ceaseWind: 0.9, ceaseR: 2.5, root: 0.8, crashWind: 1.0, crashR: 1.5, ventWind: 0.8, ventLen: 8, pulseWind: 1.2, ringSpeed: 6, ringDmg: 2, restructureWind: 1.0, chuteAt: 0.2, chuteTime: 4, dmg: 1 },
+      },
     },
 
     // ───────────────────────── FLOORS ─────────────────────────
@@ -405,7 +446,7 @@
         palette: { carpet: '#3e5a4a', trim: '#c9a24a', wall: '#e8dcc0', wallB: '#d8ccb0', edge: '#c8bca0', base: '#232a33', partition: '#a49c88', wood: '#8a5a34', sun: '255,236,180' },
         decor: {}, obstacles: [], hazards: [],
         rules: [{ type: 'cable', every: 6 }, { type: 'ceiling', every: 7 }],
-        boss: 'kane', par: 300,
+        boss: 'tally', par: 300,
         waves: [
           { budget: 12, pool: { intern: 3, harpy: 2, talos: 1, siren: 1, it_clerk: 1 } },
           { budget: 15, pool: { intern: 2, harpy: 2, talos: 2, siren: 1, it_help: 2, it_audit: 1 } },
@@ -422,7 +463,7 @@
         palette: { carpet: '#7a2f34', trim: '#c9a24a', wall: '#e8dcc0', wallB: '#d8ccb0', edge: '#c8bca0', base: '#3a2418', partition: '#a49c88', wood: '#8a5a34', sun: '255,226,170' },
         decor: {}, obstacles: [], hazards: [],
         rules: [{ type: 'cable', every: 6 }, { type: 'ceiling', every: 7 }],
-        boss: 'linda', par: 330,
+        boss: 'harlan', par: 330,
         waves: [
           { budget: 14, pool: { intern: 3, harpy: 2, talos: 2, siren: 1 } },
           { budget: 17, pool: { intern: 2, harpy: 3, talos: 2, siren: 2, it_help: 1 } },
@@ -439,7 +480,7 @@
         palette: { carpet: '#4a4d52', trim: '#d9b43a', wall: '#8b8f94', wallB: '#7c8085', edge: '#6a6e73', base: '#1d2024', partition: '#7c8085', wood: '#6b4a2e', sun: '255,170,90' },
         decor: {}, obstacles: [], hazards: [],
         rules: [{ type: 'cable', every: 6 }, { type: 'ceiling', every: 7 }],
-        boss: 'gary', par: 360,
+        boss: 'ottis', par: 360,
         waves: [
           { budget: 16, pool: { intern: 3, harpy: 2, talos: 2, siren: 2 } },
           { budget: 19, pool: { intern: 2, harpy: 3, talos: 3, siren: 2, it_help: 2 } },
@@ -456,7 +497,7 @@
         palette: { carpet: '#2c3140', trim: '#c9a24a', wall: '#2a2f3a', wallB: '#242832', edge: '#3a4050', base: '#14171d', partition: '#5a6272', wood: '#3a2e24', sun: '255,200,120' },
         decor: {}, obstacles: [], hazards: [],
         rules: [{ type: 'cable', every: 6 }, { type: 'ceiling', every: 7 }],
-        boss: 'sterling', par: 420,
+        boss: 'daedalus', par: 420,
         waves: [
           { budget: 18, pool: { intern: 3, harpy: 3, talos: 2, siren: 2, it_help: 1 } },
           { budget: 21, pool: { intern: 2, harpy: 3, talos: 3, siren: 3, it_audit: 1 } },

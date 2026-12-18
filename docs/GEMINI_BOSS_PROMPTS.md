@@ -223,3 +223,13 @@ Check each sheet against this list before sending it back:
 Save them as `assets/sheets/boss-<name>-sheet-NN.jpg` (tally = 08, harlan = 09, ottis = 10, daedalus = 11); I will then write
 `tools/build_boss_<name>.py` (cut, scale, anchor, as for Linda), the boss AI in `src/bosses.js`, and the `data.js` entries.
 Until then floors 5 to 8 use stand-in bosses (Kane, Linda, Gary and Sterling).
+
+---
+
+## Status: sheets 08–11 are in the game
+
+The four returned sheets are saved as `assets/sheets/boss-{tally,harlan,ottis,daedalus}-sheet-{08..11}.jpg` and cut by
+`python3 tools/build_boss_sheets.py [--debug DIR]` into `src/bossart2.js` (`DD.bossArt[id]`, same method as Linda's sheet).
+Each boss's `def.boss.pmap` in `src/data.js` maps an AI pose to a frame: a name, `[windup, action]` (the action frame shows after 60% of the
+windup), or `{1:…, 2:…, 3:…}` per phase. `node tools/qa/bossart.js --shots DIR` checks every mapped frame exists and screenshots each boss.
+Cell 16 of each sheet is the portrait used on the intro / phase cards.

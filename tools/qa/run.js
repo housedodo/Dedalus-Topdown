@@ -20,6 +20,8 @@ const CHECKS = [
   ['systems',   'systems.js',  [],     /NO ERRORS[\s\S]*SYSTEMS OK/,      /SYSTEMS FAIL/],
   ['career',    'pillars.js',  [],     /back in the mailroom[\s\S]*NO ERRORS/, /FAIL|NO BOSS|NO EXIT/],
   ['fixes',     'fixes.js',    [],     /FIXES OK/,                          /FIXES FAIL|FAIL /],
+  ['bosses',    'bosses.js',   [],     /BOSSES OK/,                         /BOSSES FAIL|FAIL /],
+  ['bossart',   'bossart.js',  [],     /BOSSART OK/,                        /BOSSART FAIL|FAIL /],
   ['ui',        'uiaudit.js',  [],     /UI AUDIT OK/,                       /UI AUDIT: /],
 ];
 
