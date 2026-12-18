@@ -119,8 +119,7 @@
     11.3
    ],
    "h": 46,
-   "sprite": true
-  },
+   "sprite": true, "solid": false},
   {
    "id": "ped_c",
    "at": [
