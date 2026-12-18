@@ -343,10 +343,10 @@
     const k = e.busy.kind, T = e.clock, hy = -e.def.hgt - 14, t2 = (s) => { ctx.strokeText(s, 0, 0); ctx.fillText(s, 0, 0); };
     ctx.save(); ctx.translate(0, hy); ctx.scale(1.4, 1.4); ctx.lineJoin = 'round'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (e.sus > 0.2) { // half-noticed
-      const k2 = Math.min(1, e.sus); ctx.font = '700 ' + Math.round(14 + k2 * 10) + 'px Oswald, Impact, sans-serif';
+      const k2 = Math.min(1, e.sus); ctx.font = '' + Math.round(14 + k2 * 10) + 'px "Jersey 10", Impact, sans-serif';
       ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.fillStyle = '#ffd35a'; ctx.globalAlpha = 0.5 + 0.5 * k2; t2('?');
     } else if (k === 'doze') { // z z z drifting up
-      ctx.font = '700 12px Oswald, Impact, sans-serif'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.fillStyle = '#cfe0ff';
+      ctx.font = '14px "Jersey 10", Impact, sans-serif'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.fillStyle = '#cfe0ff';
       for (let i = 0; i < 3; i++) { const p = (T * 0.6 + i / 3) % 1; ctx.save(); ctx.globalAlpha = Math.sin(p * Math.PI); ctx.translate(6 + p * 10, -p * 16); ctx.scale(0.7 + p * 0.5, 0.7 + p * 0.5); t2('z'); ctx.restore(); }
     } else if (k === 'coffee') { // mug with steam
       ctx.fillStyle = '#f4f1e8'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.fillRect(-5, -4, 10, 9); ctx.strokeRect(-5, -4, 10, 9);
@@ -628,7 +628,7 @@
         const f = DD.clamp((h.life - h.t) / 0.6, 0, 1), pul = 0.5 + 0.5 * Math.sin(t * 6); ctx.globalAlpha = f;
         ctx.fillStyle = 'rgba(160,40,40,' + (0.16 + 0.06 * pul).toFixed(2) + ')'; groundCircle(ctx, h.x, h.y, h.r); ctx.fill();
         ctx.setLineDash([6, 5]); ctx.strokeStyle = '#d84a4a'; ctx.lineWidth = 2.4; groundCircle(ctx, h.x, h.y, h.r); ctx.stroke(); ctx.setLineDash([]);
-        const q = P3(h.x, h.y, 0); ctx.font = '8px "Press Start 2P", monospace'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = INK;
+        const q = P3(h.x, h.y, 0); ctx.font = '14px "Jersey 10", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = INK;
         ctx.strokeText('ACCESS DENIED', q[0], q[1] + 3); ctx.fillStyle = '#ff9e9e'; ctx.fillText('ACCESS DENIED', q[0], q[1] + 3);
         ctx.globalAlpha = 1;
       } else if (h.type === 'debris') {
@@ -694,7 +694,7 @@
     ctx.globalCompositeOperation = 'source-over';
     ctx.strokeStyle = '#ffd35a'; ctx.lineWidth = 3 + p * 2; ctx.beginPath(); ctx.ellipse(0, 0, 50 + p * 4, 25 + p * 2, 0, 0, TAU); ctx.stroke();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(0, 0, 36, 18, 0, 0, TAU * Math.min(1, X.in / 0.35 + 0.001)); ctx.stroke();
-    ctx.font = '700 22px Oswald, "Arial Narrow", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.strokeText(X.label || 'EXIT', 0, -62 - p * 4); ctx.fillStyle = '#ffe9a0'; ctx.fillText(X.label || 'EXIT', 0, -62 - p * 4);
+    ctx.font = '26px "Jersey 10", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.strokeText(X.label || 'EXIT', 0, -62 - p * 4); ctx.fillStyle = '#ffe9a0'; ctx.fillText(X.label || 'EXIT', 0, -62 - p * 4);
     ctx.restore();
   }
   function drawExitArrow() {
@@ -800,7 +800,7 @@
       const k = c.t / c.T, pop = k < 0.18 ? 0.6 + (k / 0.18) * 0.75 : 1.35 - Math.min(0.35, (k - 0.18) * 1.4), x = sx(c.x, c.y), y = sy(c.x, c.y) - c.z, a = k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25;
       if (c.text) { // custom word (RING!, COUNTER!) on the burst
         blit('fx_burst', x, y, c.scale * pop * 1.2, c.rot, a * 0.9);
-        ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(c.rot); ctx.font = '700 ' + Math.round(17 * c.scale * pop) + 'px Oswald, Impact, sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+        ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(c.rot); ctx.font = '' + Math.round(17 * c.scale * pop) + 'px "Jersey 10", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
         ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.strokeText(c.text, 0, 6); ctx.fillStyle = '#ffd35a'; ctx.fillText(c.text, 0, 6); ctx.restore();
       } else blit(c.key, x, y, c.scale * pop * 0.8, c.rot, a);
     }
@@ -809,7 +809,7 @@
     for (const f of DD.fx.floats) {
       const k = f.t / f.T, x = sx(f.x, f.y), y = sy(f.x, f.y) - f.z - 40, pop = 1 + Math.max(0, 0.35 - k * 1.2);
       ctx.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
-      ctx.font = '700 ' + Math.round(f.size * pop) + 'px Oswald, "Arial Narrow", Impact, sans-serif';
+      ctx.font = '' + Math.round(f.size * pop) + 'px "Jersey 10", Impact, sans-serif';
       ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.strokeText(f.text, x, y); ctx.fillStyle = f.color; ctx.fillText(f.text, x, y);
     }
     ctx.globalAlpha = 1;
@@ -1053,7 +1053,7 @@
     c.head = [bx, headY]; // speech bubble anchor
   }
   function bubble(text, x, y) {
-    ctx.save(); ctx.font = '8px "Press Start 2P", monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.save(); ctx.font = '14px "Jersey 10", Impact, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     const words = text.split(' '), lines = []; let cur = '';
     for (const wd of words) { const t = cur ? cur + ' ' + wd : wd; if (ctx.measureText(t).width > 190 && cur) { lines.push(cur); cur = wd; } else cur = t; }
     if (cur) lines.push(cur);
@@ -1098,7 +1098,7 @@
     if (X.door === 'exit') { // plain office door, swings open a little while you stand in it
       const dw = W * (1 - op * 0.55); R(-W / 2, -H, dw, H, '#8a5a34'); R(-W / 2 + 3, -H + 4, dw - 6, H / 2 - 6, '#9a6a40'); R(-W / 2 + 3, -H / 2 + 2, dw - 6, H / 2 - 6, '#9a6a40');
       R(-W / 2 + dw - 9, -H * 0.5, 6, 3, '#d8d0b8');
-      R(-15, -H - 22, 30, 12, INK); R(-14, -H - 21, 28, 10, X.locked ? '#7a1f1f' : '#1f8a3c'); ctx.fillStyle = X.locked ? '#ffb0a0' : '#d8ffe0'; ctx.font = '8px "Press Start 2P", monospace'; ctx.textAlign = 'center'; ctx.fillText('EXIT', 0, -H - 12);
+      R(-15, -H - 22, 30, 12, INK); R(-14, -H - 21, 28, 10, X.locked ? '#7a1f1f' : '#1f8a3c'); ctx.fillStyle = X.locked ? '#ffb0a0' : '#d8ffe0'; ctx.font = '11px "Jersey 10", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('EXIT', 0, -H - 12);
     } else { // sliding doors part from the seam
       const gap = op * W * 0.32, dw = W / 2 - gap, steel = X.door === 'freight' ? '#9aa0a6' : '#bcc4cc', steel2 = X.door === 'freight' ? '#868c92' : '#a6aeb6';
       R(-W / 2, -H, dw, H, steel); R(W / 2 - dw, -H, dw, H, steel2);
@@ -1122,7 +1122,7 @@
     const lx = o[0], ly = o[1] - H - 30 - p * 3;
     // a plain exit door already carries its lit EXIT sign; a floating second "EXIT" over it read as a glitch
     if (X.door === 'exit' && (!X.label || X.label === 'EXIT')) return;
-    ctx.save(); ctx.font = '700 18px Oswald, "Arial Narrow", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.strokeText(X.label || 'EXIT', lx, ly); ctx.fillStyle = '#ffe9a0'; ctx.fillText(X.label || 'EXIT', lx, ly); ctx.restore();
+    ctx.save(); ctx.font = '22px "Jersey 10", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.strokeText(X.label || 'EXIT', lx, ly); ctx.fillStyle = '#ffe9a0'; ctx.fillText(X.label || 'EXIT', lx, ly); ctx.restore();
   }
   // ── set-piece doors: sheet-16 door art (DD.iaArt) fitted onto a painted doorway ─────────────────────────────
   // door = { quad: [TL, TR, BL] plate px, art: { closed, opening, open, ... }, painted, flip, role: 'exit' | 'side', side }.
@@ -1209,7 +1209,7 @@
     if (G.state !== 'run' || P.dead) return;
     const pr = DD.loot.prompt(P); if (!pr) return;
     const x = sx(pr.x, pr.y), y = sy(pr.x, pr.y) - pr.z - Math.sin(G.time * 4) * 2;
-    ctx.font = '9px "Press Start 2P", monospace'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#0b0e14'; ctx.strokeText(pr.text, x, y); ctx.fillStyle = pr.col; ctx.fillText(pr.text, x, y);
+    ctx.font = '15px "Jersey 10", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#0b0e14'; ctx.strokeText(pr.text, x, y); ctx.fillStyle = pr.col; ctx.fillText(pr.text, x, y);
   }
   R.personH = 74; // player sprite is ~74 px tall at zoom 1 (the booth art is scaled so Stevie stands ~69 px)
 

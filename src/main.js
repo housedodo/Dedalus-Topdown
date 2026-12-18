@@ -57,7 +57,9 @@
   }
   function heal() { const h = DD.player.stats.healOnClear; if (h > 0) { DD.player.hp = Math.min(DD.player.maxHp, DD.player.hp + h); DD.fx.float(DD.player.x, DD.player.y - 0.5, '+' + h + ' HP', '#9be08a', 18); } }
   function addMarker(id) {
-    const p = DD.world.randomFreePoint(6, 2, DD.player), T = G.overtime ? D().overtime.markerTime : 0.9;
+    let p = DD.world.randomFreePoint(6, 2, DD.player);
+    for (let i = 0; i < 6 && DD.world.tiers.length && DD.world.elevAt(p.x, p.y) > 0 && DD.rand() < 0.6; i++) p = DD.world.randomFreePoint(6, 2, DD.player); // most arrivals use the ground floor, a few take the mezzanine
+    const T = G.overtime ? D().overtime.markerTime : 0.9;
     dir.markers.push({ id, x: p.x, y: p.y, t: T, T }); DD.audio.play('spawn');
   }
   function updateMarkers(dt) {
@@ -88,12 +90,14 @@
     if (!dir.queue.length && nowAlive <= 2 && dir.wave < dir.def.waves.length - 1) { // pressure: don't let the player stall on stragglers
       dir.idle += dt;
       if (dir.idle > 6) { dir.idle = 0; dir.state = 'between'; dir.t = 0; }
+    } else if (!dir.queue.length && nowAlive > 0 && nowAlive <= 2 && G.phase === 'floor') { // final wave: a straggler that cannot reach you is moved next to the action
+      dir.idle += dt; if (dir.idle > 14) { dir.idle = 0; DD.enemies.rescue(); }
     } else dir.idle = 0;
   };
 
   // ── Flow ─────────────────────────────────────────────────────────────────
   G.newRun = function () {
-    DD.player.bonusHp = 0; DD.player.donuts = 0; DD.player.reset(); DD.fx.reset(); DD.input.reset();
+    DD.player.bonusHp = 0; DD.player.donuts = 0; DD.player.lunches = 0; DD.player.reset(); DD.fx.reset(); DD.input.reset();
     D().weapon = 'posterClub'; D().utility = 'stapler'; G.floorN = 1; G.heat = 0; G.bp = D().blueprints[0]; G.time = 0; G.timeScale = 1; G.runStats = { kills: 0, sev: 0, bosses: 0, underPar: 0 };
     DD.player.redTape = []; G.modThreat = 0; G.parMul = 1; G.bossHpMul = 0; G.modSev = 0; G.mods = []; G.slowT = 0; DD.sys.newRun();
     G.loadFloor(); DD.audio.unlock(); DD.audio.play('ui');
@@ -213,6 +217,7 @@
     for (const line of ['mobility', 'offense', 'defense']) {
       let pool = D().boons.filter((b) => b.benefit === line && !owned.has(b.id) && !skip.has(b.id));
       if (!pool.length) pool = D().boons.filter((b) => b.benefit === line && !owned.has(b.id));
+      if (opts && opts.rare) { const hi = pool.filter((b) => b.rarity !== 'common'); if (hi.length) pool = hi; } // Executive review: rare or better
       if (!pool.length) pool = D().boons.filter((b) => !owned.has(b.id) && out.indexOf(b) < 0);
       if (pool.length) out.push(DD.weighted(pool.map((b) => [b, weight(b)])));
     }
@@ -225,7 +230,7 @@
     if (G.floorN >= D().floors.length) { G.state = 'won'; G.runStats.won = true; DD.menus.onWin(); return; }
     G.state = 'reward';
     if (G.phase === 'floor' || G.phase === 'side') DD.sys.onExitReached(); // fire drill, budget / health rewards
-    const r = G.reward || {}, opts = { dept: r.reward === 'dept' ? r.dept : null, combo: r.reward === 'combo' };
+    const r = G.reward || {}, opts = { dept: r.reward === 'dept' ? r.dept : null, combo: r.reward === 'combo', rare: r.reward === 'rare' };
     review(opts, null);
   };
   // one Performance Review; bonus picks (meeting, audit, Stay Late) chain more reviews before the lunch break

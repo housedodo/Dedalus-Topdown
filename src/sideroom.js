@@ -25,6 +25,7 @@
   // ── doors: planned when the floor loads (so the baked wall decor leaves the doorway bare), revealed on clear ──
   S.plan = function (floorN) {
     S.reset();
+    if (floorN >= D().floors.length) return; // the last floor's exit ends the shift: a closet or server room there could never pay off
     const W = DD.world, C = CFG().chance, kinds = [];
     if (floorN === 1 || DD.rand() < C.supply) kinds.push('supply');
     if (floorN > 1 && DD.rand() < C.server) kinds.push('server');
@@ -115,7 +116,7 @@
     if (S.used) { DD.fx.float(o.x + o.w / 2, o.y + o.h / 2, 'ACCESS REVOKED', '#ff8a7a', 14); return; }
     const P = DD.player, sv = CFG().server, owned = new Set(P.boons.map((b) => b.id));
     const pool = sv.exploits.filter((x) => !owned.has(x.id)); if (!pool.length) { S.used = true; return; }
-    const cards = pickTwo(pool).map((x) => { const rt = DD.pick(sv.redTape); return Object.assign({}, x, { sub: 'Server exploit', desc: x.desc + ' Red tape lasts ' + sv.floors + ' floors.', rt }); });
+    const cards = pickTwo(pool).map((x) => { const rt = DD.pick(sv.redTape); return Object.assign({}, x, { sub: 'Server exploit', desc: x.desc + ' Yours for the whole shift. Red tape lasts ' + sv.floors + ' floors.', rt }); });
     DD.fx.spark(o.x + o.w / 2, o.y + o.h / 2, '#7fe8ff', 12, 5, 0.4, 50); DD.audio.play('alarm');
     offer(cards, 'SERVER ROOM · CHOOSE ONE EXPLOIT (1 / 2) · COMPLIANCE WARNING ISSUED', (b) => {
       S.used = true; grant(b);

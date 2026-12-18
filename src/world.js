@@ -151,7 +151,60 @@
     W.staticHazards = (def.hazards || []).map(mir);
     W.rules = (def.rules || []).map((r) => Object.assign({ timer: 0 }, r));
     W.gateT = 0; W.gatesOpen = false;
+    W.buildNav();
   };
+
+  // ── walk grid + navigation ───────────────────────────────────────────────────────────────────────────────────────
+  // A half-tile grid of cells a walker (r 0.4) can stand in. Gates count as open (they open for anyone who walks up).
+  // W.reach marks the cells connected to the spawn: spawn picking only uses those, so nothing is born in a sealed pocket.
+  // W.navField is a BFS distance field from the player: chasers whose straight line is blocked follow it round furniture.
+  const NAV = 0.5, NAV_R = 0.4;
+  function buildWalk() {
+    const gw = Math.ceil(W.w / NAV), gh = Math.ceil(W.h / NAV), walk = new Uint8Array(gw * gh), m = W.edge, r = NAV_R;
+    const rects = W.obstacles.filter((o) => !o.open && !o.gate && !o.ghost); // gate lanes are passable: they open for whoever walks up
+    for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+      const x = (i + 0.5) * NAV, y = (j + 0.5) * NAV; let ok = !(x < r + m || y < r + m || x > W.w - r - m || y > W.h - r - m);
+      for (let k = 0; ok && k < rects.length; k++) { const o = rects[k], px = DD.clamp(x, o.x, o.x + o.w), py = DD.clamp(y, o.y, o.y + o.h); if ((x - px) * (x - px) + (y - py) * (y - py) < r * r) ok = false; }
+      walk[i + j * gw] = ok ? 1 : 0;
+    }
+    W.walk = { gw, gh, cells: walk, n: W.obstacles.length };
+  }
+  function floodFrom(sx, sy, out) { // 4-way flood over W.walk from the nearest free cell; returns the cells reached
+    const g = W.walk, q = []; let si = Math.floor(sx / NAV), sj = Math.floor(sy / NAV);
+    if (!g.cells[si + sj * g.gw]) { let f = null; for (let d = 1; d <= 4 && !f; d++) for (let di = -d; di <= d && !f; di++) for (let dj = -d; dj <= d && !f; dj++) { const a = si + di, b = sj + dj; if (a >= 0 && b >= 0 && a < g.gw && b < g.gh && g.cells[a + b * g.gw]) f = [a, b]; } if (!f) return 0; [si, sj] = f; }
+    let n = 0; out[si + sj * g.gw] = 1; q.push(si + sj * g.gw);
+    while (q.length) { const c = q.pop(), i = c % g.gw, j = (c - i) / g.gw; n++; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= g.gw || b >= g.gh) continue; const k = a + b * g.gw; if (g.cells[k] && !out[k]) { out[k] = 1; q.push(k); } } }
+    return n;
+  }
+  W.buildNav = function () {
+    buildWalk(); const reach = new Uint8Array(W.walk.cells.length), sp = W.spawn || { x: W.w / 2, y: W.h / 2 };
+    W.reach = floodFrom(sp.x, sp.y, reach) > 40 ? reach : null; W.navField = null; W.navKey = -1;
+  };
+  W.reachAt = function (x, y) { if (!W.reach || !W.walk) return true; const i = Math.floor(x / NAV), j = Math.floor(y / NAV); return i >= 0 && j >= 0 && i < W.walk.gw && j < W.walk.gh && !!W.reach[i + j * W.walk.gw]; };
+  // distance field from (tx, ty): recomputed when the target moves to another cell, at most every 0.3 s
+  W.navUpdate = function (dt, tx, ty) {
+    if (!W.walk || W.walk.n !== W.obstacles.length) { buildWalk(); W.navField = null; }
+    W.navT = (W.navT || 0) - dt; const g = W.walk, ti = Math.floor(tx / NAV), tj = Math.floor(ty / NAV), key = ti + tj * g.gw;
+    if (W.navField && (key === W.navKey || W.navT > 0)) return; W.navT = 0.3; W.navKey = key;
+    const f = W.navField && W.navField.length === g.cells.length ? W.navField : (W.navField = new Int16Array(g.cells.length)); f.fill(-1);
+    let si = ti, sj = tj; if (!g.cells[si + sj * g.gw]) { let best = null; for (let d = 1; d <= 3 && !best; d++) for (let di = -d; di <= d && !best; di++) for (let dj = -d; dj <= d && !best; dj++) { const a = ti + di, b = tj + dj; if (a >= 0 && b >= 0 && a < g.gw && b < g.gh && g.cells[a + b * g.gw]) best = [a, b]; } if (!best) return; [si, sj] = best; }
+    const q = [si + sj * g.gw]; f[q[0]] = 0;
+    for (let h = 0; h < q.length; h++) { const c = q[h], i = c % g.gw, j = (c - i) / g.gw, d = f[c] + 1; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= g.gw || b >= g.gh) continue; const k = a + b * g.gw; if (g.cells[k] && f[k] < 0) { f[k] = d; q.push(k); } } }
+  };
+  // heading for an entity at (x, y) that wants to reach the field's target; null if it has no better cell to step to
+  W.navAngle = function (x, y) {
+    const f = W.navField, g = W.walk; if (!f || !g) return null;
+    const i = DD.clamp(Math.floor(x / NAV), 0, g.gw - 1), j = DD.clamp(Math.floor(y / NAV), 0, g.gh - 1); let here = f[i + j * g.gw];
+    if (here < 0) { let bd = 1e9; for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= g.gw || b >= g.gh) continue; const v = f[a + b * g.gw]; if (v >= 0 && v < bd) bd = v; } if (bd === 1e9) return null; here = bd + 1; }
+    let best = null, bv = here;
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      if (!di && !dj) continue; const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= g.gw || b >= g.gh) continue; const v = f[a + b * g.gw]; if (v < 0) continue;
+      if (di && dj && (!g.cells[a + j * g.gw] || !g.cells[i + b * g.gw])) continue; // no cutting corners
+      const score = v + (di && dj ? 0.4 : 0); if (score < bv) { bv = score; best = [a, b]; }
+    }
+    return best ? Math.atan2((best[1] + 0.5) * NAV - y, (best[0] + 0.5) * NAV - x) : null;
+  };
+
 
   // ── raised tiers ─────────────────────────────────────────────────────────
   // height (px) of the floor under a point: tier top, a stair ramp, or 0
@@ -199,9 +252,14 @@
       }
       if (wp) ang = Math.atan2(wp[1] - e.y, wp[0] - e.x);
     }
+    if (!W.tiers.length || Math.abs(W.elevAt(e.x, e.y) - W.elevAt(tx, ty)) < 8) { // same level: if furniture is in the way, follow the distance field round it
+      e.navT = (e.navT || 0) - 0.016; if (e.navT <= 0) { e.navT = 0.2 + DD.rand() * 0.1; e.needNav = !lineFree(e.x, e.y, tx, ty); }
+      if (e.needNav) { const a = W.navAngle(e.x, e.y); if (a !== null) return a; }
+    }
     if (e.detourT > 0) ang += e.detour; // briefly side-step around whatever we bumped into
     return ang;
   };
+  function lineFree(ax, ay, bx, by) { const d = Math.hypot(bx - ax, by - ay); if (d < 1.2) return true; for (let t = 0.2 / d; t < 1 - 0.6 / d; t += 0.3 / d) if (W.hitsObstacle(ax + (bx - ax) * t, ay + (by - ay) * t, 0.45)) return false; return true; }
   W.noteBlocked = function (e, blocked, dt) {
     if (e.detourT > 0) e.detourT -= dt;
     if (!blocked) { e.stuck = 0; return; }
@@ -218,6 +276,7 @@
         if (o.pulseT <= 0) { o.pulseT = DD.rr(5, 7); DD.hazards.add({ type: 'alarm', theme: 'sonic', x: o.x + o.w / 2, y: o.y + o.h / 2, r: 2.8, state: 'tele', tele: 1.2, t: 0, life: 1.8, tick: 0.5, tickT: 0, dmg: 1 }); DD.audio.play('alarm'); }
       }
     }
+    if (DD.player && !DD.player.dead && DD.game.phase !== 'hub') W.navUpdate(dt, DD.player.x, DD.player.y);
     if (DD.turnstiles) DD.turnstiles.update(dt, W.obstacles);
     let any = false; for (const o of W.obstacles) if (o.gate && !o.ts) { any = true; break; }
     if (!any) return;
@@ -244,11 +303,21 @@
       blocked = true;
       if (d2 > 1e-8) { const d = Math.sqrt(d2), p = r - d; e.x += (dx / d) * p; e.y += (dy / d) * p; }
       else {
-        const l = e.x - o.x, rt = o.x + o.w - e.x, t = e.y - o.y, b = o.y + o.h - e.y, mn = Math.min(l, rt, t, b);
-        if (mn === l) e.x = o.x - r; else if (mn === rt) e.x = o.x + o.w + r; else if (mn === t) e.y = o.y - r; else e.y = o.y + o.h + r;
+        // centre inside the rect: leave by the nearest side that stays inside the map (never out through the edge into the void)
+        const BIG = 1e9, l = o.x - r >= m ? e.x - o.x : BIG, rt = o.x + o.w + r <= W.w - m ? o.x + o.w - e.x : BIG, t = o.y - r >= m ? e.y - o.y : BIG, b = o.y + o.h + r <= W.h - m ? o.y + o.h - e.y : BIG, mn = Math.min(l, rt, t, b);
+        if (mn === BIG) { /* boxed in on every side: leave it to W.unstick */ } else if (mn === l) e.x = o.x - r; else if (mn === rt) e.x = o.x + o.w + r; else if (mn === t) e.y = o.y - r; else e.y = o.y + o.h + r;
       }
     }
+    e.x = DD.clamp(e.x, 0, W.w); e.y = DD.clamp(e.y, 0, W.h);
     return blocked;
+  };
+  // an entity whose centre sits inside solid ground (spawned or shoved into the void blocks): the nearest free, reachable spot
+  W.unstick = function (e) {
+    for (let d = 0.5; d < 14; d += 0.5) for (let k = 0; k < 16; k++) {
+      const a = k / 16 * Math.PI * 2, x = e.x + Math.cos(a) * d, y = e.y + Math.sin(a) * d;
+      if (x > 1 && y > 1 && x < W.w - 1 && y < W.h - 1 && !W.hitsObstacle(x, y, 0.5) && W.reachAt(x, y)) { e.x = x; e.y = y; return true; }
+    }
+    return false;
   };
 
   // ── destructible obstacles ───────────────────────────────────────────────
@@ -397,9 +466,13 @@
   W.randomFreePoint = function (minFrom, margin, from) {
     for (let i = 0; i < 60; i++) {
       const x = DD.rr(margin, W.w - margin), y = DD.rr(margin, W.h - margin);
-      if (W.hitsObstacle(x, y, 0.9) || onStairs(x, y)) continue;
+      if (W.hitsObstacle(x, y, 0.9) || onStairs(x, y) || !W.reachAt(x, y)) continue; // never into a sealed pocket
       if (from && Math.hypot(x - from.x, y - from.y) < minFrom) continue;
       return { x, y };
+    }
+    for (let i = 0; i < 40; i++) { // nothing fit the rules: any reachable free spot beats the (possibly solid) map centre
+      const x = DD.rr(margin, W.w - margin), y = DD.rr(margin, W.h - margin);
+      if (!W.hitsObstacle(x, y, 0.5) && W.reachAt(x, y)) return { x, y };
     }
     return { x: W.w / 2, y: W.h / 2 };
   };

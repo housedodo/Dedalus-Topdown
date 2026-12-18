@@ -184,7 +184,7 @@
       DD.fx.ring(P.x, P.y, 0.3, 1.4, '#7fe0d0', 0.3, 3); DD.fx.float(P.x, P.y, 'ACCESS DENIED', '#7fe0d0', 16); DD.audio.play('block');
       return false;
     }
-    P.hp -= dmg; P.invuln = DD.DATA.player.invuln; P.flash = 0.2; P.hurtT = 0.36; DD.sys.onPlayerHurt();
+    P.hp -= dmg; P.invuln = DD.DATA.player.invuln + (P.stats.hitInvuln || 0); P.flash = 0.2; P.hurtT = 0.36; DD.sys.onPlayerHurt();
     const a = Math.atan2(P.y - fy, P.x - fx);
     DD.world.move(P, Math.cos(a) * 0.5, Math.sin(a) * 0.5);
     DD.fx.addHitstop(0.1); DD.fx.addShake(9); DD.fx.hurtFlash = 1;

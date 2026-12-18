@@ -3,7 +3,7 @@
  *
  *   Close Call          dash through a hit: slow-mo beat, +1 dash charge back (combat.hurtPlayer → S.closeCall)
  *   Department statuses (combat.playerHit → S.preHit / S.onHit, enemies splat → S.onSlam)
- *     HR  Written Up → 3 stacks = Terminated      IT  Packet Loss: hits jump to nearby enemies
+ *     HR  Written Up → 4 stacks = Terminated      IT  Packet Loss: hits jump to nearby enemies
  *     Facilities  Slam into furniture             Finance  Interest: Budget held → damage; crits / kills pay
  *     Legal  On Hold (stun), reflect, counters
  *   Combo upgrades (duos) for owning two departments; offered in Performance Reviews (S.rollReview)
@@ -78,7 +78,8 @@
   };
   S.roomInfo = (n) => D().roomTypes[n.room] || D().roomTypes.standard;
 
-  S.onFloorLoad = function () { // after planExit + side doors, before the ground is baked (reserves the alarm's wall spot)
+  S.onFloorLoad = function () {
+    if (ST().floorCash > 0) pay(ST().floorCash, P().x, P().y, 'EXPENSE ACCOUNT'); // Expense Account // after planExit + side doors, before the ground is baked (reserves the alarm's wall spot)
     const Gm = G(), W = DD.world;
     S.reset();
     Gm.reward = Gm.next || S.rollNext(Gm.floorN); Gm.next = null;
@@ -188,6 +189,8 @@
   S.preHit = function (e, dmg, o) { // before damage: Interest, crit multiplier, crit pay
     const St = ST(), Pl = P();
     if (St.interest > 0) dmg *= 1 + Math.min(0.4, St.interest * Math.floor(Math.max(0, Pl.sev) / 10));
+    if (St.lowHpDmg > 0 && Pl.hp <= Pl.maxHp / 2) dmg *= 1 + St.lowHpDmg; // Crunch Time
+    if (St.opener > 0 && !e.opened && !o.chain && !o.term && !o.explosion) { e.opened = true; dmg += St.opener; DD.fx.float(e.x, e.y - 0.6, 'ZERO-DAY', '#7fd0ff', 14); } // Zero-Day Exploit
     if (St.crit > 0 && !o.chain && !o.term && DD.rand() < St.crit) { dmg *= 2 + (St.critMul || 0); o.crit = true; if (St.critPay > 0) pay(St.critPay, e.x, e.y); }
     return dmg;
   };
@@ -197,13 +200,16 @@
     let n = St.writeUp > 0 ? 1 : 0; if (o.heavy && St.writeUpHeavy > 0) n = 2;
     if (n) S.writeUp(e, n, 0);
     if (St.holdChance > 0 && !e.dead && DD.rand() < St.holdChance) S.hold(e, 1);
+    if (St.execute > 0 && !e.dead && e.def.role !== 'Boss' && e.hp <= e.maxHp * St.execute) { // Hostile Takeover
+      DD.fx.float(e.x, e.y - 0.5, 'ACQUIRED', '#9be08a', 16); DD.combat.damageEnemy(e, e.hp + 1, { term: true, kb: 0.3, ang: 0, poise: 3 }); return;
+    }
     if (St.chainChance > 0 && DD.rand() < St.chainChance) S.chain(e);
   };
   S.writeUp = function (e, n, depth) {
     const St = ST(), Pl = P(); if (e.dead || !n) return;
     e.writeUps = (e.writeUps || 0) + n; e.writeT = 6;
     if (St.writeSlow > 0) { e.slowT = Math.max(e.slowT, 2); e.slowAmt = Math.max(e.slowAmt, St.writeSlow); }
-    if (e.writeUps < 3) return;
+    if (e.writeUps < 4) return;
     e.writeUps = 0; // Terminated
     const x = e.x, y = e.y;
     DD.fx.sprite('stamp', x, y, 46, { life: 0.5, scale: 0.7, vz: 20, rot: -0.2 }); DD.fx.float(x, y - 0.5, 'TERMINATED', '#e8829e', 18); DD.audio.play('stamp');
@@ -237,6 +243,9 @@
   S.onPropBreak = (x, y) => { const St = ST(); if (St.slamPay > 0) pay(St.slamPay, x, y, 'CLAIM'); };
   S.propMul = () => 1 + (ST().propDmg || 0);
   S.onKill = function (e) { // extra Budget from Finance + elites (combat.killEnemy)
+    const St = ST(), Pl = P();
+    if (St.killHaste > 0) Pl.hasteT = 2; // Fast Lane
+    if (St.killHeal > 0) { Pl.killCount = (Pl.killCount || 0) + 1; if (Pl.killCount >= 20 && Pl.hp < Pl.maxHp) { Pl.killCount = 0; Pl.hp++; DD.fx.heal(Pl.x, Pl.y, false); DD.fx.float(Pl.x, Pl.y - 0.6, 'WELLNESS', '#e8829e', 14); } } // Wellness Program
     let add = ST().killPay || 0; if (e.elite) add += Math.round(e.def.sev * (D().elites.sevMul - 1));
     if (S.stayOn()) add += Math.round(e.def.sev * (D().stayLate.budget - 1));
     return add;
@@ -358,7 +367,7 @@
       const fr = (x, y, w, hh, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, hh); };
       fr(-9, -58, 18, 24, h.INK); fr(-8, -57, 16, 22, A.used ? '#8a2a24' : '#d0342a'); fr(-6, -55, 12, 6, '#fffaf0');
       fr(-3, A.used ? -44 : -48, 6, 9, A.used ? '#c8c0b0' : '#fffaf0'); // the pull handle (down once pulled)
-      ctx.fillStyle = '#d0342a'; ctx.font = '5px "Press Start 2P", monospace'; ctx.textAlign = 'center'; ctx.fillText('FIRE', 0, -50);
+      ctx.fillStyle = '#d0342a'; ctx.font = '11px "Jersey 10", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('FIRE', 0, -50);
       if (!A.used) { ctx.globalAlpha = 0.35 + 0.25 * Math.sin(T * 4); fr(-10, -59, 20, 26, '#ff8a7a'); ctx.globalAlpha = 1; }
       fr(-12, -70, 24, 8, h.INK); fr(-11, -69, 22, 6, S.sprinkT > 0 && Math.sin(T * 14) > 0 ? '#ff4a3a' : '#7a1f1f'); // the strobe above it
       ctx.restore();
@@ -392,7 +401,7 @@
     ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.arc(bx, by, 12, 0, Math.PI * 2); ctx.fill();
     const im = R.uim(info.icon); if (im) { const s = 20 / Math.max(im.width, im.height); ctx.drawImage(im, Math.round(bx - im.width * s / 2), Math.round(by - im.height * s / 2), im.width * s, im.height * s); }
     const room = Gm.reward.room !== 'standard' ? S.roomInfo(Gm.reward).name.toUpperCase() : '';
-    if (room) { ctx.font = '7px "Press Start 2P", monospace'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = h.INK; ctx.strokeText(room, bx, by - 22); ctx.fillStyle = '#ffe9a0'; ctx.fillText(room, bx, by - 22); }
+    if (room) { ctx.font = '14px "Jersey 10", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = h.INK; ctx.strokeText(room, bx, by - 22); ctx.fillStyle = '#ffe9a0'; ctx.fillText(room, bx, by - 22); }
     ctx.restore();
   };
   S.drawEnemy = function (ctx, e) { // ctx is at the enemy's feet: elite ring + tag, write-up pips, On Hold padlock
@@ -402,7 +411,7 @@
       ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.6 + 0.3 * Math.sin(T * 5); ctx.beginPath(); ctx.ellipse(0, 0, e.r * EX * 1.25, e.r * EX * 0.62, 0, 0, Math.PI * 2); ctx.stroke();
       if (e.elite.id === 'manager') { ctx.globalAlpha = 0.12; ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(0, 0, e.elite.aura * EX, e.elite.aura * EX * 0.5, 0, 0, Math.PI * 2); ctx.fill(); }
       if (e.policy) { ctx.globalAlpha = 0.5; ctx.strokeStyle = '#8fe8ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, -e.def.hgt * 0.5, e.r * 56 + 6, e.def.hgt * 0.6, 0, 0, Math.PI * 2); ctx.stroke(); }
-      ctx.globalAlpha = 1; ctx.font = '7px "Press Start 2P", monospace'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#0b0e14';
+      ctx.globalAlpha = 1; ctx.font = '14px "Jersey 10", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#0b0e14';
       const name = e.elite.name.toUpperCase(); ctx.strokeText(name, 0, top - 6); ctx.fillStyle = c; ctx.fillText(name, 0, top - 6);
       ctx.restore();
     }

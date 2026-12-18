@@ -20,7 +20,14 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const art = (k) => (DD.uiArt && DD.uiArt[k]) || '';
   const store = {
-    get(k, def) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? def : v; } catch (e) { return def; } },
+    // a corrupt or wrong-shaped record falls back to the default instead of bricking boot
+    get(k, def) {
+      try {
+        const v = JSON.parse(localStorage.getItem(k));
+        if (v == null || typeof v !== typeof def || Array.isArray(v) !== Array.isArray(def)) return def;
+        return v;
+      } catch (e) { return def; }
+    },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked: session-only */ } },
   };
   const pad = (n, w) => String(Math.max(0, Math.floor(n))).padStart(w, '0');
@@ -29,7 +36,9 @@
   // ── Settings (Employee Handbook) ─────────────────────────────────────────
   const DEFAULTS = { master: 0.8, music: 0.55, sfx: 1, ui: 0.8, scale: 'auto', crt: true, keys: null };
   const S = (DD.settings = Object.assign({}, DEFAULTS, store.get('dyscorp.settings', {})));
-  S.keys = Object.assign({}, DD.input.defaultKeys, S.keys || {});
+  for (const k of ['master', 'music', 'sfx', 'ui']) if (typeof S[k] !== 'number' || !isFinite(S[k])) S[k] = DEFAULTS[k];
+  S.scale = S.scale === 'auto' || typeof S.scale === 'number' ? S.scale : 'auto';
+  S.keys = Object.assign({}, DD.input.defaultKeys, S.keys && typeof S.keys === 'object' ? S.keys : {});
   function saveSettings() { store.set('dyscorp.settings', S); applySettings(); }
   function applySettings() { $('stage').classList.toggle('crt', !!S.crt); if (DD.render.resize) DD.render.resize(); }
 
@@ -42,6 +51,8 @@
     for (const k in meta.perks) if (map[k]) meta.upg[map[k]] = Math.max(meta.upg[map[k]] || 0, meta.perks[k]);
     meta.perks = {}; meta.migrated = 1;
   }
+  for (const k of ['perks', 'seen', 'picked', 'upg', 'starters', 'stevie', 'itOwned', 'itOn', 'record']) if (!meta[k] || typeof meta[k] !== 'object') meta[k] = k === 'record' ? { shifts: 0, best: 0, tickets: 0, budget: 0, vp: 0, bosses: 0 } : {};
+  for (const k of ['bank', 'severance', 'commend']) if (typeof meta[k] !== 'number' || !isFinite(meta[k])) meta[k] = 0;
   meta.record.bosses = meta.record.bosses || 0; meta.record.floors = meta.record.floors || 0; // lifetime floors cleared → job title
   meta.memos = meta.memos || {}; meta.variants = meta.variants || {}; meta.variantOn = meta.variantOn || {};
   const saveMeta = () => store.set('dyscorp.meta', meta);
@@ -51,13 +62,13 @@
   M.notePicked = (id) => { meta.picked[id] = (meta.picked[id] || 0) + 1; saveMeta(); };
 
   // ── Save slots (punch-card time cards) ───────────────────────────────────
-  const slots = store.get('dyscorp.slots', [null, null, null]).slice(0, 3);
+  const slots = store.get('dyscorp.slots', [null, null, null]).slice(0, 3).map((x) => (x && x.run && typeof x.run === 'object' && Array.isArray(x.run.boons) ? x : null));
   while (slots.length < 3) slots.push(null);
   let curSlot = 0;
   const saveSlots = () => store.set('dyscorp.slots', slots);
   M.autosave = function () { // called at the start of every floor
     const g = G(), p = P(); if (g.state === 'title' || p.dead) return;
-    slots[curSlot] = { run: { floorN: g.floorN, heat: g.heat, bp: g.bp.id, boons: p.boons.map((b) => b.id), hp: p.hp, bonusHp: p.bonusHp || 0, donuts: p.donuts || 0, phase: g.phase === 'breakroom' ? 'breakroom' : 'floor', sev: p.sev, weapon: D().weapon, utility: D().utility, kills: g.runStats.kills, sevTotal: g.runStats.sev, bosses: g.runStats.bosses || 0, underPar: g.runStats.underPar || 0, time: g.time,
+    slots[curSlot] = { run: { floorN: g.floorN, heat: g.heat, bp: g.bp.id, boons: p.boons.map((b) => b.id), hp: p.hp, bonusHp: p.bonusHp || 0, donuts: p.donuts || 0, lunches: p.lunches || 0, phase: g.phase === 'breakroom' ? 'breakroom' : 'floor', sev: p.sev, weapon: D().weapon, utility: D().utility, kills: g.runStats.kills, sevTotal: g.runStats.sev, bosses: g.runStats.bosses || 0, underPar: g.runStats.underPar || 0, time: g.time,
       redTape: (p.redTape || []).map((r) => ({ id: r.id, left: r.left })), mods: g.mods || [], reward: g.reward || null, look: DD.render.look }, stamp: Date.now() };
     saveSlots();
   };
@@ -163,10 +174,10 @@
 
   M.onShiftStart = function () { meta.record.shifts++; saveMeta(); M.autosave(); };
   function resume(i) {
-    const r = slots[i].run; curSlot = i; stack.length = 0;
+    const r = slots[i] && slots[i].run; if (!r) return; curSlot = i; stack.length = 0;
     DD.render.setLook(r.look || 'male'); showFace();
     const g = G(), p = P(), Dd = D();
-    p.bonusHp = r.bonusHp; p.donuts = r.donuts || 0; p.reset(); DD.fx.reset(); DD.input.reset();
+    p.bonusHp = r.bonusHp; p.donuts = r.donuts || 0; p.lunches = r.lunches || 0; p.reset(); DD.fx.reset(); DD.input.reset();
     p.perkMods = DD.hub.careerMods().mods;
     const extra = DD.sideroom.allPerks().concat(DD.sys.allDuoCards()); // closet perks, exploits, combo upgrades
     DD.sys.newRun(); g.next = r.phase === 'breakroom' ? null : r.reward || null; // the floor resumes with the reward it was rolled with

@@ -30,15 +30,15 @@ const { chromium } = require('playwright');
   });
   check('close call: no damage, slow-mo, +1 dash', !r.hurt && r.slow > 0 && r.charges >= 1, r);
 
-  // HR: three write-ups terminate
+  // HR: four write-ups terminate (3 damage)
   r = await page.evaluate(() => {
     const P = DD.player, D = DD.DATA; P.addBoon(D.boons.find((b) => b.id === 'hr_warning'));
     const e = DD.enemies.spawn('intern', P.x + 1.2, P.y, { noEmerge: true, noElite: true }); e.hp = e.maxHp = 50;
     const hp0 = e.hp; P.stats.crit = 0;
-    for (let i = 0; i < 3; i++) DD.combat.playerHit(e, 0.5, { kb: 0, ang: 0, poise: 0 });
+    for (let i = 0; i < 4; i++) DD.combat.playerHit(e, 0.5, { kb: 0, ang: 0, poise: 0 });
     const out = { pips: e.writeUps, lost: hp0 - e.hp }; e.dead = true; return out;
   });
-  check('HR: 3 write-ups = Terminated (+4 dmg)', r.pips === 0 && r.lost >= 1.5 + 4, r);
+  check('HR: 4 write-ups = Terminated (3 dmg)', r.pips === 0 && r.lost >= 2 + 3, r);
 
   // IT: Packet Loss jumps
   r = await page.evaluate(() => {
@@ -73,7 +73,7 @@ const { chromium } = require('playwright');
   });
   check('elites spawn with modifiers', r.ids.filter(Boolean).length >= 2, r);
   check('Protected by Policy: light bounces, heavy voids', r.blocked === true && r.voided === true, r);
-  await page.evaluate(() => { for (const e of DD.enemies.list) e.writeUps = 2; DD.player.invuln = 99; });
+  await page.evaluate(() => { for (const e of DD.enemies.list) e.writeUps = 3; DD.player.invuln = 99; });
   await page.waitForTimeout(400); await shot('elites');
 
   // fire alarm

@@ -71,8 +71,9 @@
       { id: 'coffee', group: 'menu', label: 'BUY COFFEE', name: 'Coffee', icon: 'i_coffee', get cost() { return perk('refill') && !B.refillUsed ? 0 : price(L.coffee.cost); }, get sub() { return (perk('refill') && !B.refillUsed ? 'FREE REFILL · ' : '') + 'HEAL ' + L.coffee.heal + ' HP'; }, repeat: true,
         block: () => (P.hp >= P.maxHp ? 'Already at full health.' : null),
         buy: () => { if (perk('refill')) B.refillUsed = true; P.hp = Math.min(P.maxHp, P.hp + L.coffee.heal); DD.fx.heal(P.x, P.y, true); } },
-      { id: 'lunch', group: 'menu', label: 'ORDER LUNCH', name: 'Lunch Combo', icon: 'i_burger', cost: price(L.lunch.cost), sub: perk('combo') ? 'MAX HP UP · COMBO+' : 'MAX HP UP', repeat: true,
-        buy: () => { P.bonusHp = (P.bonusHp || 0) + L.lunch.maxHp; P.recompute(); P.hp = Math.min(P.maxHp, P.hp + L.lunch.heal + (perk('combo') ? 2 : 0)); DD.fx.heal(P.x, P.y, false); } },
+      { id: 'lunch', group: 'menu', label: 'ORDER LUNCH', name: 'Lunch Combo', icon: 'i_burger', cost: price(L.lunch.cost + L.lunch.step * (P.lunches || 0)), sub: perk('combo') ? 'MAX HP UP · COMBO+' : 'MAX HP UP', repeat: true,
+        block: () => ((P.lunches || 0) >= L.lunch.max ? 'Kitchen is out of the combo. ' + L.lunch.max + ' a shift.' : null),
+        buy: () => { P.lunches = (P.lunches || 0) + 1; P.bonusHp = (P.bonusHp || 0) + L.lunch.maxHp; P.recompute(); P.hp = Math.min(P.maxHp, P.hp + L.lunch.heal + (perk('combo') ? 2 : 0)); DD.fx.heal(P.x, P.y, false); } },
       { id: 'donut', group: 'menu', label: 'BUY DONUT', name: 'Donut', icon: 'i_donut', cost: price(L.donut.cost), sub: 'SPEED BOOST', repeat: true,
         block: () => ((P.donuts || 0) >= L.donut.max ? 'Stevie cut you off. ' + L.donut.max + ' donuts a shift.' : null),
         buy: () => { P.donuts = (P.donuts || 0) + 1; P.recompute(); DD.fx.sprite('i_donut', P.x, P.y, 50, { life: 0.6, vz: 40, scale: 0.8, rot: 0 }); } },
@@ -105,6 +106,7 @@
 
   // ── buying ───────────────────────────────────────────────────────────────
   // returns { ok, msg } — shared by the vending machine and the counter menu
+  B.menuBoard = menuBoard; // exposed for tools/qa/fixes.js
   B.purchase = function (it) {
     const P = DD.player;
     const why = it.block && it.block();

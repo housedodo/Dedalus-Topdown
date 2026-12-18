@@ -14,7 +14,9 @@
       // departments (systems.js)
       writeUp: 0, writeUpHeavy: 0, termDmg: 0, termHeal: 0, termPay: 0, replyAll: 0, writeSlow: 0, chainChance: 0, chainN: 0, chainDmg: 0, chainSlam: 0, chainPay: 0,
       slamAlways: 0, slamDmg: 0, slamWrite: 0, slamPay: 0, slamHold: 0, propDmg: 0, interest: 0, killPay: 0, critPay: 0, critMul: 0,
-      reflect: 0, dashReflect: 0, closePay: 0, holdOnEsc: 0, holdChance: 0 };
+      reflect: 0, dashReflect: 0, closePay: 0, holdOnEsc: 0, holdChance: 0,
+      // v2 perks
+      killHaste: 0, dashDist: 0, dashIframes: 0, hitInvuln: 0, killHeal: 0, lowHpDmg: 0, execute: 0, opener: 0, floorCash: 0 };
   }
   P.blankStats = blankStats;
   const addMods = (S, mods) => { for (const k in mods) S[k] = (S[k] || 0) + mods[k]; };
@@ -93,7 +95,7 @@
     const D = DD.DATA.player.dash;
     P.charges -= 1;
     P.dashDir = mx || my ? Math.atan2(my, mx) : P.aim;
-    P.state = 'dash'; P.t = 0; P.iframe = D.iframes; P.trail.length = 0; P.trailT = 0; P.hitSet = new Set(); P.atk = null; P.chargeT = 0;
+    P.state = 'dash'; P.t = 0; P.iframe = D.iframes + (P.stats.dashIframes || 0); P.trail.length = 0; P.trailT = 0; P.hitSet = new Set(); P.atk = null; P.chargeT = 0;
     DD.input.consume('dash');
     DD.audio.play('dash');
     DD.fx.puff(P.x, P.y, '#ffd37a', 6, 3, 0.35, 6);
@@ -171,7 +173,7 @@
   P.update = function (dt) {
     if (P.dead) return;
     const D = DD.DATA.player, S = P.stats, I = DD.input, G = DD.game, W = DD.world;
-    P.hurtT = Math.max(0, (P.hurtT || 0) - dt); P.invuln = Math.max(0, P.invuln - dt); P.iframe = Math.max(0, P.iframe - dt); P.flash = Math.max(0, P.flash - dt);
+    P.hasteT = Math.max(0, (P.hasteT || 0) - dt); P.hurtT = Math.max(0, (P.hurtT || 0) - dt); P.invuln = Math.max(0, P.invuln - dt); P.iframe = Math.max(0, P.iframe - dt); P.flash = Math.max(0, P.flash - dt);
     P.qcd = Math.max(0, P.qcd - dt); P.ecd = Math.max(0, P.ecd - dt);
     const maxCh = P.maxCharges();
     if (P.charges < maxCh) P.charges = Math.min(maxCh, P.charges + dt * (P.overtime > 0 ? 0.55 : 1) / (D.dash.recharge * Math.max(0.25, 1 + S.dashRecharge)));
@@ -196,7 +198,7 @@
     const ml = Math.hypot(mx, my), smul = ml; // world speed factor: 1 for left/right, 1.4 for straight up/down
     if (ml > 0) { mx /= ml; my /= ml; }
     P.moving = ml > 0; P.mdir.x = mx; P.mdir.y = my;
-    const speed = (P.moving ? smul : 1) * D.speed * (1 + S.moveSpeed) * DD.hazards.slowAt(P.x, P.y) * (P.overtime > 0 ? 0.88 : 1) * DD.sys.playerSlow();
+    const speed = (P.moving ? smul : 1) * D.speed * (1 + Math.min(S.moveSpeed, DD.DATA.player.moveCap || 0.5)) * (P.hasteT > 0 ? 1 + S.killHaste : 1) * DD.hazards.slowAt(P.x, P.y) * (P.overtime > 0 ? 0.88 : 1) * DD.sys.playerSlow();
     const wet = DD.hazards.at('wet', P.x, P.y); // wet floor: momentum carries, stopping and turning slide
     const walk = (mul) => {
       const tx = P.moving ? mx * speed * mul : 0, ty = P.moving ? my * speed * mul : 0, k = wet ? Math.min(1, dt * 2.4) : 1;
@@ -283,7 +285,7 @@
       }
       case 'dash': {
         const Dd = D.dash; P.t += dt;
-        const sp = Dd.dist / Dd.time * (DD.hazards.at('cord', P.x, P.y) ? 0.5 : 1); // cord tangles halve dash distance
+        const sp = Dd.dist * (1 + (S.dashDist || 0)) / Dd.time * (DD.hazards.at('cord', P.x, P.y) ? 0.5 : 1); // cord tangles halve dash distance
         P.vx = 0; P.vy = 0;
         W.move(P, Math.cos(P.dashDir) * sp * dt, Math.sin(P.dashDir) * sp * dt);
         P.trailT -= dt;

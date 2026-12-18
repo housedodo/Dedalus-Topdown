@@ -19,6 +19,8 @@ const CHECKS = [
   ['held',      'held.js',     [],     /HELD OK[\s\S]*|NO ERRORS[\s\S]*HELD OK/, /HELD FAIL/],
   ['systems',   'systems.js',  [],     /NO ERRORS[\s\S]*SYSTEMS OK/,      /SYSTEMS FAIL/],
   ['career',    'pillars.js',  [],     /back in the mailroom[\s\S]*NO ERRORS/, /FAIL|NO BOSS|NO EXIT/],
+  ['fixes',     'fixes.js',    [],     /FIXES OK/,                          /FIXES FAIL|FAIL /],
+  ['ui',        'uiaudit.js',  [],     /UI AUDIT OK/,                       /UI AUDIT: /],
 ];
 
 const only = process.argv.slice(2);

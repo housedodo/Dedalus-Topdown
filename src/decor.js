@@ -167,7 +167,7 @@
       frame(g, x, 0, w, 72, '#8d969e', '#5a636b');
       R(g, x + 2, -70, w / 2 - 3, 68, '#b4bec6'); R(g, x + w / 2 + 1, -70, w / 2 - 3, 68, '#aab4bc'); R(g, x + w / 2 - 1, -70, 2, 70, INK);
       R(g, x + 6, -66, 2, 60, 'rgba(255,255,255,0.4)'); R(g, x + w / 2 + 5, -66, 2, 60, 'rgba(255,255,255,0.3)');
-      R(g, x + w / 2 - 12, -84, 24, 9, INK); R(g, x + w / 2 - 11, -83, 22, 7, '#1d2a20'); g.fillStyle = '#5fe08a'; g.font = '700 7px monospace'; g.fillText(String(1 + Math.floor(r() * 9)) + '▲', x + w / 2 - 8, -77);
+      R(g, x + w / 2 - 12, -84, 24, 9, INK); R(g, x + w / 2 - 11, -83, 22, 7, '#1d2a20'); g.fillStyle = '#5fe08a'; g.font = '11px "Jersey 10", Impact, sans-serif'; g.fillText(String(1 + Math.floor(r() * 9)) + '▲', x + w / 2 - 8, -77);
       R(g, x + w + 5, -44, 6, 12, INK); R(g, x + w + 6, -43, 4, 10, '#c9ced2'); R(g, x + w + 7, -41, 2, 2, '#ffd35a'); R(g, x + w + 7, -37, 2, 2, '#ffd35a');
     },
     glassdoor(g, L) {
@@ -179,7 +179,7 @@
     exit(g, L) {
       const w = Math.min(L - 14, 34), x = (L - w) / 2;
       frame(g, x, 0, w, 70, '#5a3e2a', '#8a5e3c'); R(g, x + w - 8, -38, 4, 3, '#e0c070');
-      R(g, x + w / 2 - 12, -86, 24, 10, INK); R(g, x + w / 2 - 11, -85, 22, 8, '#1d8a4a'); g.fillStyle = '#e6ffe9'; g.font = '700 7px monospace'; g.fillText('EXIT', x + w / 2 - 8, -79);
+      R(g, x + w / 2 - 12, -86, 24, 10, INK); R(g, x + w / 2 - 11, -85, 22, 8, '#1d8a4a'); g.fillStyle = '#e6ffe9'; g.font = '11px "Jersey 10", Impact, sans-serif'; g.fillText('EXIT', x + w / 2 - 8, -79);
     },
     picture(g, L, r) {
       const w = Math.min(L - 20, 44), x = (L - w) / 2; frame(g, x, 44, w, 72, '#5a3e2a');
@@ -192,7 +192,7 @@
     sign(g, L, r, pal) {
       const txt = pal.sign || 'OFFICE', w = Math.min(L - 10, txt.length * 6 + 14), x = (L - w) / 2;
       R(g, x - 1, -79, w + 2, 18, INK); R(g, x, -78, w, 16, '#f4f2ea'); R(g, x, -78, w, 3, pal.accent || '#2a5aa8');
-      g.fillStyle = INK; g.font = '700 7px monospace'; g.fillText(txt, x + 6, -66);
+      g.fillStyle = INK; g.font = '11px "Jersey 10", Impact, sans-serif'; g.fillText(txt, x + 6, -66);
     },
     vent(g, L) { const x = L / 2 - 14; R(g, x - 1, -86, 30, 12, INK); R(g, x, -85, 28, 10, '#c9ccc4'); for (let i = 0; i < 4; i++) R(g, x + 2, -83 + i * 2.4, 24, 1, '#7d8288'); },
     plain() {},
@@ -441,7 +441,7 @@
           if (o.glass) g.restore();
           if (hitK > 0) g.restore();
         }
-        if (o.drink && !o.drunk) { const pl = DD.player; if (pl && !pl.dead && !fPrompted(pl) && Math.hypot(pl.x - (o.x + o.w / 2), pl.y - (o.y + o.h / 2)) < 1.5) { const t2 = P(o.x + o.w / 2, o.y + o.h / 2, 90), full = pl.hp >= pl.maxHp, msg = full ? 'NOT THIRSTY' : '[F] DRINK +' + (1 + (pl.stats.coffeeBonus || 0)) + ' HP'; g.font = '9px "Press Start 2P", monospace'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#0b0e14'; g.strokeText(msg, t2[0], t2[1]); g.fillStyle = full ? '#aab' : '#cfeaff'; g.fillText(msg, t2[0], t2[1]); } }
+        if (o.drink && !o.drunk) { const pl = DD.player; if (pl && !pl.dead && !fPrompted(pl) && Math.hypot(pl.x - (o.x + o.w / 2), pl.y - (o.y + o.h / 2)) < 1.5) { const t2 = P(o.x + o.w / 2, o.y + o.h / 2, 90), full = pl.hp >= pl.maxHp, msg = full ? 'NOT THIRSTY' : '[F] DRINK +' + (1 + (pl.stats.coffeeBonus || 0)) + ' HP'; g.font = '15px "Jersey 10", Impact, sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#0b0e14'; g.strokeText(msg, t2[0], t2[1]); g.fillStyle = full ? '#aab' : '#cfeaff'; g.fillText(msg, t2[0], t2[1]); } }
         break;
       }
       case 'sprite': {
@@ -453,9 +453,9 @@
           g.fillStyle = INK; g.fillRect(c[0] - 4, c[1] - 4, 8, 8); g.fillStyle = on ? '#ff3a2a' : '#6a1a14'; g.fillRect(c[0] - 3, c[1] - 3, 6, 6);
           for (let i = 0; i < 3; i++) { const ph = (tNow * 0.9 + i / 3 + o.v) % 1, px = c[0] + 10 + ph * 16, py = c[1] + 2 + ph * ph * 22; g.save(); g.translate(px, py); g.rotate(ph * 4 + i); g.fillStyle = INK; g.fillRect(-4, -3, 8, 6); g.fillStyle = '#f4f1e6'; g.fillRect(-3, -2, 6, 4); g.restore(); }
           const t2 = P(o.x + o.w / 2, o.y + o.h / 2, (IMG[o.spr] ? IMG[o.spr].d.h : 60) + 16 + Math.sin(tNow * 3) * 2);
-          g.font = '8px "Press Start 2P", monospace'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = INK; g.strokeText('PAPER JAM', t2[0], t2[1]); g.fillStyle = '#ffd35a'; g.fillText('PAPER JAM', t2[0], t2[1]);
+          g.font = '14px "Jersey 10", Impact, sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = INK; g.strokeText('PAPER JAM', t2[0], t2[1]); g.fillStyle = '#ffd35a'; g.fillText('PAPER JAM', t2[0], t2[1]);
         }
-        if (/cooler/.test(o.spr) && !/wreck/.test(o.spr) && !o.drunk) /* wcooler props too: F already worked on them */ { const pl = DD.player; if (pl && !pl.dead && !fPrompted(pl) && Math.hypot(pl.x - (o.x + o.w / 2), pl.y - (o.y + o.h / 2)) < 1.5) { const t2 = P(o.x + o.w / 2, o.y + o.h / 2, 84), full = pl.hp >= pl.maxHp, msg = full ? 'NOT THIRSTY' : '[F] DRINK +' + (1 + (pl.stats.coffeeBonus || 0)) + ' HP'; g.font = '9px "Press Start 2P", monospace'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#0b0e14'; g.strokeText(msg, t2[0], t2[1]); g.fillStyle = full ? '#aab' : '#cfeaff'; g.fillText(msg, t2[0], t2[1]); } }
+        if (/cooler/.test(o.spr) && !/wreck/.test(o.spr) && !o.drunk) /* wcooler props too: F already worked on them */ { const pl = DD.player; if (pl && !pl.dead && !fPrompted(pl) && Math.hypot(pl.x - (o.x + o.w / 2), pl.y - (o.y + o.h / 2)) < 1.5) { const t2 = P(o.x + o.w / 2, o.y + o.h / 2, 84), full = pl.hp >= pl.maxHp, msg = full ? 'NOT THIRSTY' : '[F] DRINK +' + (1 + (pl.stats.coffeeBonus || 0)) + ' HP'; g.font = '15px "Jersey 10", Impact, sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#0b0e14'; g.strokeText(msg, t2[0], t2[1]); g.fillStyle = full ? '#aab' : '#cfeaff'; g.fillText(msg, t2[0], t2[1]); } }
         break;
       }
       case 'array': { // broadcasting array: equipment cabinet, mast, two PA horns, a red beacon; rings when it is about to pulse
@@ -470,7 +470,7 @@
         g.fillStyle = INK; g.fillRect(tp[0] - 4, tp[1] - 5, 8, 7); g.fillStyle = on ? '#ff3a2a' : '#6a1a14'; g.fillRect(tp[0] - 3, tp[1] - 4, 6, 5);
         if (warn) { g.strokeStyle = 'rgba(201,162,255,0.8)'; g.lineWidth = 2; for (let k = 0; k < 3; k++) { const rr = 10 + k * 9 + ((tNow * 40) % 9); g.beginPath(); g.ellipse(b1[0], b1[1] + 14, rr, rr * 0.5, 0, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); } }
         if (o.hp < o.maxHp) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(b0[0] - 10, b0[1] - 22, 20 * (1 - o.hp / o.maxHp), 3); }
-        const t2 = P(cx, cy, zt + 22 + Math.sin(tNow * 3) * 2); g.font = '8px "Press Start 2P", monospace'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = INK; g.strokeText('ON AIR', t2[0], t2[1]); g.fillStyle = '#ff6a5a'; g.fillText('ON AIR', t2[0], t2[1]);
+        const t2 = P(cx, cy, zt + 22 + Math.sin(tNow * 3) * 2); g.font = '14px "Jersey 10", Impact, sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = INK; g.strokeText('ON AIR', t2[0], t2[1]); g.fillStyle = '#ff6a5a'; g.fillText('ON AIR', t2[0], t2[1]);
         break;
       }
       case 'partition': { // teal fabric cubicle panel with a cream frame
@@ -627,7 +627,7 @@
         if (brew > 0 || on) { g.globalAlpha = 0.5; for (let i = 0; i < 3; i++) { const ph = (tNow * 0.8 + i / 3) % 1; g.fillStyle = '#f4f6f8'; g.beginPath(); g.arc(Math.sin(tNow * 2 + i * 2) * 4, -40 - ph * 22, 2.5 + ph * 3.5, 0, TAU); g.fill(); } g.globalAlpha = 1; }
         // charges live in the prompt (a pip strip under the machine read as a broken health bar); steam = still has beans
         const pl = DD.player; if (pl && Math.hypot(pl.x - (x + w / 2), pl.y - (y + h / 2)) < 2.1 && !pl.dead && !fPrompted(pl) && !coolerInReach(pl)) {
-          g.font = '10px "Press Start 2P", monospace'; g.textAlign = 'center'; g.strokeStyle = '#0b0e14'; g.lineWidth = 4;
+          g.font = '17px "Jersey 10", Impact, sans-serif'; g.textAlign = 'center'; g.strokeStyle = '#0b0e14'; g.lineWidth = 4;
           const msg = o.charges <= 0 ? 'OUT OF BEANS' : pl.hp >= pl.maxHp ? 'FULLY CAFFEINATED' : '[F] BREW +3 HP  (' + o.charges + ' LEFT)'; g.strokeText(msg, 0, -66); g.fillStyle = '#ffe9b0'; g.fillText(msg, 0, -66);
         }
         g.restore();

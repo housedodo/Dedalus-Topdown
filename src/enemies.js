@@ -36,7 +36,7 @@
   const walk = (e, ang, speed, dt) => DD.world.move(e, Math.cos(ang) * speed * dt, Math.sin(ang) * speed * dt);
   // chasing: route via the stairs when the player is on the other level, side-step whatever we keep bumping into
   // melee only starts when attacker and player are on the same level (no lunging into the mezzanine railing)
-  const sameLevel = (e) => { const W = DD.world, P = DD.player; return !W.tiers.length || Math.abs(W.elevAt(e.x, e.y) - W.elevAt(P.x, P.y)) < 8; };
+  const sameLevel = (e) => { const W = DD.world, P = DD.player; return (!W.tiers.length || Math.abs(W.elevAt(e.x, e.y) - W.elevAt(P.x, P.y)) < 8) && !e.needNav; }; // needNav: furniture is in the way, walk round it before swinging
   const chase = (e, ang, speed, dt) => { // only counts as stuck when we barely moved (sliding along a railing is fine)
     const P = DD.player, x0 = e.x, y0 = e.y, a = DD.world.steer(e, ang, P.x, P.y), b = walk(e, a, speed, dt);
     DD.world.noteBlocked(e, b && Math.hypot(e.x - x0, e.y - y0) < speed * dt * 0.35, dt); return b;
@@ -257,8 +257,15 @@
     return false;
   }
 
+  E.rescue = function () { // last-wave stall: put every straggler on a reachable spot a few tiles from the player
+    for (const e of E.list) if (!e.dead && e.def.role !== 'Boss' && !e.busy) { const p = DD.world.randomFreePoint(5, 2, DD.player); e.x = p.x; e.y = p.y; e.stuck = 0; e.detourT = 0; DD.fx.puff(p.x, p.y, '#8a7a6a', 6, 3, 0.5, 6); }
+  };
   E.update = function (dt) {
     const P = DD.player, list = E.list;
+    { const W = DD.world, m = W.edge; for (const e of list) if (!e.dead) { // nothing ever ends up outside the map or stays inside solid ground
+    e.x = DD.clamp(e.x, m, W.w - m); e.y = DD.clamp(e.y, m, W.h - m);
+    if (e.def.role !== 'Boss' && W.hitsObstacle(e.x, e.y, 0.05)) { e.inSolid = (e.inSolid || 0) + dt; if (e.inSolid > 0.6) { W.unstick(e); e.inSolid = 0; } } else e.inSolid = 0;
+  } }
     E.ringT = (E.ringT || 0) - dt;
     if (E.ringT <= 0) { E.ringT = CFG().ringEvery; assignRing(); }
     for (const e of list) {

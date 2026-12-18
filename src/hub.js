@@ -69,6 +69,8 @@
       o.draw = drawNpc; W.obstacles.push(o); return o;
     });
     DD.enemies.clear(); DD.combat.clear(); DD.hazards.reset(); DD.fx.reset(); DD.input.reset(); DD.loot.reset(); DD.props.reset(); DD.bosses.reset(); DD.sideroom.reset();
+    G.timeScale = 1; G.slowT = 0; G.deadT = 0; G.mods = []; // a death leaves 0.3x slow motion and the old run's state behind
+    P.bonusHp = 0; P.donuts = 0; P.lunches = 0; P.redTape = []; P.reset();
     P.dead = false; P.x = def.spawn ? W.spawn.x : W.w / 2; P.y = def.spawn ? W.spawn.y : W.h / 2 + 3.4; P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.invuln = 0.5; P.iframe = 0; P.vx = P.vy = 0;
     W.resolve(P); DD.render.buildGround(); DD.live.reset(W);
     dir.state = 'clear'; dir.def = def; dir.queue = []; dir.markers = []; dir.wave = -1;

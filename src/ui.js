@@ -150,9 +150,9 @@
       const heatBtn = $('btn-heat'), healBtn = $('btn-heal');
       heatBtn.textContent = G.heat >= D.run.maxHeat ? 'Overtime Clause (max Heat)' : 'Sign Overtime Clause: Heat ' + G.heat + ' → ' + (G.heat + 1);
       heatBtn.disabled = G.heat >= D.run.maxHeat;
-      healBtn.textContent = 'Facilities repair: +1 HP (' + D.run.healCost + ')';
+      healBtn.textContent = 'Facilities repair: +' + D.run.healAmt + ' HP ($' + D.run.healCost + ')';
       healBtn.disabled = DD.player.sev < D.run.healCost || DD.player.hp >= DD.player.maxHp;
-      $('bp-heat').textContent = G.heat ? 'Heat ' + G.heat + ': +' + Math.round(G.heat * D.run.heatThreat * 100) + '% enemies, +' + G.heat * 25 + '% Budget, rarer updates.' : 'No Overtime Clause signed.';
+      $('bp-heat').textContent = G.heat ? 'Heat ' + G.heat + ': +' + Math.round(G.heat * D.run.heatThreat * 100) + '% enemies, +' + G.heat * 25 + '% Budget, better updates.' : 'No Overtime Clause signed.';
     };
     const art = (k) => (DD.uiArt && DD.uiArt[k]) || '';
     $('bp-cards').innerHTML = ctx.options.map((b, i) => {
@@ -163,7 +163,7 @@
     }).join('');
     $('bp-cards').querySelectorAll('.card').forEach((el) => el.addEventListener('click', () => { DD.audio.play('ui'); UI.hide(); ctx.onChoose(ctx.options[+el.dataset.i]); }));
     $('btn-heat').onclick = () => { G.heat = Math.min(D.run.maxHeat, G.heat + 1); DD.audio.play('alarm'); render(); };
-    $('btn-heal').onclick = () => { if (DD.player.sev >= D.run.healCost && DD.player.hp < DD.player.maxHp) { DD.player.sev -= D.run.healCost; DD.player.hp++; DD.audio.play('pick'); render(); } };
+    $('btn-heal').onclick = () => { if (DD.player.sev >= D.run.healCost && DD.player.hp < DD.player.maxHp) { DD.player.sev -= D.run.healCost; DD.player.hp = Math.min(DD.player.maxHp, DD.player.hp + D.run.healAmt); DD.audio.play('pick'); render(); } };
     rewardPick = (i) => { if (ctx.options[i]) { UI.hide(); ctx.onChoose(ctx.options[i]); } };
     render(); UI.show('blueprint');
   };

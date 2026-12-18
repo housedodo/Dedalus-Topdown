@@ -16,5 +16,5 @@ html = html.replace(/<!doctype html>\s*/i, '').replace(/<\/?html[^>]*>/gi, '').r
   .replace(/<meta charset[^>]*>\s*/i, '').replace(/<meta name="viewport"[^>]*>\s*/i, '');
 // the charset goes back in as the very first bytes: opened straight from disk (dist/) a file without it lets the browser
 // guess the encoding, and about one launch in seven showed "Â·" for "·". Under the Artifact wrapper it is a harmless repeat.
-fs.writeFileSync(out, '<meta charset="utf-8">\n' + html.trim() + '\n');
+fs.writeFileSync(out, '<!DOCTYPE html>\n<meta charset="utf-8">\n' + html.trim() + '\n');
 console.log('wrote', out, (html.length / 1024).toFixed(1) + ' KB');

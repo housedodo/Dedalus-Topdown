@@ -42,7 +42,7 @@
       threatPerDepth: 0.14,        // +14% threat budget per floor beyond the first
       heatThreat: 0.3,             // +30% threat per Heat level
       maxAlive: 14,                // concurrent enemy cap (readability + performance)
-      healCost: 15,                // Budget for +1 HP at Facilities desk
+      healCost: 15, healAmt: 2,    // Budget for +2 HP at Facilities desk (coffee is $10 for 3 but only after a floor; this works any time)
       maxHeat: 3,
     },
 
@@ -76,7 +76,7 @@
 
     // ───────────────────────── PLAYER ─────────────────────────
     player: {
-      hp: 10, speed: 6.4, radius: 0.32, invuln: 1.3, buffer: 0.14, comboReset: 0.55,
+      hp: 10, speed: 6.4, moveCap: 0.5, radius: 0.32, invuln: 1.3, buffer: 0.14, comboReset: 0.55,
       dash: { charges: 2, time: 0.18, dist: 4.4, iframes: 0.15, recharge: 1.1, strikeWindow: 0.4 },
       charge: { moveMul: 0.45, full: 0.45 },
       stapler: { cd: 3.0, count: 3, spread: 0.26, speed: 16, dmg: 1, life: 0.75 },
@@ -121,7 +121,7 @@
         dashStrike: { dmgMul: 1.5, rangeAdd: 0.4, arcAdd: deg(20), lunge: 2.2, poiseAdd: 2 },
       },
       heavyStapler: {
-        name: 'Heavy Stapler', style: 'stagger', icon: 'w_stapler', arc: ['150,160,176', '230,236,244'], cost: 60,
+        name: 'Heavy Stapler', style: 'stagger', icon: 'w_stapler', arc: ['150,160,176', '230,236,244'], cost: 75,
         desc: 'Short, punchy, high stagger. Crisp hit-stop and recoil.',
         light: [
           { startup: 0.07, active: 0.07, recover: 0.20, range: 1.7, arc: deg(95), dmg: 2, lunge: 0.6, kb: 0.9, hitstop: 0.08, shake: 3, poise: 3, hitstun: 0.5, recoil: 0.25 },
@@ -155,7 +155,7 @@
         dashStrike: { dmgMul: 1.5, rangeAdd: 0.3, arcAdd: deg(30), lunge: 2.2, poiseAdd: 2 },
       },
       phoneCord: {
-        name: 'Corded Telephone', style: 'whip', icon: 'w_phone', arc: ['70,84,104', '170,190,214'], cost: 50,
+        name: 'Corded Telephone', style: 'whip', icon: 'w_phone', arc: ['70,84,104', '170,190,214'], cost: 45,
         desc: 'A long, thin lash. The receiver end hits hardest. RMB yanks a target to you and stuns it.',
         light: [
           { startup: 0.09, active: 0.07, recover: 0.20, range: 3.4, arc: deg(36), dmg: 1, lunge: 0.2, kb: 0.4, hitstop: 0.05, shake: 2, poise: 1, hitstun: 0.32, sweet: { from: 0.7, mul: 1.75, text: 'RING!' } },
@@ -250,7 +250,7 @@
       //    Two phases each: the second starts at boss.phase2 (fraction of HP) with a banner. All attacks telegraph on the floor.
       linda: { // Linda Sterling (sheet 07, src/bossart.js): desk-bound at reception, then out on the floor
         name: 'Linda Sterling', role: 'Boss', ai: 'linda', shape: 'boss', color: '#9a4a5e', title: 'Head of Reception — Linda Sterling',
-        hp: 64, r: 0.85, speed: 2.6, cost: 10, sev: 45, poise: 14, kbResist: 0.95, hgt: 86, gore: '#8a1f2a', paper: true,
+        hp: 80, r: 0.85, speed: 2.6, cost: 10, sev: 45, poise: 20, kbResist: 0.95, hgt: 86, gore: '#8a1f2a', paper: true,
         boss: { floor: 1, face: 'linda_face', art: 'linda', line: 'Do you have an appointment? You do not have an appointment.', phase2: 0.5,
                 p2: 'LINDA LEAVES THE DESK', p2sub: 'Overtime enforcement is now in effect', p2line: 'THAT IS IT. I am coming OVER there.',
                 frames: { desk: 'linda_desk', alarm: 'linda_alarm', idle: 'linda_throw', throw: 'linda_throw', slam: 'linda_slam', down: 'linda_down' } },
@@ -272,21 +272,21 @@
       },
       gary: {
         name: 'Gary', role: 'Boss', ai: 'gary', shape: 'boss', color: '#7a6a4a', title: 'Regional Facilities Manager — Gary',
-        hp: 78, r: 0.95, speed: 2.4, cost: 10, sev: 50, poise: 16, kbResist: 0.95, hgt: 86, gore: '#8a1f2a',
+        hp: 98, r: 0.95, speed: 2.4, cost: 10, sev: 50, poise: 23, kbResist: 0.95, hgt: 86, gore: '#8a1f2a',
         boss: { floor: 2, face: 'gary_face', line: 'Who tracked toner across MY carpet?', phase2: 0.5, p2: 'THE BUFFER GOT AWAY FROM HIM', p2sub: 'Runaway floor buffer — watch the puddles',
                 frames: { ride: 'gary_ride', idle: 'gary_ride', rush: 'gary_rush', wrench: 'gary_wrench', foot: 'gary_wrench', stun: 'gary_down', down: 'gary_down' } },
         gary: { rushWind: 0.9, rushSpeed: 11, rushTime: 1.1, rushW: 1.7, puddleEvery: 0.55, puddleLife: 9, wrenchRange: 2.7, wrenchArc: deg(120), wrenchWind: 0.6, signCd: 3.2, stun: 1.3, buffer: { speed: 6.5, r: 0.9, dmg: 1 }, dmg: 1, rushDmg: 2 },
       },
       kane: {
         name: 'Mrs. Kane', role: 'Boss', ai: 'kane', shape: 'boss', color: '#5a3a7a', title: 'Director of Human Resources — Mrs. Kane',
-        hp: 72, r: 0.8, speed: 2.9, cost: 10, sev: 55, poise: 15, kbResist: 0.95, hgt: 84, gore: '#a98be0', paper: true,
+        hp: 90, r: 0.8, speed: 2.9, cost: 10, sev: 55, poise: 21, kbResist: 0.95, hgt: 84, gore: '#a98be0', paper: true,
         boss: { floor: 3, face: 'kane_face', line: 'This conversation is being documented.', phase2: 0.5, p2: 'MANDATORY TRAINING', p2sub: 'Dash through the sound waves',
                 frames: { idle: 'kane_point', mega: 'kane_mega', point: 'kane_point', binder: 'kane_binder', double: 'kane_double', down: 'kane_down' } },
         kane: { keepD: 6.5, megaWind: 0.9, megaRange: 7.5, megaArc: deg(55), push: 3.2, pointWind: 0.8, adds: ['siren', 'intern'], maxAdds: 4, binderR: 2.5, binderWind: 0.8, ringEvery: 7, ringSpeed: 6, ringW: 0.7, ringR: 13, dmg: 1 },
       },
       sterling: {
         name: 'Mr. Sterling', role: 'Boss', ai: 'sterling', shape: 'boss', color: '#2a3a5a', title: 'VP of Hunting — Mr. Sterling',
-        hp: 90, r: 0.95, speed: 3.1, cost: 12, sev: 70, poise: 18, kbResist: 0.95, hgt: 88, gore: '#7a1c24', paper: true,
+        hp: 112, r: 0.95, speed: 3.1, cost: 12, sev: 70, poise: 26, kbResist: 0.95, hgt: 88, gore: '#7a1c24', paper: true,
         boss: { floor: 4, face: 'sterl_face', line: 'Let\'s circle back. Then let\'s circle you.', phase2: 0.5, p2: 'HOSTILE TAKEOVER', p2sub: 'Security is on the way up',
                 frames: { idle: 'sterl_stand', cwind: 'sterl_charge', charge: 'sterl_charge', slam: 'sterl_slam', spin: 'sterl_spin', stun: 'sterl_stand', down: 'sterl_down' } },
         sterling: { cd: 1.0, chargeWind: 1.0, chargeSpeed: 16, stun: 1.5, slamWind: 0.75, slamR: 2.7, spinTime: 2.2, spinR: 1.7, spinSpeed: 3.4, dmg: 1, chargeDmg: 2 },
@@ -380,7 +380,7 @@
         // walled with one door that opens for whoever walks up. Three test rigs (sheet-16 racks) break open for cash.
         // The id stays 'tartarus' for saves and QA.
         set: 'qalabs', size: { w: 31, h: 33 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 8,
-        spawn: { x: 13.5, y: 9.0 }, bossAt: { x: 9.0, y: 20.0 },
+        spawn: { x: 13.5, y: 9.0 }, bossAt: { x: 5.6, y: 17.6 }, // open floor beside the cubicle banks (was inside cu_f)
         spots: { exit: { wall: 'a', t: 14.3, door: 'exit', art: 'exit' } }, // the DEBUG DEPT. double door on the back wall
         palette: { carpet: '#3e4e5e', trim: '#8a5a34', wall: '#e8dcc0', wallB: '#d8ccb0', edge: '#c8bca0', base: '#232a33', partition: '#b0a68e', wood: '#8a5a34', sun: '220,235,255' },
         decor: {},
@@ -401,7 +401,7 @@
     // Numbers are scaled to a 10-HP game (the sheet's "$10 heal 5" would be half a health bar here).
     lunch: {
       coffee: { cost: 10, heal: 3 },                  // vending machine or counter: instant heal + steam
-      lunch:  { cost: 25, maxHp: 1, heal: 1 },        // ORDER LUNCH: +1 max HP (also heals 1)
+      lunch:  { cost: 25, maxHp: 1, heal: 1, step: 10, max: 4 }, // ORDER LUNCH: +1 max HP (also heals 1). Price climbs by `step` per order, `max` orders a run
       donut:  { cost: 12, speed: 0.06, max: 3 },      // BUY DONUT: +6% move speed, up to 3 a run
       specialCost: { common: 30, rare: 55, epic: 85 }, // daily specials = benefits off the review list
       weaponStock: 1, utilityStock: 1,                // "behind the counter": one primary + one utility you don't own
@@ -445,7 +445,7 @@
         { id: 'thermos', name: 'Company Thermos',  icon: 'coffeepot', desc: '+1 dash charge.', base: 220, max: 1, mods: { dashCharges: 1 } },
       ],
       starters: [ // Commendation Board: starting primary for the next shift
-        { id: 'posterClub', cost: 0 }, { id: 'heavyStapler', cost: 3 }, { id: 'phoneCord', cost: 6 },
+        { id: 'posterClub', cost: 0 }, { id: 'clipboard', cost: 3 }, { id: 'banner', cost: 4 }, { id: 'phoneCord', cost: 4 }, { id: 'tapeFlail', cost: 5 }, { id: 'heavyStapler', cost: 6 },
       ],
       stevie: [ // Stevie off the clock: permanent lunch buffs (Severance)
         { id: 'refill',   name: 'Free Refill',       icon: 'i_coffee', desc: 'The first coffee of every lunch break is on the house.', cost: 80 },
@@ -531,10 +531,10 @@
         ] },
       server: { floors: 2, audit: 0.5, auditBudget: 8, // Red Tape lasts this many floors; audit = chance IT storms in after the exploit
         exploits: [
-          { id: 'sx_overclock', name: 'Overclocked Hardware', icon: 'postertube', benefit: 'offense', tag: 'IT', rarity: 'epic', desc: '+50% attack damage.', mods: { lightDmg: 0.5, heavyDmg: 0.5 } },
+          { id: 'sx_overclock', name: 'Overclocked Hardware', icon: 'postertube', benefit: 'offense', tag: 'IT', rarity: 'epic', desc: '+40% attack damage.', mods: { lightDmg: 0.4, heavyDmg: 0.4 } },
           { id: 'sx_root',      name: 'Root Access',          icon: 'thermos',    benefit: 'mobility', tag: 'IT', rarity: 'epic', desc: '+2 dash charges.', mods: { dashCharges: 2 } },
           { id: 'sx_flood',     name: 'Packet Flood',         icon: 'w_staplerf', benefit: 'offense', tag: 'IT', rarity: 'epic', desc: 'Stapler fires +4 staples that pierce 2.', mods: { staples: 4, pierce: 2 } },
-          { id: 'sx_priv',      name: 'Privilege Escalation', icon: 'badge',      benefit: 'offense', tag: 'Finance', rarity: 'epic', desc: '+35% crit chance.', mods: { crit: 0.35 } },
+          { id: 'sx_priv',      name: 'Privilege Escalation', icon: 'badge',      benefit: 'offense', tag: 'Finance', rarity: 'epic', desc: '+30% crit chance.', mods: { crit: 0.3 } },
         ],
         redTape: [
           { id: 'rt_audit',  name: 'Compliance Audit',   desc: '-20% max HP.', mods: { maxHpPct: -0.2 } },
@@ -591,7 +591,7 @@
       { id: 'letterhead', name: 'Priority Patch', benefit: 'offense', icon: 'tie', slot: 'System Update',  tag: 'HR',   rarity: 'common', desc: 'Light attacks deal +25% damage.', mods: { lightDmg: 0.25 } },
       { id: 'rush',       name: 'Hot Deploy', benefit: 'mobility', icon: 'thermos',       slot: 'System Update',    tag: 'IT',  rarity: 'common', desc: 'Dashing through enemies deals 1 damage.', mods: { dashDamage: 1 } },
       { id: 'thirdwing',  name: 'Extra Thread Pool', benefit: 'mobility', icon: 'thermos',          slot: 'System Update',    tag: 'IT',  rarity: 'rare',   desc: '+1 dash charge.', mods: { dashCharges: 1 } },
-      { id: 'tailwind',   name: 'Cache Warmup', benefit: 'mobility', icon: 'mug',       slot: 'System Update',    tag: 'IT',  rarity: 'common', desc: 'Dash charges recover 30% faster.', mods: { dashRecharge: -0.3 } },
+      { id: 'tailwind',   name: 'Cache Warmup', benefit: 'mobility', icon: 'mug',       slot: 'System Update',    tag: 'IT',  rarity: 'common', desc: 'Dash recharge time -30%.', mods: { dashRecharge: -0.3 } },
       { id: 'hardlanding',name: 'Rollback Strike', benefit: 'mobility', icon: 'thermos',        slot: 'System Update',    tag: 'IT',  rarity: 'common', desc: 'Dash Strikes deal +60% damage.', mods: { dashStrike: 0.6 } },
       { id: 'meltedwax',  name: 'Thermal Throttle', benefit: 'offense', icon: 'postertube',          slot: 'System Update',  tag: 'Facilities',    rarity: 'common', desc: 'Hits set enemies burning (1.5 dmg/sec for 2.5s).', mods: { burnDps: 1.5 } },
       { id: 'waxseal',    name: 'Overclock', benefit: 'offense', icon: 'postertube',            slot: 'System Update',  tag: 'Facilities',    rarity: 'rare',   desc: 'Heavy attacks +50% damage and burn harder.', mods: { heavyDmg: 0.5, burnDps: 1 } },
@@ -604,13 +604,13 @@
       { id: 'bulk',       name: 'Batch Service', benefit: 'offense', icon: 'stapler',          slot: 'Service',   tag: 'Facilities',   rarity: 'rare',   desc: 'Stapler fires +2 staples that pierce 1 enemy.', mods: { staples: 2, pierce: 1 } },
       { id: 'standing',   name: 'Turbo Boost', benefit: 'mobility', icon: 'thermos',       slot: 'System Update', tag: 'IT',  rarity: 'common', desc: '+12% move speed.', mods: { moveSpeed: 0.12 } },
       // the three Performance Review headliners from the UI sheet (numbers scaled to a 10-HP game)
-      { id: 'coffeerefill', name: 'Coffee Refill',          benefit: 'mobility', icon: 'mug',        sub: 'Stamina boost', slot: 'Benefit', tag: 'IT', rarity: 'common', desc: '+25% dash stamina recovery. Increased caffeine absorption: shorter cooldown on your roll.', mods: { dashRecharge: -0.25 } },
+      { id: 'coffeerefill', name: 'Coffee Refill',          benefit: 'mobility', icon: 'mug',        sub: 'Stamina boost', slot: 'Benefit', tag: 'IT', rarity: 'common', desc: 'Dash recharge time -25%. Increased caffeine absorption: shorter cooldown on your roll.', mods: { dashRecharge: -0.25 } },
       { id: 'postertube',   name: 'Reinforced Poster Tube', benefit: 'offense',  icon: 'postertube', sub: 'Damage boost',  slot: 'Benefit', tag: 'Facilities',    rarity: 'common', desc: '+35% poster swing damage and more knockback. Heavy-duty archival mailing tube.', mods: { lightDmg: 0.35, kb: 0.35 } },
       { id: 'lanyard',      name: 'Lanyard Badge Pass',     benefit: 'defense',  icon: 'badge',      sub: 'Health / shield', slot: 'Benefit', tag: 'Legal', rarity: 'rare', desc: '+2 max HP, 10% chance to shrug off a hit, and the first hit each wave is blocked. Access level upgraded.', mods: { maxHp: 2, resist: 0.1, waveShield: 1 } },
       { id: 'firstaid',     name: 'First-Aid Cabinet',      benefit: 'defense',  icon: 'lanyard',    sub: 'Recovery', slot: 'Benefit', tag: 'HR', rarity: 'common', desc: 'Coffee machines and water coolers restore +1 HP more.', mods: { coffeeBonus: 1 } },
       { id: 'espresso',   name: 'Overnight Build', benefit: 'offense', icon: 'mug',         slot: 'System Update', tag: 'IT',   rarity: 'epic',   desc: '+18% attack speed.', mods: { attackSpeed: 0.18 } },
       // department statuses (systems.js)
-      { id: 'hr_warning', name: 'Formal Warning',     benefit: 'offense', icon: 'stamp',     slot: 'System Update', tag: 'HR',         rarity: 'common', desc: 'Hits write enemies up. At 3 write-ups they are Terminated for 4 damage.', mods: { writeUp: 1, termDmg: 4 } },
+      { id: 'hr_warning', name: 'Formal Warning',     benefit: 'offense', icon: 'stamp',     slot: 'System Update', tag: 'HR',         rarity: 'common', desc: 'Hits write enemies up. At 4 write-ups they are Terminated for 3 damage.', mods: { writeUp: 1, termDmg: 3 } },
       { id: 'hr_trail',   name: 'Paper Trail',        benefit: 'offense', icon: 'stamp',     slot: 'System Update', tag: 'HR',         rarity: 'rare',   desc: 'Heavy attacks write up twice. Terminations deal +3.', mods: { writeUpHeavy: 1, termDmg: 3 } },
       { id: 'hr_exit',    name: 'Exit Paperwork',     benefit: 'defense', icon: 'lanyard',   slot: 'System Update', tag: 'HR',         rarity: 'rare',   desc: 'Each Termination has a 30% chance to heal 1 HP.', mods: { termHeal: 0.3 } },
       { id: 'it_packet',  name: 'Packet Loss',        benefit: 'offense', icon: 'keycard',   slot: 'System Update', tag: 'IT',         rarity: 'common', desc: '25% of hits jump to 2 nearby enemies for 1 damage.', mods: { chainChance: 0.25, chainN: 2, chainDmg: 1 } },
@@ -623,6 +623,19 @@
       { id: 'le_object',  name: 'Objection!',         benefit: 'defense', icon: 'padlock',   slot: 'System Update', tag: 'Legal',      rarity: 'rare',   desc: 'A Close Call or a perfect guard sends every enemy bullet near you back.', mods: { reflect: 1 } },
       { id: 'le_cease',   name: 'Cease and Desist',   benefit: 'defense', icon: 'padlock',   slot: 'Service',       tag: 'Legal',      rarity: 'common', desc: 'Escalate puts everyone it hits On Hold: stunned for 1.5s.', mods: { holdOnEsc: 1.5 } },
       { id: 'le_injunct', name: 'Injunction',         benefit: 'mobility', icon: 'padlock',  slot: 'System Update', tag: 'Legal',      rarity: 'rare',   desc: 'Hits have a 15% chance to put enemies On Hold for 1s.', mods: { holdChance: 0.15 } },
+      // ── v2 additions (see docs/NEW_PERKS.md) ──
+      { id: 'fast_lane',   name: 'Fast Lane',          benefit: 'mobility', icon: 'thermos',   slot: 'System Update', tag: 'IT',         rarity: 'common', desc: 'Kills grant +30% move speed for 2s.', mods: { killHaste: 0.3 } },
+      { id: 'last_mile',   name: 'Last Mile Delivery', benefit: 'mobility', icon: 'thermos',   slot: 'System Update', tag: 'IT',         rarity: 'rare',   desc: 'Dash travels 25% farther.', mods: { dashDist: 0.25 } },
+      { id: 'ghost_proto', name: 'Ghost Protocol',     benefit: 'mobility', icon: 'keycard',   slot: 'System Update', tag: 'IT',         rarity: 'epic',   desc: 'Dashes keep you untouchable 0.12s longer.', mods: { dashIframes: 0.12 } },
+      { id: 'hr_flex',     name: 'Flex Time',          benefit: 'mobility', icon: 'stamp',     slot: 'System Update', tag: 'HR',         rarity: 'common', desc: '+8% move speed. Heal 1 HP after each floor.', mods: { moveSpeed: 0.08, healOnClear: 1 } },
+      { id: 'it_zeroday',  name: 'Zero-Day Exploit',   benefit: 'offense',  icon: 'keycard',   slot: 'System Update', tag: 'IT',         rarity: 'rare',   desc: 'The first hit on every enemy deals +3 damage.', mods: { opener: 3 } },
+      { id: 'fa_crunch',   name: 'Crunch Time',        benefit: 'offense',  icon: 'beacon',    slot: 'System Update', tag: 'Facilities', rarity: 'common', desc: '+30% damage while at half HP or less.', mods: { lowHpDmg: 0.3 } },
+      { id: 'fi_takeover', name: 'Hostile Takeover',   benefit: 'offense',  icon: 'cash',      slot: 'System Update', tag: 'Finance',    rarity: 'epic',   desc: 'Hits finish regular staff at or below 20% HP.', mods: { execute: 0.2 } },
+      { id: 'le_nda',      name: 'NDA',                benefit: 'defense',  icon: 'padlock',   slot: 'System Update', tag: 'Legal',      rarity: 'common', desc: 'After a hit you stay untouchable 0.5s longer.', mods: { hitInvuln: 0.5 } },
+      { id: 'le_clause',   name: 'Fine Print',         benefit: 'defense',  icon: 'padlock',   slot: 'System Update', tag: 'Legal',      rarity: 'rare',   desc: 'Block the first hit of every wave. 6% chance to shrug off a hit.', mods: { waveShield: 1, resist: 0.06 } },
+      { id: 'hr_wellness', name: 'Wellness Program',   benefit: 'defense',  icon: 'lanyard',   slot: 'System Update', tag: 'HR',         rarity: 'rare',   desc: 'Every 20 kills heal 1 HP.', mods: { killHeal: 1 } },
+      { id: 'fi_expense',  name: 'Expense Account',    benefit: 'defense',  icon: 'cash',      slot: 'System Update', tag: 'Finance',    rarity: 'common', desc: 'Start every floor with +$20.', mods: { floorCash: 20 } },
+      { id: 'fa_boots',    name: 'Steel-Toe Boots',    benefit: 'defense',  icon: 'beacon',    slot: 'System Update', tag: 'Facilities', rarity: 'common', desc: '+1 max HP and 8% chance to shrug off a hit.', mods: { maxHp: 1, resist: 0.08 } },
     ],
     rarityWeights: { common: 60, rare: 30, epic: 10 },
     // Performance Review: one card per benefit line, Hades style. Trim colours from the UI sheet.
@@ -639,7 +652,7 @@
     // updates from one department adds the set bonus below, and owning updates from two departments unlocks their
     // combo upgrade (duos) in Performance Reviews. Statuses are resolved in systems.js (DD.sys.onHit / onSlam / ...).
     departments: {
-      HR:         { name: 'Human Resources', color: '#e8829e', icon: 'stamp',   status: 'Written Up', blurb: 'Hits write enemies up. Three write-ups and they are Terminated.' },
+      HR:         { name: 'Human Resources', color: '#e8829e', icon: 'stamp',   status: 'Written Up', blurb: 'Hits write enemies up. Four write-ups and they are Terminated.' },
       IT:         { name: 'IT',              color: '#7fd0ff', icon: 'keycard', status: 'Packet Loss', blurb: 'Hits jump to nearby enemies. Dash and speed upgrades.' },
       Facilities: { name: 'Facilities',      color: '#ffb347', icon: 'beacon',  status: 'Slam',        blurb: 'Knock enemies into furniture. Burns and broken props hit harder.' },
       Finance:    { name: 'Finance',         color: '#9be08a', icon: 'cash',    status: 'Interest',    blurb: 'Budget becomes damage. Crits and kills pay.' },
@@ -647,11 +660,11 @@
     },
     tagColors: { HR: '#e8829e', IT: '#7fd0ff', Facilities: '#ffb347', Finance: '#9be08a', Legal: '#c9a2ff', Combo: '#ffe066' },
     tagBonuses: {
-      HR:         { 2: { desc: 'Terminations deal +2', mods: { termDmg: 2 } },           3: { desc: '+1 max HP, heal 1 after each floor', mods: { maxHp: 1, healOnClear: 1 } } },
-      IT:         { 2: { desc: 'Dash recharge 15% faster', mods: { dashRecharge: -0.15 } }, 3: { desc: '+10% jump chance, dash deals +1', mods: { chainChance: 0.1, dashDamage: 1 } } },
-      Facilities: { 2: { desc: 'Burn lasts 1.5s longer', mods: { burnTime: 1.5 } },        3: { desc: 'Slams +2, burn +1 dmg/sec', mods: { slamDmg: 2, burnDps: 1 } } },
-      Finance:    { 2: { desc: '+25% Budget', mods: { sev: 0.25 } },                       3: { desc: '+10% crit chance', mods: { crit: 0.1 } } },
-      Legal:      { 2: { desc: '5% chance to shrug off a hit', mods: { resist: 0.05 } },   3: { desc: 'Block the first hit of every wave', mods: { waveShield: 1 } } },
+      HR:         { 2: { desc: 'Terminations deal +2', mods: { termDmg: 2 } },           3: { desc: '+1 max HP, heal 1 after each floor', mods: { maxHp: 1, healOnClear: 1 } }, 4: { desc: 'Terminations deal +2 and may heal', mods: { termDmg: 2, termHeal: 0.2 } } },
+      IT:         { 2: { desc: 'Dash recharge 15% faster', mods: { dashRecharge: -0.15 } }, 3: { desc: '+10% jump chance, dash deals +1', mods: { chainChance: 0.1, dashDamage: 1 } }, 4: { desc: '+1 dash charge, +10% jump chance', mods: { dashCharges: 1, chainChance: 0.1 } } },
+      Facilities: { 2: { desc: 'Burn lasts 1.5s longer', mods: { burnTime: 1.5 } },        3: { desc: 'Slams +2, burn +1 dmg/sec', mods: { slamDmg: 2, burnDps: 1 } }, 4: { desc: 'Broken props hit 50% harder, slams +2', mods: { propDmg: 0.5, slamDmg: 2 } } },
+      Finance:    { 2: { desc: '+25% Budget', mods: { sev: 0.25 } },                       3: { desc: '+10% crit chance', mods: { crit: 0.1 } }, 4: { desc: '+10% crit chance, kills pay +$1', mods: { crit: 0.1, killPay: 1 } } },
+      Legal:      { 2: { desc: '5% chance to shrug off a hit', mods: { resist: 0.05 } },   3: { desc: 'Block the first hit of every wave', mods: { waveShield: 1 } }, 4: { desc: '5% shrug chance, hits may put enemies On Hold', mods: { resist: 0.05, holdChance: 0.1 } } },
     },
     // Combo upgrades: offered when you own at least one update from both departments (one card per review, 40%).
     duos: [
@@ -673,6 +686,7 @@
       { id: 'dept',   w: 6, icon: null,      label: 'Department review', desc: 'Two of the three packages come from {dept}.' },
       { id: 'budget', w: 2, icon: 'cash',    label: 'Budget bonus',      desc: '+$50 on top of the review.', cash: 50 },
       { id: 'health', w: 2, icon: 'lanyard', label: 'Health plan',       desc: '+1 max HP and heal 3.', maxHp: 1, heal: 3 },
+      { id: 'rare',   w: 1, icon: 'medal',   label: 'Executive review',  desc: 'Every package on offer is Rare or better.' },
       { id: 'combo',  w: 1, icon: 'medal',   label: 'Combo review',      desc: 'A combo upgrade is guaranteed if you qualify.', needDuo: true },
     ],
     roomTypes: {
@@ -700,7 +714,7 @@
       { id: 'standard',  name: 'Standard Layout',  desc: 'No changes. Facilities calls this "the control group".', threat: 0, sev: 0, walls: 'normal', rarityBoost: 0 },
       { id: 'open',      name: 'Open Floor Plan',  desc: 'Fewer walls. +25% enemies. +50% Budget.', threat: 0.25, sev: 0.5, walls: 'less', rarityBoost: 0 },
       { id: 'partition', name: 'Partitioned Wing', desc: 'More cover. 10% fewer enemies.', threat: -0.1, sev: 0, walls: 'more', rarityBoost: 0 },
-      { id: 'reorg',     name: 'Surprise Reorg',   desc: '+40% enemies. Updates are rarer and better.', threat: 0.4, sev: 0.2, walls: 'normal', rarityBoost: 1 },
+      { id: 'reorg',     name: 'Surprise Reorg',   desc: '+40% enemies. Updates are better: more rares and epics.', threat: 0.4, sev: 0.2, walls: 'normal', rarityBoost: 1 },
     ],
     daedalusLines: [
       'The floor plan is a suggestion. The ceiling tiles are a liability.',
