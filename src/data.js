@@ -579,7 +579,7 @@
         ],
       },
       {
-        id: 'ledger', name: 'Accounts Payable', tag: 'Floor 5', blurb: 'Net 90. Gross misconduct.',
+        id: 'ledger', fixtures: ['invoice','invoice','invoice','invoice','tube','card','card','card','safe','shredder'], name: 'Accounts Payable', tag: 'Floor 5', blurb: 'Net 90. Gross misconduct.',
         // a big painted level (assets/sets/accounts-mockup.webp, the Gemini painting upscaled 2x; docs/LEVEL_BUILD.md): library wing,
         // glass-walled offices, the open-plan ledger hall with the glass audit cube, and the vault wing. The plate is bigger than the
         // screen (view 1344x756), so the camera scrolls. Walls come from the plate's wall tops, props are cut out of it.
@@ -598,7 +598,7 @@
         ],
       },
       {
-        id: 'docket', name: 'Legal Department', tag: 'Floor 6', blurb: 'Objection. Overruled. Terminated.',
+        id: 'docket', fixtures: ['shelf','shelf','shelf2','gavel','locker'], name: 'Legal Department', tag: 'Floor 6', blurb: 'Objection. Overruled. Terminated.',
         // painted level, see docs/LEVEL_BUILD.md (assets/sets/legal-mockup.webp, view 1344x756, scrolling camera)
         set: 'legal', size: { w: 64, h: 64 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 14,
         spawn: { x: 27, y: 42 }, bossAt: { x: 38, y: 28 },
@@ -615,7 +615,7 @@
         ],
       },
       {
-        id: 'boilers', name: 'Sub-basement Mechanical', tag: 'Floor 7', blurb: 'Steam, sparks and severance.',
+        id: 'boilers', fixtures: ['valve','valve','valve','valve','fuse','dump'], name: 'Sub-basement Mechanical', tag: 'Floor 7', blurb: 'Steam, sparks and severance.',
         // painted level, see docs/LEVEL_BUILD.md (assets/sets/boiler-mockup.webp, view 1344x756, scrolling camera)
         set: 'boiler', size: { w: 64, h: 64 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 14,
         spawn: { x: 31, y: 40 }, bossAt: { x: 40, y: 15 },
@@ -632,7 +632,7 @@
         ],
       },
       {
-        id: 'suite', name: 'Executive Suite', tag: 'Floor 8', blurb: 'The corner office. The last stop.',
+        id: 'suite', fixtures: ['chute','door'], name: 'Executive Suite', tag: 'Floor 8', blurb: 'The corner office. The last stop.',
         // painted level, see docs/LEVEL_BUILD.md (assets/sets/suite-mockup.webp, view 1344x756, scrolling camera)
         set: 'suite', size: { w: 64, h: 64 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 14,
         spawn: { x: 27, y: 44 }, bossAt: { x: 23, y: 27.5 },

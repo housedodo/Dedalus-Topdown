@@ -199,3 +199,26 @@ the same cell size; the cutter only needs a regular grid.
 Send them back and I will cut them into `DD.iaArt` like sheet 16, then write the behaviour (the invoice fuse and blackout, pneumatic
 tube, safe and keycards, shredder, sliding shelves, gavel, evidence locker, the valve pressure system, fuse box, dumpster hiding,
 golden parachute and the corner-office route) and place them on the floor spots in `docs/LEVEL_DESIGNS_5_8.md`.
+
+---
+
+## Status: sheets 16–18 are in the game
+
+Art: `assets/sheets/interactive-*-sheet-16/17/18.jpg` → `tools/build_fixtures.py` → `src/fixart.js`. Rules: `src/fixtures.js` (`DD.fix`), listed per floor in `def.fixtures` in `src/data.js`. QA: `tools/qa/fixtures.js`.
+
+Positions are **not** the coordinates in this doc or `LEVEL_DESIGNS_5_8.md` (those were for 20×20 drafts). Each object is placed deterministically on free, reachable floor away from spawn, boss and exit, 5.5 tiles apart.
+
+| Object | Implemented | Approximation |
+|---|---|---|
+| Invoice stack ×4 | arms in fights, 6 s fuse, slap it for $5, else blast + 8 s blackout | – |
+| Pneumatic tube | $5 coin, refund $12 after 5 s, 20% jam | – |
+| Keycards ×3 + safe | walk over cards; 3 opens safe: $40 + 1 HP | – |
+| Shredder | clears sticky receipt, root, gag, debt marks; 25 s cooldown | no enemy "paper jam" effect |
+| Sliding shelves ×3 | warn, slide 3 tiles, shove + 1 damage | – |
+| Gavel | once: all enemies near-frozen for 1.5 s | – |
+| Evidence locker | once: one free perk re-route | not a free *perk*, a free re-roll |
+| Valves ×4 | shared pressure gauge, hold F to bleed, vents scald | – |
+| Fuse box | 10 s blackout, enemies slowed | enemies get slower, not less accurate |
+| Dumpster | hide 3 s: invulnerable, rooted, hidden | enemies do not lose track, you are just immune |
+| Golden parachute | press F twice: +$150 and the run ends as a win | – |
+| Corner-office door | $60 + full heal, once | does not skip a wave |

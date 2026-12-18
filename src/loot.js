@@ -58,6 +58,7 @@
       const cx = DD.clamp(P.x, o.x, o.x + o.w), cy = DD.clamp(P.y, o.y, o.y + o.h), d = Math.hypot(P.x - cx, P.y - cy);
       if (d < USE_R && d < bd) { bd = d; best = { type: o.use, o }; }
     }
+    if (DD.fix && DD.game.phase === 'floor') { const q = DD.fix.nearest(P); if (q && q.d < bd) { bd = q.d; best = { type: 'fix', f: q.f }; } }
     if (DD.sys) { const s = DD.sys.nearest(P); if (s && s.d < bd) { bd = s.d; best = { type: 'sys', s }; } } // fire alarm, memo, Stay Late
     if (DD.sideroom && DD.game.phase === 'floor') { const dr = DD.sideroom.nearest(P); if (dr) { const d = Math.hypot(P.x - dr.x, P.y - dr.y); if (d < bd) { bd = d; best = { type: 'door', d: dr }; } } }
     return best;
@@ -65,6 +66,7 @@
   L.prompt = function (P) {
     const n = L.nearest(P); if (!n) return null;
     if (n.type === 'pickup') { const i = L.info(n.p.kind, n.p.id); return { x: n.p.x, y: n.p.y, z: 46, text: '[F] ' + (n.p.kind === 'weapon' ? 'SWAP WEAPON' : 'SWAP UTILITY') + ': ' + i.name.toUpperCase(), col: '#ffd35a' }; }
+    if (n.type === 'fix') return DD.fix.prompt(n.f);
     if (n.type === 'sys') return DD.sys.prompt(n.s);
     const c = D().lunch;
     if (n.type === 'vending') return { x: n.o.x + n.o.w / 2, y: n.o.y + n.o.h / 2, z: 104, text: '[F] BUY COFFEE $' + c.coffee.cost + ' (+' + c.coffee.heal + ' HP)', col: P.sev >= c.coffee.cost ? '#cfeaff' : '#ff8a7a' };
@@ -89,6 +91,7 @@
       DD.ui.banner(info.name.toUpperCase(), info.desc, 1800);
       return true;
     }
+    if (n.type === 'fix') return DD.fix.interact(n.f);
     if (n.type === 'sys') { DD.sys.use(n.s); return true; }
     if (n.type === 'vending') { if (DD.breakroom) DD.breakroom.buyCoffee(n.o); return true; }
     if (n.type === 'counter') { if (DD.breakroom) DD.breakroom.openCounter(); return true; }

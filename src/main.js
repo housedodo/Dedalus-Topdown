@@ -200,7 +200,7 @@
     G.par = Math.round((def.par || 0) * (G.parMul || 1)); G.overtime = false; G.clockOff = false; G.clockAt = 0; G.bossBeaten = false; G.slowT = 0; dir.otT = 0;
     P.x = W.spawn.x; P.y = W.spawn.y; P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.charges = P.maxCharges(); P.invuln = 1; P.iframe = 0;
     W.resolve(P);
-    DD.render.buildGround(); DD.live.reset(W); DD.loot.spawnFloor(G.floorN);
+    DD.render.buildGround(); DD.live.reset(W); DD.loot.spawnFloor(G.floorN); DD.fix.reset(def);
     dir.start(def);
     if (dir.plan.length) DD.enemies.seedBusy(dir.plan[0]); // the first wave is already in the room, busy (wave 1 queue keeps the rest)
     G.floorLabel = 'Floor ' + G.floorN + ' • ' + def.name;
@@ -239,7 +239,7 @@
     if (!choices.length) { G.bonusPicks = 0; DD.breakroom.enter(); return; }
     DD.ui.showReview({
       choices, from: G.floorN, sub, dept: opts.dept,
-      reroll: (cur) => { const P = DD.player, c = D().rerollCost; if (P.sev < c) return null; P.sev -= c; return rollReview(cur, opts); },
+      reroll: (cur) => { const P = DD.player, c = D().rerollCost; if (G.freeRerolls > 0) G.freeRerolls--; else { if (P.sev < c) return null; P.sev -= c; } return rollReview(cur, opts); },
       onPick: (b) => {
         DD.player.addBoon(b); if (DD.menus) DD.menus.notePicked(b.id);
         if (G.bonusPicks > 0) { G.bonusPicks--; review({}, 'BONUS REVIEW · ' + (G.bonusPicks + 1) + ' LEFT · SIGN ONE PACKAGE (1 / 2 / 3)'); }
@@ -281,7 +281,7 @@
     DD.enemies.update(dt);
     DD.combat.update(dt);
     DD.hazards.update(dt); DD.live.update(dt); DD.world.update(dt); DD.loot.update(dt); DD.breakroom.update(dt);
-    DD.props.update(dt); DD.bosses.update(dt); DD.hub.update(dt); DD.sys.update(dt);
+    DD.props.update(dt); DD.bosses.update(dt); DD.hub.update(dt); DD.sys.update(dt); DD.fix.update(dt);
     dir.update(dt);
     DD.fx.update(dt);
     // MANDATORY OVERTIME: past par with the exit still shut

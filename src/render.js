@@ -968,7 +968,7 @@
     if (!lc) { lc = document.createElement('canvas'); lg = lc.getContext('2d'); lspr = lightSprite(); }
     if (lc.width !== w || lc.height !== h) { lc.width = w; lc.height = h; }
     lg.globalCompositeOperation = 'source-over'; lg.globalAlpha = 1; lg.clearRect(0, 0, w, h);
-    const mood = curMood, G0 = DD.game, night = G0.phase === 'floor' && G0.reward && G0.reward.room === 'nightshift'; // Night Shift: the lights are off
+    const mood = curMood, G0 = DD.game, night = (G0.phase === 'floor' && G0.reward && G0.reward.room === 'nightshift') || (DD.fix.dark > 0 && G0.phase === 'floor'); // Night Shift: the lights are off
     lg.fillStyle = night ? 'rgba(6,10,26,0.8)' : 'rgba(' + mood.amb + ',' + Math.min(0.3, mood.a + (DD.world.def && DD.world.def.set ? 0 : n * 0.006)).toFixed(3) + ')'; lg.fillRect(0, 0, w, h);
     lg.globalCompositeOperation = 'destination-out';
     const z = iso.zoom * S;
@@ -1255,6 +1255,7 @@
     }
     const lift = (x, y, f) => () => { const z = W.tiers.length ? W.elevAt(x, y) : 0; if (!z) return f(); ctx.save(); ctx.translate(0, -z); f(); ctx.restore(); };
     if (DD.game.exit && !DD.game.exit.wall) { const X = DD.game.exit; items.push({ d: X.x + X.y - 0.5, f: () => drawExit(X) }); } // wall exits draw with the walls (drawDoors)
+    for (const fx of DD.fix.list) items.push({ d: fx.x + fx.y + (fx.spec.slide ? 0.4 : 0), f: lift(fx.x, fx.y, () => DD.fix.draw(ctx, fx)) });
     for (const p of DD.loot.list) items.push({ d: p.x + p.y, f: lift(p.x, p.y, () => drawPickup(p)) });
     for (const l of DD.combat.lobs) { const k = DD.clamp(l.t / l.T, 0, 1), wx = l.x0 + (l.x1 - l.x0) * k, wy = l.y0 + (l.y1 - l.y0) * k; items.push({ d: wx + wy + 0.3, f: () => drawLob(l) }); }
     if (DD.game.phase === 'breakroom' && DD.world.def.cook) items.push({ d: -1e9, f: drawCook }); // set piece: behind the painted counter
@@ -1264,7 +1265,7 @@
     for (const c of DD.bosses.corpses) items.push({ d: c.x + c.y, f: () => drawCorpse(c) });
     for (const b of DD.bosses.buffers) items.push({ d: b.x + b.y, f: () => drawBuffer(b) });
     for (const p of DD.combat.projs) items.push({ d: p.x + p.y, f: lift(p.x, p.y, () => drawProj(p)) });
-    if (DD.game.state !== 'title') items.push({ d: P.x + P.y, f: lift(P.x, P.y, drawPlayer) });
+    if (DD.game.state !== 'title' && !DD.fix.hiding()) items.push({ d: P.x + P.y, f: lift(P.x, P.y, drawPlayer) });
     for (const h of DD.hazards.list) if (h.type === 'lane' && h.state === 'sweep') items.push({ d: h.axis === 'x' ? h.bx + h.pos : h.pos + h.bx, f: drawLaneBlades });
     items.sort((a, b) => a.d - b.d);
     for (const it of items) it.f();

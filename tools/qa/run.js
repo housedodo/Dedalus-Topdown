@@ -22,6 +22,7 @@ const CHECKS = [
   ['fixes',     'fixes.js',    [],     /FIXES OK/,                          /FIXES FAIL|FAIL /],
   ['bosses',    'bosses.js',   [],     /BOSSES OK/,                         /BOSSES FAIL|FAIL /],
   ['enemykit',  'enemykit.js', [],     /ENEMYKIT OK/,                       /ENEMYKIT FAIL|FAIL /],
+  ['fixtures',  'fixtures.js', [],     /FIXTURES OK/,                       /FIXTURES FAIL|FAIL /],
   ['bossart',   'bossart.js',  [],     /BOSSART OK/,                        /BOSSART FAIL|FAIL /],
   ['ui',        'uiaudit.js',  [],     /UI AUDIT OK/,                       /UI AUDIT: /],
 ];

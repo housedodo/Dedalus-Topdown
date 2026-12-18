@@ -158,7 +158,7 @@
       if (a.sweet && d >= a.range * a.sweet.from) { dmg *= a.sweet.mul; o.callout = 'whack'; o.sweet = a.sweet.text; } // whip tip
       if (DD.combat.playerHit(e, dmg, o) && a.recoil) W_.move(P, -Math.cos(P.atkAng) * a.recoil, -Math.sin(P.atkAng) * a.recoil); // stapler kick-back
     }
-    DD.props.swingHits(P, a, P.hitSet); // swivel chairs: a swing kicks them rolling
+    DD.fix.swingHit(P, a); DD.props.swingHits(P, a, P.hitSet); // swivel chairs: a swing kicks them rolling
     for (const o of DD.world.obstacles.slice()) { // glass pods and desks can be smashed
       if (!o.brk || P.hitSet.has(o)) continue;
       const px = DD.clamp(P.x, o.x, o.x + o.w), py = DD.clamp(P.y, o.y, o.y + o.h), dx = px - P.x, dy = py - P.y, d = Math.hypot(dx, dy);
