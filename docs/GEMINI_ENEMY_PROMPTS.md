@@ -236,3 +236,16 @@ tall at native size, the player is about 74 px tall).
 `enemy-facilities-sheet-14.jpg`, `enemy-directors-sheet-15.jpg`. Send them back and I will cut them, add the enemy
 definitions and AI (the debt markers, root, sticky receipts, decoys, dash-lock, OSHA zone, no-fire zones and the rest all
 reuse the existing rusher/shooter/bruiser/auditor/elite helpers), and swap the floor 5 to 8 waves over to the new kits.
+
+---
+
+## Status
+
+**Kit 1, Finance: in the game.** Sheet saved as `assets/sheets/enemy-finance-sheet-12.jpg` (it came back 1113 x 928, a regular 6 x 5 grid),
+cut by `python3 tools/build_enemy_kit.py finance` into `src/kit_finance.js`. Enemies `fin_intern`, `fin_cop`, `fin_controller`,
+`fin_shell`, `fin_decoy`, `fin_cfo` are in `src/data.js`, and the floor 5 waves use them. Frame clips: idle / walk / windup / attack / hurt
+(the "down" frames are cut but unused: enemies vanish when killed, like the IT kit). Mechanics: debt marker (slow patch after the lunge),
+sticky receipt (-30% speed for 2 s), the Controller's ledger guard (light non-crit hits do 35%), the Shell Company's two decoys
+(`AI.shell` / `AI.decoy`), CFO's Assistant summons Controller + 2 Interns at half HP. `node tools/qa/enemykit.js` covers all of it.
+
+**Still to come:** Kit 2 Legal, Kit 3 Facilities, Kit 4 HR Director (floors 6 to 8 keep the old enemies until those sheets arrive).

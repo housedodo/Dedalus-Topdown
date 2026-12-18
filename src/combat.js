@@ -61,7 +61,7 @@
         } else if (Math.hypot(P.x - p.x, P.y - p.y) < P.r + p.r + (P.state === 'guard' ? 0.35 : 0)) {
           if (C.guardBlocks(p.x - p.vx, p.y - p.vy)) { // batted back: the bullet becomes yours
             p.friendly = true; p.vx = -p.vx * 1.2; p.vy = -p.vy * 1.2; p.ang = Math.atan2(p.vy, p.vx); p.t = 0; p.hit = []; p.color = '#ffd37a';
-          } else if (C.hurtPlayer(p.dmg, p.x - p.vx, p.y - p.vy)) { dead = true; if (p.drain && P.charges > 0) { P.charges = Math.max(0, P.charges - p.drain); DD.fx.float(P.x, P.y - 0.7, 'BLUE SCREEN', '#7fa6ff', 15); } }
+          } else if (C.hurtPlayer(p.dmg, p.x - p.vx, p.y - p.vy)) { dead = true; if (p.stick) { P.stickT = Math.max(P.stickT || 0, p.stick); DD.fx.float(P.x, P.y - 0.7, 'RECEIPT', '#efe8d0', 14); } if (p.drain && P.charges > 0) { P.charges = Math.max(0, P.charges - p.drain); DD.fx.float(P.x, P.y - 0.7, 'BLUE SCREEN', '#7fa6ff', 15); } }
           else if (P.iframe > 0) { if (P.state === 'dash' && P.stats.dashReflect > 0) DD.sys.reflect(p); } else dead = true; // dashed through it (Firewall sends it back)
         }
       }
@@ -103,6 +103,7 @@
     if (e.elite || e.auraT > 0) { dmg = DD.sys.eliteDamage(e, dmg, o); if (dmg < 0) return false; } // policy / manager aura
     if (e.busy && !o.dot) dmg *= DD.enemies.ambush(e); // hit while on the phone / dozing: BLINDSIDED
     if (e.vuln) dmg *= 1.5;
+    if (def.guard && !o.crit && !o.heavy && !o.slam && !o.term && !o.dot) { dmg *= def.guard; DD.fx.float(e.x, e.y - 0.5, 'GUARDED', '#cfd6dc', 12); } // the Controller's ledger: only crits and heavy hits get through in full
     if (e.def.dmgCap && !o.term) dmg = Math.min(dmg, e.def.dmgCap);
     if (e.coverK > 0 && !o.dot) { dmg *= e.coverK; DD.fx.float(e.x, e.y - 0.4, 'COVER', '#cfd6dc', 12); DD.audio.play('block'); } // ducked behind a desk
     e.hp -= dmg; e.flash = 0.09; e.lastHit = G.time; e.whiteF = (DD.render.frameN || 0) + 1; // 1 frame solid white, then the tint

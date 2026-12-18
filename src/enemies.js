@@ -362,7 +362,10 @@
           e.t += dt;
           const blocked = walk(e, e.lock, d.lungeSpeed, dt);
           if (!e.hit && hitCircle(e.x, e.y, e.r)) { e.hit = true; DD.combat.hurtPlayer(1, e.x, e.y); }
-          if (blocked || e.t >= d.lungeTime) { e.state = 'recover'; e.t = 0; }
+          if (blocked || e.t >= d.lungeTime) {
+            e.state = 'recover'; e.t = 0;
+            if (d.debt) { DD.hazards.add({ type: 'debris', x: e.x, y: e.y, r: d.debt.r, t: 0, life: d.debt.life, slow: d.debt.slow }); DD.fx.float(e.x, e.y, '-$', '#e0453a', 14); } // Auditor Intern: a debt marker on the floor
+          }
           break;
         }
         case 'recover':
@@ -497,6 +500,58 @@
     },
   };
 
+  // ───────────────────────── SHELL COMPANY (Finance debuffer) ─────────────────────────
+  // keeps its distance; opens the briefcase (telegraph ring) and two decoys of itself spring out, then it slips away.
+  // The decoys are harmless 1-HP copies that crowd you and soak your swings until they time out (AI.decoy).
+  AI.shell = {
+    init(e) { e.state = 'move'; e.cd = DD.rr(1.4, 2.6); e.orbit = DD.rand() < 0.5 ? -1 : 1; },
+    reset(e) { e.state = 'move'; e.cd = Math.max(e.cd, 1.0); },
+    update(e, dt) {
+      const P = DD.player, d = e.def.shell;
+      const dx = P.x - e.x, dy = P.y - e.y, dist = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
+      switch (e.state) {
+        case 'move': {
+          e.face = ang; e.cd -= dt;
+          let mv = ang, sp = speedOf(e);
+          if (dist < d.keepD - 1) { mv = ang + Math.PI; sp *= 1.1; } else if (dist > d.keepD + 1.5) mv = ang; else { mv = ang + (e.orbit * Math.PI) / 2; sp *= 0.6; }
+          if (walk(e, mv, sp, dt)) e.orbit *= -1;
+          if (e.cd <= 0 && dist < d.range && seesPlayer(e)) { e.state = 'cast'; e.t = 0; e.dur = d.windup * tempo(); }
+          break;
+        }
+        case 'cast':
+          e.t += dt; e.face = ang; e.tele = { kind: 'circle', x: e.x, y: e.y, r: 1.5, t: e.t, T: e.dur, soft: true };
+          if (e.t >= e.dur) {
+            e.tele = null; let n = 0;
+            for (let i = 0; i < d.decoys; i++) {
+              const a = ang + (i ? -1 : 1) * 1.1, x = e.x + Math.cos(a) * 1.3, y = e.y + Math.sin(a) * 1.3;
+              if (DD.world.hitsObstacle(x, y, 0.35)) continue;
+              const c = E.spawn('fin_decoy', x, y, { noEmerge: true }); c.life = d.decoyLife; c.face = e.face; n++;
+              DD.fx.puff(x, y, '#e8dcc0', 6, 2, 0.4, 5);
+            }
+            DD.fx.paper(e.x, e.y, 8, 40); DD.audio.play('escalate'); DD.fx.float(e.x, e.y, n ? 'SHELL COMPANY' : 'OUT OF SHELLS', '#e8dcc0', 15);
+            e.state = 'recover'; e.t = 0;
+          }
+          break;
+        case 'recover':
+          e.t += dt; e.face = ang; walk(e, ang + Math.PI, speedOf(e) * 1.4, dt);
+          if (e.t >= d.recover) { e.state = 'move'; e.cd = d.cd * DD.rr(0.85, 1.15); }
+          break;
+        default: e.state = 'move';
+      }
+    },
+  };
+  // a decoy: walks toward you, never hurts, vanishes when its timer runs out or the real staff are all gone
+  AI.decoy = {
+    init(e) { e.state = 'chase'; e.life = 6; },
+    reset(e) { e.state = 'chase'; },
+    update(e, dt) {
+      const P = DD.player, dx = P.x - e.x, dy = P.y - e.y, dist = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
+      e.life -= dt; let real = 0; for (const a of E.list) if (!a.dead && a.def.ai !== 'decoy' && a.spawnT <= 0) real++;
+      if (e.life <= 0 || !real) { e.dead = true; DD.fx.puff(e.x, e.y, '#e8dcc0', 8, 2, 0.4, 5); DD.fx.paper(e.x, e.y, 4, 30); return; }
+      e.face = ang; if (dist > 1.6) walk(e, ang, speedOf(e) * 0.8, dt);
+    },
+  };
+
   // ───────────────────────── BRUISER (Security Guard) ─────────────────────────
   AI.bruiser = {
     init(e) { e.state = 'chase'; e.cd = DD.rr(0.8, 1.6); e.waitT = 0; },
@@ -546,9 +601,9 @@
     DD.fx.addShake(9); DD.fx.addHitstop(0.05); DD.audio.play('slam');
     DD.fx.ring(e.cx, e.cy, 0.5, d.radius, '#ff8a3d', 0.35, 5); DD.fx.puff(e.cx, e.cy, '#c7a36a', 12, 5, 0.5, 8);
     DD.fx.flash(e.cx, e.cy, 70, '#ffd9a0', 6); DD.fx.decal('scorch', e.cx, e.cy, 1.5, '#ff7a2a'); DD.fx.spark(e.cx, e.cy, '#ffb347', 14, 8, 0.5, 8);
-    if (e.def.anim) DD.fx.spark(e.cx, e.cy, '#e8e2cc', 12, 7, 0.55, 10); // flying keycaps
+    if (e.def.anim) DD.fx.spark(e.cx, e.cy, d.sparks || '#e8e2cc', 12, 7, 0.55, 10); // flying keycaps / ledger pages
     if (hitCircle(e.cx, e.cy, d.radius)) DD.combat.hurtPlayer(d.dmg, e.cx, e.cy);
-    DD.hazards.add({ type: 'scald', x: e.cx, y: e.cy, r: 1.25, state: 'active', t: 0, arm: 0.55, life: d.scaldLife + 0.55, tick: 0.8, tickT: 0, dmg: 1 }); // arm: a half-second warning before it hurts
+    if (d.scaldLife > 0) DD.hazards.add({ type: 'scald', x: e.cx, y: e.cy, r: 1.25, state: 'active', t: 0, arm: 0.55, life: d.scaldLife + 0.55, tick: 0.8, tickT: 0, dmg: 1 }); // arm: a half-second warning before it hurts
   }
   AI.bruiser.onFrame = (e, ev) => { if (ev === 'smash' && e.state === 'slam' && !e.smashed) bruiserSmash(e); };
 
@@ -616,8 +671,8 @@
       if (!e.enraged && e.hp < e.maxHp * 0.5) { // phase 2: the Reorg
         e.enraged = true; e.flash = 0.3;
         DD.fx.ring(e.x, e.y, 0.5, 5, '#ff4a3d', 0.5, 6); DD.fx.addShake(10); DD.fx.float(e.x, e.y, 'REORG!', '#ff4a3d', 24);
-        for (const id of ['talos', 'intern', 'intern']) { const p = DD.world.randomFreePoint(4, 2, P); E.spawn(id, p.x, p.y); } // security reinforcements
-        DD.ui.banner('SECURITY TO THE EXECUTIVE FLOOR', 'The VP called for backup', 1600);
+        for (const id of d.adds || ['talos', 'intern', 'intern']) { const p = DD.world.randomFreePoint(4, 2, P); E.spawn(id, p.x, p.y); } // reinforcements
+        DD.ui.banner(d.banner ? d.banner[0] : 'SECURITY TO THE EXECUTIVE FLOOR', d.banner ? d.banner[1] : 'The VP called for backup', 1600);
       }
       e.callT = (e.callT === undefined ? 14 : e.callT) - dt; // radios for a guard now and then while few are around
       if (e.callT <= 0) { e.callT = e.enraged ? 11 : 15; if (E.aliveCount() < 4) { const p = DD.world.randomFreePoint(4, 2, P); E.spawn(DD.rand() < 0.35 ? 'talos' : 'intern', p.x, p.y); DD.fx.float(e.x, e.y, 'SECURITY!', '#ffd35a', 16); } }

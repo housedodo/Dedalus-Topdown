@@ -332,6 +332,55 @@
                 frames: { idle: 'sterl_stand', report: 'sterl_slam', cease: 'sterl_charge', cast: 'sterl_charge', vent: 'sterl_slam', pulse: 'sterl_spin', chute: 'sterl_spin', down: 'sterl_down' } },
         daedalus: { keepD: 5.5, reportWind: 0.8, reportSpread: deg(40), reportSpeed: 7.5, ceaseWind: 0.9, ceaseR: 2.5, root: 0.8, crashWind: 1.0, crashR: 1.5, ventWind: 0.8, ventLen: 8, pulseWind: 1.2, ringSpeed: 6, ringDmg: 2, restructureWind: 1.0, chuteAt: 0.2, chuteTime: 4, dmg: 1 },
       },
+
+      // ── Finance kit (floor 5): sheet 12 (src/kit_finance.js, tools/build_enemy_kit.py). Frames per row: idle, walk, windup, attack, hurt, down.
+      fin_intern: {
+        name: 'Auditor Intern', role: 'Rushdown', ai: 'rusher', shape: 'fin_intern', color: '#2f5d46',
+        hp: 3, r: 0.34, speed: 3.6, cost: 1, sev: 3, poise: 0, kbResist: 0, hgt: 70, gore: '#8a1f2a', paper: true,
+        rusher: { range: 3.4, windup: 0.6, lungeSpeed: 11, lungeTime: 0.22, recover: 0.85, cd: 1.6, debt: { r: 1.0, life: 4, slow: 0.6 } }, // debt: a marker left where the lunge ends
+        anim: { sheet: 'kit_finance', hit: 4, states: { chase: 'walk', feint: 'walk', windup: 'windup', lunge: 'attack', recover: 'recover' }, clips: {
+          idle: { f: [0], ms: 200, loop: true }, walk: { f: [1], ms: 200, loop: true }, windup: { f: [2], ms: 120 }, attack: { f: [3], ms: 200 }, recover: { f: [0], ms: 200 },
+        } },
+      },
+      fin_cop: {
+        name: 'Expense Cop', role: 'Ranged', ai: 'shooter', shape: 'fin_cop', color: '#2f5d46',
+        hp: 4, r: 0.36, speed: 3.0, cost: 2, sev: 5, poise: 0, kbResist: 0.2, hgt: 68, gore: '#8a1f2a', paper: true,
+        shooter: { minD: 5, maxD: 8, cd: 3.0, windup: 0.8, count: 1, spread: 0, speed: 7, dmg: 1, recover: 0.6, r: 0.3, color: '#efe8d0', stick: 2 }, // stick: a hit also glues a receipt to you (-30% speed, 2 s)
+        anim: { sheet: 'kit_finance', hit: 10, states: { move: 'walk', windup: 'windup', throw: 'throw', recover: 'recover' }, clips: {
+          idle: { f: [6], ms: 200, loop: true }, walk: { f: [7], ms: 200, loop: true }, windup: { f: [8], ms: 120 }, attack: { f: [9], ms: 200 }, recover: { f: [6], ms: 200 }, throw: { f: [9], ms: 260, ev: { 9: 'release' } },
+        } },
+      },
+      fin_controller: {
+        name: 'Controller', role: 'Bruiser', ai: 'bruiser', shape: 'fin_controller', color: '#5a4a2a',
+        hp: 14, r: 0.65, speed: 2.2, cost: 4, sev: 9, poise: 4, kbResist: 0.8, hgt: 76, gore: '#8a1f2a', paper: true, guard: 0.35, // the ledger: only crits and heavy hits get through in full
+        bruiser: { range: 3.0, windup: 1.0, radius: 2.0, reach: 1.4, dmg: 2, recover: 1.0, cd: 1.4, scaldLife: 0, sparks: '#efe8d0' },
+        anim: { sheet: 'kit_finance', hit: 16, states: { chase: 'walk', windup: 'windup', slam: 'slam', recover: 'recover' }, clips: {
+          idle: { f: [12], ms: 200, loop: true }, walk: { f: [13], ms: 200, loop: true }, windup: { f: [14], ms: 120 }, attack: { f: [15], ms: 200 }, recover: { f: [12], ms: 200 }, slam: { f: [15], ms: 280, ev: { 15: 'smash' } },
+        } },
+      },
+      fin_shell: {
+        name: 'Shell Company', role: 'Debuffer', ai: 'shell', shape: 'fin_shell', color: '#2f5d46',
+        hp: 5, r: 0.34, speed: 2.8, cost: 3, sev: 7, poise: 0, kbResist: 0, hgt: 68, gore: '#8a1f2a', paper: true,
+        shell: { keepD: 6.5, range: 10, cd: 5, windup: 1.0, decoys: 2, decoyLife: 6, recover: 0.8 },
+        anim: { sheet: 'kit_finance', hit: 22, states: { move: 'walk', cast: 'windup', recover: 'attack' }, clips: {
+          idle: { f: [18], ms: 200, loop: true }, walk: { f: [19], ms: 200, loop: true }, windup: { f: [20], ms: 120 }, attack: { f: [21], ms: 200 }, recover: { f: [18], ms: 200 },
+        } },
+      },
+      fin_decoy: {
+        name: 'Shell Company (decoy)', role: 'Decoy', ai: 'decoy', shape: 'fin_shell', color: '#2f5d46',
+        hp: 1, r: 0.34, speed: 3.0, cost: 0, sev: 0, poise: 0, kbResist: 0, hgt: 68, gore: '#e8dcc0', paper: true,
+        anim: { sheet: 'kit_finance', hit: 22, states: { chase: 'walk' }, clips: {
+          idle: { f: [18], ms: 200, loop: true }, walk: { f: [19], ms: 200, loop: true }, windup: { f: [20], ms: 120 }, attack: { f: [21], ms: 200 }, recover: { f: [18], ms: 200 },
+        } },
+      },
+      fin_cfo: {
+        name: "CFO's Assistant", role: 'Elite', ai: 'elite', shape: 'fin_cfo', color: '#2f5d46', title: "Executive Assistant — CFO's Office",
+        hp: 44, r: 0.7, speed: 3.1, cost: 8, sev: 28, poise: 10, kbResist: 0.9, hgt: 82, gore: '#7a1c24', paper: true,
+        elite: { cd: 1.1, chargeWindup: 1.0, chargeSpeed: 14, stunTime: 1.4, swingWindup: 0.5, swingRange: 2.8, swingArc: deg(130), dmg: 1, chargeDmg: 2, adds: ['fin_controller', 'fin_intern', 'fin_intern'], banner: ['AUDIT IN PROGRESS', "The CFO's office sent help"] },
+        anim: { sheet: 'kit_finance', hit: 28, states: { idle: 'walk', swing: 'windup', cwind: 'windup', charge: 'attack', stun: 'recover', recover: 'recover' }, clips: {
+          idle: { f: [24], ms: 200, loop: true }, walk: { f: [25], ms: 200, loop: true }, windup: { f: [26], ms: 120 }, attack: { f: [27], ms: 200 }, recover: { f: [24], ms: 200 },
+        } },
+      },
     },
 
     // ───────────────────────── FLOORS ─────────────────────────
@@ -448,10 +497,10 @@
         rules: [{ type: 'cable', every: 6 }, { type: 'ceiling', every: 7 }],
         boss: 'tally', par: 300,
         waves: [
-          { budget: 12, pool: { intern: 3, harpy: 2, talos: 1, siren: 1, it_clerk: 1 } },
-          { budget: 15, pool: { intern: 2, harpy: 2, talos: 2, siren: 1, it_help: 2, it_audit: 1 } },
-          { budget: 17, pool: { intern: 2, harpy: 2, talos: 2, siren: 2, it_admin: 1, it_audit: 1 } },
-          { budget: 18, pool: { intern: 2, harpy: 3, talos: 2, siren: 2, it_cio: 1, it_clerk: 1 } },
+          { budget: 12, pool: { fin_intern: 3, fin_cop: 2, fin_controller: 1 } },
+          { budget: 15, pool: { fin_intern: 3, fin_cop: 2, fin_controller: 1, fin_shell: 1 } },
+          { budget: 17, pool: { fin_intern: 2, fin_cop: 2, fin_controller: 2, fin_shell: 1, siren: 1 } },
+          { budget: 18, pool: { fin_intern: 2, fin_cop: 2, fin_controller: 1, fin_shell: 1, fin_cfo: 1 } },
         ],
       },
       {
