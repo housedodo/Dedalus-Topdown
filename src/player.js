@@ -173,7 +173,8 @@
   P.update = function (dt) {
     if (P.dead) return;
     const D = DD.DATA.player, S = P.stats, I = DD.input, G = DD.game, W = DD.world;
-    P.hasteT = Math.max(0, (P.hasteT || 0) - dt); P.rootT = Math.max(0, (P.rootT || 0) - dt); P.stickT = Math.max(0, (P.stickT || 0) - dt); P.gagT = Math.max(0, (P.gagT || 0) - dt); P.hurtT = Math.max(0, (P.hurtT || 0) - dt); P.invuln = Math.max(0, P.invuln - dt); P.iframe = Math.max(0, P.iframe - dt); P.flash = Math.max(0, P.flash - dt);
+    P.hasteT = Math.max(0, (P.hasteT || 0) - dt); P.rootT = Math.max(0, (P.rootT || 0) - dt); P.stickT = Math.max(0, (P.stickT || 0) - dt); P.dashLockT = Math.max(0, (P.dashLockT || 0) - dt); if (P.dashLockT > 0) P.charges = 0; // Clerk of Court: injunction, no dashes
+    P.gagT = Math.max(0, (P.gagT || 0) - dt); P.hurtT = Math.max(0, (P.hurtT || 0) - dt); P.invuln = Math.max(0, P.invuln - dt); P.iframe = Math.max(0, P.iframe - dt); P.flash = Math.max(0, P.flash - dt);
     P.qcd = Math.max(0, P.qcd - dt); P.ecd = Math.max(0, P.ecd - dt);
     const maxCh = P.maxCharges();
     if (P.charges < maxCh) P.charges = Math.min(maxCh, P.charges + dt * (P.overtime > 0 ? 0.55 : 1) / (D.dash.recharge * Math.max(0.25, 1 + S.dashRecharge)));

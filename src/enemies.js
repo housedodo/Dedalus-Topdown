@@ -355,15 +355,23 @@
           e.t += dt;
           if (e.t < e.dur * 0.7) e.lock = ang;
           e.face = e.lock;
-          e.tele = { kind: 'line', x: e.x, y: e.y, ang: e.lock, len: d.lungeSpeed * d.lungeTime, w: 0.9, t: e.t, T: e.dur };
-          if (e.t >= e.dur) { e.state = 'lunge'; e.t = 0; e.tele = null; e.hit = false; }
+          e.tele = { kind: 'line', x: e.x, y: e.y, ang: e.lock, len: d.lungeSpeed * d.lungeTime, w: d.lineW || 0.9, t: e.t, T: e.dur };
+          if (e.t >= e.dur) {
+            e.tele = null;
+            if (d.serve) { // Paralegal: serves papers instead of lunging; a hit roots you
+              DD.combat.fireProj({ x: e.x + Math.cos(e.lock) * 0.5, y: e.y + Math.sin(e.lock) * 0.5, ang: e.lock, speed: d.serve.speed, dmg: 1, r: 0.25, life: d.serve.range / d.serve.speed, color: '#e8e0d0', root: d.serve.root });
+              DD.audio.play('shoot'); e.state = 'recover'; e.t = 0; break;
+            }
+            e.state = 'lunge'; e.t = 0; e.hit = false;
+          }
           break;
         case 'lunge': {
           e.t += dt;
           const blocked = walk(e, e.lock, d.lungeSpeed, dt);
-          if (!e.hit && hitCircle(e.x, e.y, e.r)) { e.hit = true; DD.combat.hurtPlayer(1, e.x, e.y); }
+          if (!e.hit && hitCircle(e.x, e.y, e.r)) { e.hit = true; DD.combat.hurtPlayer(d.dmg || 1, e.x, e.y); }
           if (blocked || e.t >= d.lungeTime) {
             e.state = 'recover'; e.t = 0;
+            if (d.puddle) { DD.hazards.add({ type: 'wet', x: e.x, y: e.y, r: 1.0, t: 0, life: d.puddle, nocone: true, state: 'active' }); DD.fx.puff(e.x, e.y, '#9ad0e8', 6, 2, 0.4, 4); } // Custodian: a slippery puddle
             if (d.debt) { DD.hazards.add({ type: 'debris', x: e.x, y: e.y, r: d.debt.r, t: 0, life: d.debt.life, slow: d.debt.slow }); DD.fx.float(e.x, e.y, '-$', '#e0453a', 14); } // Auditor Intern: a debt marker on the floor
           }
           break;
@@ -486,9 +494,10 @@
           e.tele = { kind: 'circle', x: e.cx, y: e.cy, r: d.radius, t: e.t, T: e.dur };
           if (e.t >= e.dur) {
             e.tele = null; e.state = 'recover'; e.t = 0;
-            DD.hazards.add({ type: 'audit', x: e.cx, y: e.cy, r: d.radius, t: 0, life: d.life, slow: d.slow });
-            DD.fx.ring(e.cx, e.cy, 0.3, d.radius, '#ff5a6e', 0.35, 4); DD.fx.float(e.cx, e.cy, 'ACCESS DENIED', '#ff8a8a', 15); DD.audio.play('block');
-            if (hitCircle(e.cx, e.cy, d.radius * 0.8)) DD.combat.hurtPlayer(d.dmg, e.cx, e.cy);
+            DD.hazards.add({ type: 'audit', x: e.cx, y: e.cy, r: d.radius, t: 0, life: d.life, slow: d.slow, osha: !!d.osha });
+            DD.fx.ring(e.cx, e.cy, 0.3, d.radius, d.osha ? '#ffd35a' : '#ff5a6e', 0.35, 4); DD.fx.float(e.cx, e.cy, d.label || 'ACCESS DENIED', d.osha ? '#ffd35a' : '#ff8a8a', 15); DD.audio.play('block');
+            if (d.dashLock && hitCircle(e.cx, e.cy, d.radius * 0.8)) { DD.player.dashLockT = d.dashLock; DD.player.charges = 0; } // Clerk of Court: an injunction on your dash
+            if (d.dmg > 0 && hitCircle(e.cx, e.cy, d.radius * 0.8)) DD.combat.hurtPlayer(d.dmg, e.cx, e.cy);
           }
           break;
         case 'recover':
@@ -676,6 +685,14 @@
       }
       e.callT = (e.callT === undefined ? 14 : e.callT) - dt; // radios for a guard now and then while few are around
       if (e.callT <= 0) { e.callT = e.enraged ? 11 : 15; if (E.aliveCount() < 4) { const p = DD.world.randomFreePoint(4, 2, P); E.spawn(DD.rand() < 0.35 ? 'talos' : 'intern', p.x, p.y); DD.fx.float(e.x, e.y, 'SECURITY!', '#ffd35a', 16); } }
+      if (d.shieldAllies) { // HR Director: shields her colleagues now and then
+        e.shT = (e.shT === undefined ? 3 : e.shT) - dt;
+        if (e.shT <= 0) {
+          e.shT = d.shieldAllies.cd; const near = E.list.filter((a) => a !== e && !a.dead && a.spawnT <= 0 && a.def.ai !== 'decoy' && !(a.shield > 0)).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y)).slice(0, d.shieldAllies.n);
+          for (const a of near) { a.shield = Math.min(4, (a.shield || 0) + 2); DD.fx.ring(a.x, a.y, 0.3, 1.2, '#b89af0', 0.4, 4); }
+          if (near.length) { DD.fx.float(e.x, e.y, 'WELLNESS CHECK', '#c8b0ff', 15); DD.audio.play('escalate'); }
+        }
+      }
       const rate = e.enraged ? 0.75 : 1;
       switch (e.state) {
         case 'idle':
@@ -694,7 +711,8 @@
           if (e.t >= e.dur) {
             DD.fx.addShake(5); DD.audio.play('heavy');
             DD.fx.ring(e.x, e.y, 0.5, d.swingRange, '#ff8a3d', 0.2, 4);
-            if (inCone(e, d.swingRange, d.swingArc, e.lock)) DD.combat.hurtPlayer(d.dmg, e.x, e.y);
+            if (d.steam) DD.hazards.add({ type: 'scald', x: e.x + Math.cos(e.lock) * d.swingRange * 0.6, y: e.y + Math.sin(e.lock) * d.swingRange * 0.6, r: 1.0, state: 'active', t: 0, arm: 0.4, life: 2.4, tick: 0.8, tickT: 0, dmg: 1 }); // Facilities Director: steam where the wrench lands
+            if (inCone(e, d.swingRange, d.swingArc, e.lock) && DD.combat.hurtPlayer(d.dmg, e.x, e.y) && d.gag) { P.gagT = Math.max(P.gagT || 0, d.gag); DD.fx.float(P.x, P.y - 0.9, 'GAVELED', '#c9a24a', 14); } // Judge: a hit silences your Q and E
             e.swings++; e.t = 0; e.tele = null;
             if (e.swings < 2) { e.dur = d.swingWindup * 0.8 * rate * tempo(); e.lock = ang; }
             else { e.state = 'recover'; }

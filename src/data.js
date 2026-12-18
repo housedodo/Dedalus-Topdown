@@ -381,6 +381,100 @@
           idle: { f: [24], ms: 200, loop: true }, walk: { f: [25], ms: 200, loop: true }, windup: { f: [26], ms: 120 }, attack: { f: [27], ms: 200 }, recover: { f: [24], ms: 200 },
         } },
       },
+
+      // ── Legal kit (floor 6): sheet 13 (src/kit_legal.js). Rows: paralegal, process server, partner, clerk of court, judge.
+      leg_paralegal: {
+        name: 'Paralegal', role: 'Rushdown', ai: 'rusher', shape: 'leg_paralegal', color: '#5a5f6a',
+        hp: 3, r: 0.34, speed: 3.7, cost: 1, sev: 3, poise: 0, kbResist: 0, hgt: 70, gore: '#8a1f2a', paper: true,
+        rusher: { range: 4.2, windup: 0.6, lungeSpeed: 9, lungeTime: 0.45, recover: 0.9, cd: 1.7, serve: { speed: 9, range: 4, root: 0.6 } }, // serves papers: a hit roots you for 0.6 s
+        anim: { sheet: 'kit_legal', hit: 4, states: { chase: 'walk', feint: 'walk', windup: 'windup', lunge: 'attack', recover: 'recover' }, clips: {
+          idle: { f: [0], ms: 200, loop: true }, walk: { f: [1], ms: 200, loop: true }, windup: { f: [2], ms: 120 }, attack: { f: [3], ms: 200 }, recover: { f: [3, 0], ms: 320 },
+        } },
+      },
+      leg_server: {
+        name: 'Process Server', role: 'Ranged', ai: 'shooter', shape: 'leg_server', color: '#8a6a40',
+        hp: 4, r: 0.36, speed: 3.0, cost: 2, sev: 5, poise: 0, kbResist: 0.2, hgt: 70, gore: '#8a1f2a', paper: true,
+        shooter: { minD: 5, maxD: 9, cd: 3.2, windup: 0.9, count: 5, spread: 0.17, speed: 10, dmg: 1, recover: 0.6, r: 0.2, color: '#f0e8d0' }, // a fan of papers: the long thin cone
+        anim: { sheet: 'kit_legal', hit: 10, states: { move: 'walk', windup: 'windup', throw: 'throw', recover: 'recover' }, clips: {
+          idle: { f: [6], ms: 200, loop: true }, walk: { f: [7], ms: 200, loop: true }, windup: { f: [8], ms: 120 }, attack: { f: [9], ms: 200 }, recover: { f: [6], ms: 200 }, throw: { f: [9], ms: 260, ev: { 9: 'release' } },
+        } },
+      },
+      leg_partner: {
+        name: 'Partner', role: 'Bruiser', ai: 'bruiser', shape: 'leg_partner', color: '#2a2f3a',
+        hp: 16, r: 0.7, speed: 2.1, cost: 4, sev: 9, poise: 4, kbResist: 0.8, hgt: 78, gore: '#8a1f2a', paper: true, counter: 5, // five light hits in a row and he counters
+        bruiser: { range: 3.2, windup: 1.1, radius: 2.2, reach: 1.5, dmg: 2, recover: 1.0, cd: 1.4, scaldLife: 0, sparks: '#1c1c24' },
+        anim: { sheet: 'kit_legal', hit: 16, states: { chase: 'walk', windup: 'windup', slam: 'slam', recover: 'recover' }, clips: {
+          idle: { f: [12], ms: 200, loop: true }, walk: { f: [13], ms: 200, loop: true }, windup: { f: [14], ms: 120 }, attack: { f: [15], ms: 200 }, recover: { f: [12], ms: 200 }, slam: { f: [15], ms: 280, ev: { 15: 'smash' } },
+        } },
+      },
+      leg_clerk: {
+        name: 'Clerk of Court', role: 'Debuffer', ai: 'auditor', shape: 'leg_clerk', color: '#2a2f3a',
+        hp: 5, r: 0.34, speed: 2.7, cost: 3, sev: 7, poise: 0, kbResist: 0, hgt: 68, gore: '#8a1f2a', paper: true,
+        auditor: { keepD: 6.5, range: 10, cd: 4.5, windup: 1.0, radius: 1.5, life: 1.2, slow: 1, dmg: 0, dashLock: 3, label: 'INJUNCTION', recover: 0.8 }, // lands on you: your dash is locked for 3 s
+        anim: { sheet: 'kit_legal', hit: 22, states: { move: 'walk', windup: 'windup', recover: 'attack' }, clips: {
+          idle: { f: [18], ms: 200, loop: true }, walk: { f: [19], ms: 200, loop: true }, windup: { f: [20], ms: 120 }, attack: { f: [21], ms: 200 }, recover: { f: [18], ms: 200 },
+        } },
+      },
+      leg_judge: {
+        name: 'Associate Judge', role: 'Elite', ai: 'elite', shape: 'leg_judge', color: '#2a2f3a', title: 'Associate Judge — Legal Department',
+        hp: 46, r: 0.75, speed: 3.0, cost: 8, sev: 30, poise: 12, kbResist: 0.9, hgt: 84, gore: '#7a1c24', paper: true,
+        elite: { cd: 1.0, chargeWindup: 1.0, chargeSpeed: 15, stunTime: 1.5, swingWindup: 0.45, swingRange: 3.0, swingArc: deg(130), dmg: 1, chargeDmg: 2, gag: 2, adds: ['leg_paralegal', 'leg_paralegal', 'leg_partner'], banner: ['COURT IS IN SESSION', 'Counsel for the prosecution'] }, // gag: a hit silences Q and E for 2 s
+        anim: { sheet: 'kit_legal', hit: 28, states: { idle: 'walk', swing: 'windup', cwind: 'windup', charge: 'attack', stun: 'recover', recover: 'recover' }, clips: {
+          idle: { f: [24], ms: 200, loop: true }, walk: { f: [25], ms: 200, loop: true }, windup: { f: [26], ms: 120 }, attack: { f: [27], ms: 200 }, recover: { f: [24], ms: 200 },
+        } },
+      },
+
+      // ── Facilities kit (floor 7): sheet 14 (src/kit_facilities.js). Rows: custodian, welder, forklift operator, inspector, director.
+      fac_custodian: {
+        name: 'Custodian', role: 'Rushdown', ai: 'rusher', shape: 'fac_custodian', color: '#5a6a7a',
+        hp: 3, r: 0.34, speed: 3.6, cost: 1, sev: 3, poise: 0, kbResist: 0, hgt: 70, gore: '#8a1f2a',
+        rusher: { range: 3.4, windup: 0.6, lungeSpeed: 11, lungeTime: 0.22, recover: 0.85, cd: 1.6, puddle: 5 }, // a slippery puddle where the lunge ends
+        anim: { sheet: 'kit_facilities', hit: 4, states: { chase: 'walk', feint: 'walk', windup: 'windup', lunge: 'attack', recover: 'recover' }, clips: {
+          idle: { f: [0], ms: 200, loop: true }, walk: { f: [1], ms: 200, loop: true }, windup: { f: [2], ms: 120 }, attack: { f: [3], ms: 200 }, recover: { f: [0], ms: 200 },
+        } },
+      },
+      fac_welder: {
+        name: 'Welder', role: 'Ranged', ai: 'shooter', shape: 'fac_welder', color: '#8a5a2e',
+        hp: 4, r: 0.36, speed: 2.9, cost: 2, sev: 5, poise: 0, kbResist: 0.2, hgt: 68, gore: '#8a1f2a', metal: true,
+        shooter: { minD: 4, maxD: 6.5, cd: 3.0, windup: 0.8, count: 1, spread: 0, speed: 15, dmg: 1, recover: 0.6, r: 0.25, color: '#bfe8ff' }, // the short bright beam: a very fast bolt
+        anim: { sheet: 'kit_facilities', hit: 10, states: { move: 'walk', windup: 'windup', throw: 'throw', recover: 'recover' }, clips: {
+          idle: { f: [6], ms: 200, loop: true }, walk: { f: [7], ms: 200, loop: true }, windup: { f: [8], ms: 120 }, attack: { f: [9], ms: 200 }, recover: { f: [6], ms: 200 }, throw: { f: [9], ms: 260, ev: { 9: 'release' } },
+        } },
+      },
+      fac_forklift: {
+        name: 'Forklift Operator', role: 'Bruiser', ai: 'rusher', shape: 'fac_forklift', color: '#c9a02a',
+        hp: 15, r: 0.75, speed: 2.2, cost: 4, sev: 9, poise: 4, kbResist: 0.8, hgt: 76, gore: '#8a1f2a', metal: true,
+        rusher: { range: 6, windup: 1.0, lungeSpeed: 12, lungeTime: 0.5, recover: 1.3, cd: 2.0, dmg: 2, lineW: 1.5 }, // charges in straight lines
+        anim: { sheet: 'kit_facilities', hit: 16, states: { chase: 'walk', feint: 'walk', windup: 'windup', lunge: 'attack', recover: 'recover' }, clips: {
+          idle: { f: [12], ms: 200, loop: true }, walk: { f: [13], ms: 200, loop: true }, windup: { f: [14], ms: 120 }, attack: { f: [15], ms: 200 }, recover: { f: [12], ms: 200 },
+        } },
+      },
+      fac_inspector: {
+        name: 'Safety Inspector', role: 'Debuffer', ai: 'auditor', shape: 'fac_inspector', color: '#e8742a',
+        hp: 5, r: 0.34, speed: 2.7, cost: 3, sev: 7, poise: 0, kbResist: 0, hgt: 68, gore: '#8a1f2a',
+        auditor: { keepD: 6.5, range: 10, cd: 4.5, windup: 1.0, radius: 1.8, life: 3.5, slow: 1, dmg: 0, osha: true, label: 'OSHA', recover: 0.8 }, // a zone where you take +25% damage
+        anim: { sheet: 'kit_facilities', hit: 22, states: { move: 'walk', windup: 'windup', recover: 'attack' }, clips: {
+          idle: { f: [18], ms: 200, loop: true }, walk: { f: [19], ms: 200, loop: true }, windup: { f: [20], ms: 120 }, attack: { f: [21], ms: 200 }, recover: { f: [18], ms: 200 },
+        } },
+      },
+      fac_director: {
+        name: 'Facilities Director', role: 'Elite', ai: 'elite', shape: 'fac_director', color: '#e8742a', title: 'Facilities Director — Sub-basement',
+        hp: 50, r: 0.8, speed: 3.0, cost: 8, sev: 32, poise: 12, kbResist: 0.9, hgt: 86, gore: '#7a1c24', metal: true,
+        elite: { cd: 1.0, chargeWindup: 1.0, chargeSpeed: 15, stunTime: 1.5, swingWindup: 0.45, swingRange: 3.0, swingArc: deg(130), dmg: 1, chargeDmg: 2, steam: true, adds: ['fac_custodian', 'fac_custodian', 'fac_forklift'], banner: ['MAINTENANCE REQUIRED', 'The Director called the crew'] },
+        anim: { sheet: 'kit_facilities', hit: 28, states: { idle: 'walk', swing: 'windup', cwind: 'windup', charge: 'attack', stun: 'recover', recover: 'recover' }, clips: {
+          idle: { f: [24], ms: 200, loop: true }, walk: { f: [25], ms: 200, loop: true }, windup: { f: [26], ms: 120 }, attack: { f: [27], ms: 200 }, recover: { f: [24], ms: 200 },
+        } },
+      },
+
+      // ── Directors (floor 8): sheet 15 (src/kit_directors.js), one row.
+      hr_director: {
+        name: 'HR Director', role: 'Elite', ai: 'elite', shape: 'hr_director', color: '#8d5fd3', title: 'Director of Human Resources',
+        hp: 48, r: 0.7, speed: 3.0, cost: 8, sev: 30, poise: 12, kbResist: 0.9, hgt: 84, gore: '#a98be0', paper: true,
+        elite: { cd: 1.1, chargeWindup: 1.0, chargeSpeed: 14, stunTime: 1.4, swingWindup: 0.5, swingRange: 2.8, swingArc: deg(130), dmg: 1, chargeDmg: 2, shieldAllies: { n: 2, cd: 6 }, adds: ['siren', 'intern', 'intern'], banner: ['WELLNESS CHECK', 'Everyone is fine. Everyone is shielded.'] },
+        anim: { sheet: 'kit_directors', hit: 4, states: { idle: 'walk', swing: 'windup', cwind: 'windup', charge: 'attack', stun: 'recover', recover: 'recover' }, clips: {
+          idle: { f: [0], ms: 200, loop: true }, walk: { f: [1], ms: 200, loop: true }, windup: { f: [2], ms: 120 }, attack: { f: [3], ms: 200 }, recover: { f: [0], ms: 200 },
+        } },
+      },
     },
 
     // ───────────────────────── FLOORS ─────────────────────────
@@ -514,10 +608,10 @@
         rules: [{ type: 'cable', every: 6 }, { type: 'ceiling', every: 7 }],
         boss: 'harlan', par: 330,
         waves: [
-          { budget: 14, pool: { intern: 3, harpy: 2, talos: 2, siren: 1 } },
-          { budget: 17, pool: { intern: 2, harpy: 3, talos: 2, siren: 2, it_help: 1 } },
-          { budget: 19, pool: { intern: 2, harpy: 3, talos: 3, siren: 2, it_audit: 1 } },
-          { budget: 21, pool: { harpy: 3, talos: 3, siren: 2, it_admin: 1, it_cio: 1 } },
+          { budget: 14, pool: { leg_paralegal: 3, leg_server: 2, leg_partner: 1 } },
+          { budget: 17, pool: { leg_paralegal: 3, leg_server: 2, leg_partner: 1, leg_clerk: 1 } },
+          { budget: 19, pool: { leg_paralegal: 2, leg_server: 2, leg_partner: 2, leg_clerk: 1, siren: 1 } },
+          { budget: 21, pool: { leg_paralegal: 2, leg_server: 2, leg_partner: 1, leg_clerk: 1, leg_judge: 1 } },
         ],
       },
       {
@@ -531,10 +625,10 @@
         rules: [{ type: 'cable', every: 6 }, { type: 'ceiling', every: 7 }],
         boss: 'ottis', par: 360,
         waves: [
-          { budget: 16, pool: { intern: 3, harpy: 2, talos: 2, siren: 2 } },
-          { budget: 19, pool: { intern: 2, harpy: 3, talos: 3, siren: 2, it_help: 2 } },
-          { budget: 21, pool: { harpy: 3, talos: 3, siren: 3, it_audit: 1, it_admin: 1 } },
-          { budget: 23, pool: { harpy: 3, talos: 4, siren: 3, it_cio: 1, it_clerk: 1 } },
+          { budget: 16, pool: { fac_custodian: 3, fac_welder: 2, fac_forklift: 1 } },
+          { budget: 19, pool: { fac_custodian: 3, fac_welder: 2, fac_forklift: 1, fac_inspector: 1 } },
+          { budget: 21, pool: { fac_custodian: 2, fac_welder: 2, fac_forklift: 2, fac_inspector: 1, siren: 1 } },
+          { budget: 23, pool: { fac_custodian: 2, fac_welder: 2, fac_forklift: 1, fac_inspector: 1, fac_director: 1 } },
         ],
       },
       {
@@ -548,10 +642,10 @@
         rules: [{ type: 'cable', every: 6 }, { type: 'ceiling', every: 7 }],
         boss: 'daedalus', par: 420,
         waves: [
-          { budget: 18, pool: { intern: 3, harpy: 3, talos: 2, siren: 2, it_help: 1 } },
-          { budget: 21, pool: { intern: 2, harpy: 3, talos: 3, siren: 3, it_audit: 1 } },
-          { budget: 23, pool: { harpy: 4, talos: 3, siren: 3, it_admin: 1, it_cio: 1 } },
-          { budget: 26, pool: { harpy: 4, talos: 4, siren: 3, it_cio: 2, it_clerk: 1 } },
+          { budget: 18, pool: { leg_paralegal: 2, fin_intern: 2, fac_custodian: 2, fin_cop: 1, leg_partner: 1, hr_director: 1 } },
+          { budget: 21, pool: { leg_server: 2, fin_cop: 2, fac_welder: 2, leg_partner: 1, fin_controller: 1, leg_judge: 1 } },
+          { budget: 23, pool: { fac_custodian: 1, leg_server: 2, fin_controller: 2, fac_forklift: 1, fin_shell: 1, fin_cfo: 1, it_cio: 1 } },
+          { budget: 26, pool: { leg_server: 2, fac_welder: 2, fin_controller: 1, fac_forklift: 1, leg_clerk: 1, fac_inspector: 1, fac_director: 1, hr_director: 1 } },
         ],
       },
     ],

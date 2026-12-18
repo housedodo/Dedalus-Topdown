@@ -109,6 +109,8 @@
       for (let i = 0, tries = 0; i < 4 && tries < 80; tries++) {
         const along = DD.rand() < 0.5, w = along ? 2.4 : 0.22, h = along ? 0.22 : 2.4, x = DD.rr(3, W.w - 3 - w), y = DD.rr(3, W.h - 3 - h);
         if (Math.hypot(x - cx, y - (cy + 5)) < 4 || W.elevAt(x, y) > 0) continue;
+        const keep = [def.bossAt, def.exit, def.spots && def.spots.exit]; // a spare panel must never close the boss spot or the exit in
+        if (keep.some((k) => k && k.x !== undefined && Math.hypot(x + w / 2 - k.x, y + h / 2 - k.y) < 4.5)) continue;
         const cand = { kind: 'partition', x, y, w, h, z: 40, brk: false, hp: 0, maxHp: 0, hitT: -9, zb: 0 };
         let ok = true;
         for (const o of W.obstacles) if (cand.x < o.x + o.w + 1.4 && cand.x + cand.w > o.x - 1.4 && cand.y < o.y + o.h + 1.4 && cand.y + cand.h > o.y - 1.4) ok = false;

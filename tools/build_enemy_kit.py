@@ -1,6 +1,6 @@
 """build_enemy_kit.py: an enemy-kit sheet (6 poses x 5 characters, #FF00FF cells, see docs/GEMINI_ENEMY_PROMPTS.md) -> one frame atlas.
 
-    python3 tools/build_enemy_kit.py finance [--debug DIR]
+    python3 tools/build_enemy_kit.py finance|legal|facilities|directors [--debug DIR]
 
 In:  assets/sheets/enemy-finance-sheet-12.jpg   6 cols x 5 rows; row = character, column = idle, walk, windup, attack, hurt, down
 Out: src/kit_finance.js   DD.spriteData.kit_finance = { cw, ch, cols: 6, n: 30, ax, ay, src }
@@ -16,15 +16,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_it_heavy import key, scale, body_h
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-KITS = {'finance': ('enemy-finance-sheet-12.jpg', 'kit_finance', 'kit_finance.js')}
-NC, NR = 6, 5
+# kit -> (sheet, DD.spriteData key, output, rows, TARGET_H of the first character's idle)
+KITS = {'finance': ('enemy-finance-sheet-12.jpg', 'kit_finance', 'kit_finance.js', 5, 70), 'legal': ('enemy-legal-sheet-13.jpg', 'kit_legal', 'kit_legal.js', 5, 70),
+        'facilities': ('enemy-facilities-sheet-14.jpg', 'kit_facilities', 'kit_facilities.js', 5, 70), 'directors': ('enemy-directors-sheet-15.jpg', 'kit_directors', 'kit_directors.js', 1, 84)}
+NC = 6
 ANCHOR = (0.5, 0.95)
-TARGET_H = 70
 
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('kit'); ap.add_argument('--debug'); A = ap.parse_args()
-    fn, name, out = KITS[A.kit]
+    fn, name, out, NR, TARGET_H = KITS[A.kit]
     a = np.asarray(Image.open(os.path.join(ROOT, 'assets', 'sheets', fn)).convert('RGB'))
     H, W = a.shape[:2]   # the sheets are regular grids; the detector wanders when a figure runs along a grid line, so cut evenly
     cols = [(round(i * W / NC) + 2, round((i + 1) * W / NC) - 1) for i in range(NC)]; rows = [(round(i * H / NR) + 2, round((i + 1) * H / NR) - 1) for i in range(NR)]

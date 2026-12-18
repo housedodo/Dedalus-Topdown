@@ -61,7 +61,7 @@
         } else if (Math.hypot(P.x - p.x, P.y - p.y) < P.r + p.r + (P.state === 'guard' ? 0.35 : 0)) {
           if (C.guardBlocks(p.x - p.vx, p.y - p.vy)) { // batted back: the bullet becomes yours
             p.friendly = true; p.vx = -p.vx * 1.2; p.vy = -p.vy * 1.2; p.ang = Math.atan2(p.vy, p.vx); p.t = 0; p.hit = []; p.color = '#ffd37a';
-          } else if (C.hurtPlayer(p.dmg, p.x - p.vx, p.y - p.vy)) { dead = true; if (p.stick) { P.stickT = Math.max(P.stickT || 0, p.stick); DD.fx.float(P.x, P.y - 0.7, 'RECEIPT', '#efe8d0', 14); } if (p.drain && P.charges > 0) { P.charges = Math.max(0, P.charges - p.drain); DD.fx.float(P.x, P.y - 0.7, 'BLUE SCREEN', '#7fa6ff', 15); } }
+          } else if (C.hurtPlayer(p.dmg, p.x - p.vx, p.y - p.vy)) { dead = true; if (p.root) { P.rootT = Math.max(P.rootT || 0, p.root); DD.fx.float(P.x, P.y - 0.7, 'SERVED', '#e8e0d0', 14); } if (p.stick) { P.stickT = Math.max(P.stickT || 0, p.stick); DD.fx.float(P.x, P.y - 0.7, 'RECEIPT', '#efe8d0', 14); } if (p.drain && P.charges > 0) { P.charges = Math.max(0, P.charges - p.drain); DD.fx.float(P.x, P.y - 0.7, 'BLUE SCREEN', '#7fa6ff', 15); } }
           else if (P.iframe > 0) { if (P.state === 'dash' && P.stats.dashReflect > 0) DD.sys.reflect(p); } else dead = true; // dashed through it (Firewall sends it back)
         }
       }
@@ -106,6 +106,10 @@
     if (def.guard && !o.crit && !o.heavy && !o.slam && !o.term && !o.dot) { dmg *= def.guard; DD.fx.float(e.x, e.y - 0.5, 'GUARDED', '#cfd6dc', 12); } // the Controller's ledger: only crits and heavy hits get through in full
     if (e.def.dmgCap && !o.term) dmg = Math.min(dmg, e.def.dmgCap);
     if (e.coverK > 0 && !o.dot) { dmg *= e.coverK; DD.fx.float(e.x, e.y - 0.4, 'COVER', '#cfd6dc', 12); DD.audio.play('block'); } // ducked behind a desk
+    if (def.counter && !o.dot && !o.heavy && !o.term) { // Partner: five light hits in a row and he counters ("Sustained!")
+      e.lightN = (G.time - (e.lastLight || -9) < 1.6 ? e.lightN || 0 : 0) + 1; e.lastLight = G.time;
+      if (e.lightN >= def.counter) { e.lightN = 0; DD.fx.float(e.x, e.y - 0.6, 'SUSTAINED!', '#ffd35a', 16); if (Math.hypot(DD.player.x - e.x, DD.player.y - e.y) < e.r + 2.4) { C.hurtPlayer(1, e.x, e.y); DD.fx.addShake(5); } }
+    }
     e.hp -= dmg; e.flash = 0.09; e.lastHit = G.time; e.whiteF = (DD.render.frameN || 0) + 1; // 1 frame solid white, then the tint
     DD.fx.float(e.x, e.y, (Math.round(dmg * 10) / 10) + (o.crit ? '!' : ''), o.crit ? '#ffd35a' : o.dot ? '#ffb347' : '#ffffff', o.crit ? 22 : 16);
 
@@ -189,6 +193,9 @@
       P.invuln = DD.DATA.player.invuln * 0.6; P.flash = 0.1;
       DD.fx.ring(P.x, P.y, 0.3, 1.4, '#7fe0d0', 0.3, 3); DD.fx.float(P.x, P.y, 'ACCESS DENIED', '#7fe0d0', 16); DD.audio.play('block');
       return false;
+    }
+    for (const h of DD.hazards.list) if (h.osha && Math.hypot(P.x - h.x, P.y - h.y) < h.r + P.r * 0.4) { // Safety Inspector's OSHA zone: +25% damage, carried as whole hearts
+      P.oshaCarry = (P.oshaCarry || 0) + dmg * 0.25; if (P.oshaCarry >= 1) { dmg += 1; P.oshaCarry -= 1; DD.fx.float(P.x, P.y - 0.9, 'OSHA VIOLATION', '#ffd35a', 13); } break;
     }
     P.hp -= dmg; P.invuln = DD.DATA.player.invuln + (P.stats.hitInvuln || 0); P.flash = 0.2; P.hurtT = 0.36; DD.sys.onPlayerHurt();
     const a = Math.atan2(P.y - fy, P.x - fx);

@@ -248,4 +248,10 @@ cut by `python3 tools/build_enemy_kit.py finance` into `src/kit_finance.js`. Ene
 sticky receipt (-30% speed for 2 s), the Controller's ledger guard (light non-crit hits do 35%), the Shell Company's two decoys
 (`AI.shell` / `AI.decoy`), CFO's Assistant summons Controller + 2 Interns at half HP. `node tools/qa/enemykit.js` covers all of it.
 
-**Still to come:** Kit 2 Legal, Kit 3 Facilities, Kit 4 HR Director (floors 6 to 8 keep the old enemies until those sheets arrive).
+**Kits 2 to 4: in the game too.** Sheets saved as `enemy-legal-sheet-13.jpg`, `enemy-facilities-sheet-14.jpg`, `enemy-directors-sheet-15.jpg`
+(`python3 tools/build_enemy_kit.py legal|facilities|directors` -> `src/kit_*.js`). Floors 5 to 8 now use only the new enemies (floor 8 mixes
+all four departments with a Director per wave). Mechanics: Paralegal serves papers (root 0.6 s), Process Server fires a fan of papers, Partner
+counters the fifth light hit, Clerk of Court locks your dash for 3 s, Judge's hit silences Q and E for 2 s (approximation of the "no-fire zone"),
+Custodian leaves a puddle, Welder fires a very fast bolt (approximation of the short beam), Forklift Operator charges in straight lines,
+Inspector marks an OSHA zone (+25% damage as whole hearts), Facilities Director leaves steam where the wrench lands, HR Director shields two colleagues
+every 6 s. `node tools/qa/enemykit.js` covers all 16.
