@@ -451,8 +451,8 @@
         id: 'suite', name: 'Executive Suite', tag: 'Floor 8', blurb: 'The corner office. The last stop.',
         // painted level, see docs/LEVEL_BUILD.md (assets/sets/suite-mockup.webp, view 1344x756, scrolling camera)
         set: 'suite', size: { w: 64, h: 64 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 14,
-        spawn: { x: 30, y: 40 }, bossAt: { x: 30, y: 40 },
-        spots: { exit: { x: 40, y: 40, art: 'exit' } },
+        spawn: { x: 27, y: 44 }, bossAt: { x: 23, y: 27.5 },
+        spots: { exit: { x: 50, y: 26, art: 'exit' } },
         palette: { carpet: '#2c3140', trim: '#c9a24a', wall: '#2a2f3a', wallB: '#242832', edge: '#3a4050', base: '#14171d', partition: '#5a6272', wood: '#3a2e24', sun: '255,200,120' },
         decor: {}, obstacles: [], hazards: [],
         rules: [{ type: 'cable', every: 6 }, { type: 'ceiling', every: 7 }],
