@@ -60,6 +60,19 @@
   const buf = () => DD.DATA.player.buffer;
 
   // ── Starting actions ─────────────────────────────────────────────────────
+  // aim assist for precision: if an enemy sits within ~20° of the cursor direction and in reach, the swing leans onto it (never more than 20°)
+  function assist(ang, range) {
+    let best = null, bd = 0.36;
+    for (const e of DD.enemies.list) {
+      if (e.dead || e.spawnT > 0) continue;
+      const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy);
+      if (d > range + e.r + 0.6) continue;
+      const da = Math.abs(DD.angleDiff(ang, Math.atan2(dy, dx)));
+      if (da < bd) { bd = da; best = Math.atan2(dy, dx); }
+    }
+    return best === null ? ang : best;
+  }
+
   function startAttack(kind, idx) {
     const w = weapon(), S = P.stats, G = DD.game, spd = (1 + S.attackSpeed) * (P.overtime > 0 ? 0.8 : 1);
     let a, dmg, strike = false;
@@ -86,7 +99,7 @@
     if (G.time < (P.counterUntil || 0)) { dmg *= (w.guard ? w.guard.counterMul : 2); a.counter = true; a.callout = 'whack'; a.hitstop += 0.04; P.counterUntil = 0; } // clipboard counter window
     a.kind = kind; a.dmg = dmg; a.strike = strike; a.style = w.style; a.tickN = 0;
     a.startup /= spd; a.active /= spd; a.recover /= spd;
-    P.atk = a; P.state = 'attack'; P.t = 0; P.hitSet = new Set(); P.atkAng = P.aim; P.swingStarted = false;
+    P.atk = a; P.state = 'attack'; P.t = 0; P.hitSet = new Set(); P.atkAng = assist(P.aim, a.range); P.swingStarted = false;
     if (kind === 'light') P.combo = (idx + 1) % w.light.length;
     DD.input.consume(kind === 'heavy' ? 'heavy' : 'light');
   }
@@ -239,7 +252,7 @@
       case 'free': {
         walk(1);
         if (I.buffered('dash', buf()) && P.charges >= 1) { startDash(mx, my); break; }
-        const wantLight = I.l || I.buffered('light', buf());
+        const wantLight = I.buffered('light', buf()); // every swing needs its own click: holding LMB does not auto-chain
         const wantHeavy = I.r || I.buffered('heavy', buf());
         if (wantLight && wantHeavy) { if (I.at.heavy > I.at.light) { P.state = weapon().style === 'guard' ? 'guard' : 'charge'; P.guardT = 0; } else startAttack('light', P.combo); }
         else if (wantLight) startAttack('light', P.combo);
@@ -265,7 +278,7 @@
       case 'attack': {
         const a = P.atk; P.t += dt;
         const aEnd = a.startup + a.active;
-        if (P.t < a.startup) { P.atkAng = P.aim; walk(0.3); }
+        if (P.t < a.startup) { P.atkAng = P.aim; walk(0.5); }
         else if (P.t < aEnd) {
           if (!P.swingStarted) {
             P.swingStarted = true; DD.enemies.noise(P.x, P.y, DD.DATA.ai.busy.noise); // busy staff hear the swing
@@ -273,13 +286,18 @@
             if (a.finisher) DD.fx.ring(P.x, P.y, 0.4, a.range * 0.8, '#ffe9a0', 0.18, 2);
             DD.audio.play(a.kind === 'heavy' ? 'heavy' : 'swing');
           }
-          const lsp = a.lunge / a.active;
-          W.move(P, Math.cos(P.atkAng) * lsp * dt, Math.sin(P.atkAng) * lsp * dt);
+          let lsp = a.lunge * 0.6 / a.active; // precise: short lunge, and it stops when something is already in reach
+          for (const e of DD.enemies.list) {
+            if (e.dead || e.spawnT > 0) continue;
+            const dx = e.x - P.x, dy = e.y - P.y;
+            if (Math.hypot(dx, dy) < e.r + P.r + 0.35 && Math.abs(DD.angleDiff(P.atkAng, Math.atan2(dy, dx))) < 1.1) { lsp = 0; break; }
+          }
+          if (lsp > 0) W.move(P, Math.cos(P.atkAng) * lsp * dt, Math.sin(P.atkAng) * lsp * dt);
           meleeHit(a);
-        } else walk(0.35);
+        } else walk(0.6);
         if (I.buffered('dash', buf()) && P.charges >= 1) { startDash(mx, my); break; } // dash-cancel: any time
-        if (P.t >= aEnd && a.kind === 'light' && (I.l || I.buffered('light', buf()))) { startAttack('light', P.combo); break; }
-        if (P.t >= aEnd + a.recover * 0.5 && a.kind === 'heavy' && (I.l || I.buffered('light', buf()))) { startAttack('light', 0); break; }
+        if (P.t >= aEnd + a.recover * 0.55 && a.kind === 'light' && !a.finisher && I.buffered('light', buf())) { startAttack('light', P.combo); break; } // commitment: the swing finishes before the next one starts
+        if (P.t >= aEnd + a.recover * 0.7 && (a.kind === 'heavy' || a.finisher) && I.buffered('light', buf())) { startAttack('light', 0); break; }
         if (P.t >= aEnd + a.recover) { P.state = 'free'; P.lastEnd = G.time; P.atk = null; }
         break;
       }
@@ -304,6 +322,7 @@
         break;
       }
     }
+    W.settle(P); // never left inside a wall or outside the room
     // age visuals
     for (let i = P.trail.length - 1; i >= 0; i--) { P.trail[i].t += dt; if (P.trail[i].t > 0.22) P.trail.splice(i, 1); }
     if (P.swing) { P.swing.t += dt; if (P.swing.t >= P.swing.T) P.swing = null; }

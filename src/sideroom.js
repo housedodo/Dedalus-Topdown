@@ -26,7 +26,7 @@
   S.plan = function (floorN) {
     S.reset();
     const W = DD.world, C = CFG().chance, kinds = [];
-    if (floorN === 1 || DD.rand() < C.supply) kinds.push('supply');
+    if (DD.rand() < C.supply) kinds.push('supply');
     if (floorN > 1 && DD.rand() < C.server) kinds.push('server');
     if (floorN > 1 && DD.rand() < (C.casino || 0)) kinds.push('casino');
     for (const kind of kinds) {
@@ -80,7 +80,7 @@
     DD.ui.banner(def.name.toUpperCase(), def.blurb, 2000);
   };
   S.placeExit = function () { const W = DD.world, e = DD.game.exit = W.exitFrom(W.def.elevator, 'EXIT', 'exit'); e.setDoor = W.def.elevator.art || null; };
-  S.leave = function () { if (S.kind === 'casino') DD.casino.settle(); DD.game.exit = null; DD.game.toReward(); }; // the side room's exit counts as the floor's exit
+  S.leave = function () { if (S.kind === 'casino') DD.casino.settle(); const G = DD.game; G.exit = null; if (G.viaMap) G.toBlueprint(); else G.toReward(); }; // the side room's exit counts as the floor's exit
 
   // ── the crate / the terminal ─────────────────────────────────────────────
   function pickTwo(list) { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(DD.rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, 2); }

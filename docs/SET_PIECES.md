@@ -358,6 +358,11 @@ A list of regions, applied in order: `{ "n": name, "r": [x0,y0,x1,y1] or polygon
 
 ---
 
+### `scale` (NAME-props.json)
+Optional `"scale": 0.6` shrinks the whole set (images, origin, props, blocks, doors) in `build_set.py` (`rescale`). The camera zoom is `max(vw/plate.w, vh/plate.h)`, so a smaller plate makes the cast larger relative to the art. Remember to resize the floor def (`size`, `spawn`, `cook`, elevator) to match.
+
+**Stairs**: the logic ramp (`stairs` in the floor def) must cover the painted treads exactly; an offset leaves the player at floor level under the mezzanine.
+
 ## 4. Known limits
 
 - **Painted geometry wins.** If the mockup is not consistent iso (Floor 3's stairs and mezzanine edge), collision and

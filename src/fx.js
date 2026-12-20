@@ -8,7 +8,7 @@
 
   F.reset = () => { F.sprites.length = 0; F.callouts.length = 0; F.sheets.length = 0; F.parts.length = 0; F.floats.length = 0; F.rings.length = 0; F.flashes.length = 0; F.decals.length = 0; F.hitstop = 0; F.shake = 0; F.hurtFlash = 0; };
   F.addHitstop = (t) => { t *= DD.dev.hitstopMul; if (t > F.hitstop) F.hitstop = t; };
-  F.addShake = (a) => { if (a > F.shake) F.shake = Math.min(a, 16); };
+  F.addShake = (a) => { a *= 0.55; if (a > F.shake) F.shake = Math.min(a, 9); }; // screen shake trimmed: it stacked with hit-stop and sprites
 
   // z is screen-pixels above the ground; x/y are world tiles.
   F.spark = (x, y, color, n, spd, life, z) => { // stretched streaks
@@ -18,20 +18,15 @@
     }
   };
   F.puff = (x, y, color, n, spd, life, size) => {
+    n = Math.ceil(n / 3);
     for (let i = 0; i < n && F.parts.length < 600; i++) {
       const a = DD.rand() * DD.TAU, s = spd * DD.rr(0.3, 1);
       F.parts.push({ x, y, z: 4, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: DD.rr(10, 40), life: life * DD.rr(0.7, 1), max: life, color, size: (size || 5) * DD.rr(0.7, 1.3), g: false, round: true });
     }
   };
-  // Thrown droplets that land and stamp a decal on the floor.
-  F.gore = (x, y, ang, n, color, big) => {
-    for (let i = 0; i < n && F.parts.length < 600; i++) {
-      const a = ang + DD.rr(-0.9, 0.9), s = DD.rr(2, 7);
-      F.parts.push({ x, y, z: DD.rr(10, 26), vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: DD.rr(40, 160), life: 1.2, max: 1.2, color, size: DD.rr(2, big ? 5 : 3.4), g: true, round: true, decal: color });
-    }
-  };
-  F.decal = (kind, x, y, size, color) => { if (F.decals.length < 80) F.decals.push({ kind, x, y, size: size || 1, color }); };
-  F.flash = (x, y, size, color, z) => { F.flashes.push({ x, y, z: z === undefined ? 20 : z, size, color: color || '#ffffff', life: 0.13, max: 0.13, rot: DD.rand() * 3 }); };
+  F.gore = () => {}; // blood removed (kept as a no-op so old callers are harmless)
+  F.decal = (kind, x, y, size, color) => { if (kind !== 'splat' && kind !== 'drop' && F.decals.length < 80) F.decals.push({ kind, x, y, size: size || 1, color }); };
+  F.flash = () => {}; // impact flashes removed
   F.ring = (x, y, r0, r1, color, life, width) => { F.rings.push({ x, y, r0, r1, color, life, max: life, width: width || 3 }); };
   F.float = (x, y, text, color, size) => { if (F.floats.length < 60) F.floats.push({ x, y, z: 30, text: String(text), color: color || '#fff', size: size || 16, t: 0, T: 0.8 }); };
 
@@ -39,18 +34,9 @@
   // one-shot sprite at a world point, z px above the floor (hit sparks, coffee splash, heal sparkles)
   F.sprite = (key, x, y, z, o) => { if (F.sprites.length < 60) F.sprites.push(Object.assign({ key, x, y, z: z || 20, life: 0.16, max: 0.16, scale: 1, rot: DD.rr(-0.4, 0.4), vz: 0 }, o, { max: (o && o.life) || 0.16 })); };
   // comic callout (WHACK! / THUD!): pops in big and settles; rate-limited so crowds don't turn into a comic page
-  F.callout = (key, x, y, scale, text) => {
-    if (F.calloutT > 0 && !text) return; F.calloutT = 0.22;
-    if (F.callouts.length > 4) F.callouts.shift();
-    F.callouts.push({ key, x: x + DD.rr(-0.3, 0.3), y: y + DD.rr(-0.3, 0.3), z: 70, t: 0, T: 0.55, scale: scale || 1, rot: DD.rr(-0.18, 0.18), text: text || null });
-  };
+  F.callout = () => {}; // comic callouts removed
   // paper flurry: loose sheets that burst up, flutter and settle (they then fade, the litter layer is separate)
-  F.paper = (x, y, n, z) => {
-    for (let i = 0; i < n && F.sheets.length < 90; i++) {
-      const a = DD.rand() * DD.TAU, s = DD.rr(1.2, 4.2);
-      F.sheets.push({ x, y, z: z || 24, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: DD.rr(60, 170), rot: DD.rr(0, 6.28), vr: DD.rr(-9, 9), life: DD.rr(1.2, 1.9), max: 1.9, k: 1 + Math.floor(DD.rand() * 3), ph: DD.rand() * 6 });
-    }
-  };
+  F.paper = () => {}; // paper flurries removed
   // steam wafts: soft white puffs that rise and drift (hot drinks, heals, hot splashes)
   F.steam = (x, y, n, z) => {
     for (let i = 0; i < n && F.parts.length < 600; i++) F.parts.push({ x: x + DD.rr(-0.25, 0.25), y: y + DD.rr(-0.25, 0.25), z: (z || 30) + DD.rr(0, 10), vx: DD.rr(-0.3, 0.3), vy: DD.rr(-0.3, 0.3), vz: DD.rr(28, 46), life: DD.rr(0.7, 1.1), max: 1.1, color: '#f2f4f6', size: DD.rr(4, 7), g: false, round: true, steam: true });

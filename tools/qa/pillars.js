@@ -68,35 +68,36 @@ let dbg = null;
     await page.waitForTimeout(900); await shot('10-boss-down-' + (f + 1));
     try { await page.waitForFunction(() => DD.game.exit && DD.director.state === 'clear', null, { timeout: 8000 }); } catch (e) { log('NO EXIT', JSON.stringify(await page.evaluate(() => ({ f: DD.game.floorN, ph: DD.game.phase, gs: DD.game.state, d: DD.director.state, b: DD.bosses.alive() && { hp: DD.bosses.alive().hp, sp: DD.bosses.alive().spawnT, id: DD.bosses.alive().type }, ex: !!DD.game.exit, bb: DD.game.bossBeaten })))); throw e; }
     await page.waitForTimeout(400);
-    const doors = await page.evaluate(() => DD.sideroom.doors.map((d) => d.kind));
-    log('floor', f + 1, 'doors', JSON.stringify(doors), 'underPar', await page.evaluate(() => DD.game.runStats.underPar), 'bosses', await page.evaluate(() => DD.game.runStats.bosses));
-    let viaSide = false;
-    if (f < 2) {
-      if (!doors.length) await page.evaluate((k) => { DD.sideroom.doors.push({ kind: k, wall: 'a', x: 6, y: 2.05, t: 0, paid: false }); }, f === 0 ? 'supply' : 'server');
-      await page.evaluate(() => { const d = DD.sideroom.doors[0]; DD.player.x = d.x; DD.player.y = d.y + 0.3; DD.player.sev += 50; });
-      await page.waitForTimeout(500); await shot('11-door-' + (f + 1));
-      const kind = await page.evaluate(() => { const d = DD.sideroom.doors[0]; DD.sideroom.useDoor(d); return d.kind; });
-      await page.waitForFunction(() => DD.game.phase === 'side', null, { timeout: 3000 }); await page.waitForTimeout(1200); await shot('12-side-' + kind);
-      await page.evaluate((k) => { const o = DD.world.obstacles.find((x) => x.use === (k === 'supply' ? 'chest' : 'terminal')); DD.player.x = o.x + o.w / 2; DD.player.y = o.y + o.h + 0.5; DD.world.resolve(DD.player); }, kind);
-      await page.waitForTimeout(400); await shot('13-side-prompt-' + kind);
-      await page.evaluate((k) => { const o = DD.world.obstacles.find((x) => x.use === (k === 'supply' ? 'chest' : 'terminal')); if (k === 'supply') DD.sideroom.useChest(o); else DD.sideroom.useTerminal(o); }, kind);
-      await page.waitForTimeout(500);
-      if (await page.evaluate(() => DD.sideroom.ambush)) { log('ambush!'); await page.waitForTimeout(1500); await shot('14-ambush'); await page.evaluate(() => DD.game.skipFloor()); }
-      await page.waitForSelector('#screen-reward.on', { timeout: 8000 }); await shot('14-side-pick-' + kind);
-      await page.keyboard.press('Digit1'); await page.waitForTimeout(300);
-      for (let k = 0; k < 4 && await page.$('#screen-reward.on'); k++) { await page.keyboard.press('Digit1'); await page.waitForTimeout(300); } // chained bonus picks
-      if (await page.evaluate(() => DD.sideroom.ambush && !DD.game.exit)) { log('audit!'); await page.waitForTimeout(800); await page.evaluate(() => DD.game.skipFloor()); } // the server's compliance audit fires after the pick
-      log('after side', JSON.stringify(await page.evaluate(() => ({ boons: DD.player.boons.map((b) => b.id), red: DD.player.redTape, hp: DD.player.maxHp }))));
-      viaSide = true;
-    }
-    await page.waitForFunction(() => DD.game.exit && DD.game.state === 'run', null, { timeout: 4000 });
     await page.evaluate(() => { const X = DD.game.exit; DD.player.x = X.x; DD.player.y = X.y; });
     await page.waitForSelector('#screen-reward.on', { timeout: 8000 });
     await page.keyboard.press('Digit1'); await page.waitForTimeout(300);
     for (let k = 0; k < 4 && await page.$('#screen-reward.on'); k++) { await page.keyboard.press('Digit1'); await page.waitForTimeout(300); } // chained bonus picks
-    await page.waitForFunction(() => DD.game.phase === 'breakroom' && DD.game.state === 'run', null, { timeout: 4000 });
-    if (f === 0) { await page.evaluate(() => DD.breakroom.openCounter()); await page.waitForSelector('#screen-shop.on'); await shot('15-lunch-perks'); await page.click('#btn-shop-leave'); }
-    await page.evaluate(() => { const X = DD.game.exit; DD.player.x = X.x; DD.player.y = X.y; });
+    await page.waitForFunction(() => DD.route.isOpen(), null, { timeout: 4000 }); await shot('10-route-map');
+    log('floor', f + 1, 'route', JSON.stringify(await page.evaluate(() => DD.game.route[DD.game.floorN - 1].opts)), 'underPar', await page.evaluate(() => DD.game.runStats.underPar), 'bosses', await page.evaluate(() => DD.game.runStats.bosses));
+    const want = f === 0 ? 'supply' : 'server';
+    const slot = (k) => page.evaluate((k) => DD.game.route[DD.game.floorN - 1].opts.indexOf(k), k);
+    let kind = await page.evaluate((w) => { const o = DD.game.route[DD.game.floorN - 1].opts; return f_pick(o, w); function f_pick(o, w) { return o.indexOf(w) >= 0 ? w : (o.find((x) => x === 'supply' || x === 'server') || null); } }, want);
+    if (f < 2 && kind) {
+      await page.keyboard.press('Digit' + ((await slot(kind)) + 1));
+      await page.waitForFunction(() => DD.game.phase === 'side', null, { timeout: 3000 }); await page.waitForTimeout(1200); await shot('12-side-' + kind);
+      await page.evaluate((k) => { const o = DD.world.obstacles.find((x) => x.use === (k === 'supply' ? 'chest' : 'terminal')); DD.player.x = o.x + o.w / 2; DD.player.y = o.y + o.h + 0.5; DD.world.resolve(DD.player); }, kind);
+      await page.waitForTimeout(400); await shot('13-side-prompt-' + kind);
+      await page.evaluate((k) => { DD.player.sev += 50; const o = DD.world.obstacles.find((x) => x.use === (k === 'supply' ? 'chest' : 'terminal')); if (k === 'supply') DD.sideroom.useChest(o); else DD.sideroom.useTerminal(o); }, kind);
+      await page.waitForTimeout(500);
+      if (await page.evaluate(() => DD.sideroom.ambush)) { log('ambush!'); await page.waitForTimeout(1500); await shot('14-ambush'); await page.evaluate(() => DD.game.skipFloor()); }
+      await page.waitForSelector('#screen-reward.on', { timeout: 8000 }); await shot('14-side-pick-' + kind);
+      await page.keyboard.press('Digit1'); await page.waitForTimeout(300);
+      for (let k = 0; k < 4 && await page.$('#screen-reward.on'); k++) { await page.keyboard.press('Digit1'); await page.waitForTimeout(300); }
+      if (await page.evaluate(() => DD.sideroom.ambush && !DD.game.exit)) { log('audit!'); await page.waitForTimeout(800); await page.evaluate(() => DD.game.skipFloor()); }
+      log('after side', JSON.stringify(await page.evaluate(() => ({ boons: DD.player.boons.map((b) => b.id), red: DD.player.redTape, hp: DD.player.maxHp }))));
+      await page.waitForFunction(() => DD.game.exit && DD.game.state === 'run', null, { timeout: 4000 });
+      await page.evaluate(() => { const X = DD.game.exit; DD.player.x = X.x; DD.player.y = X.y; }); // the side room's exit → the Facilities desk
+    } else {
+      await page.keyboard.press('Digit' + ((await slot('burger')) + 1));
+      await page.waitForFunction(() => DD.game.phase === 'breakroom' && DD.game.state === 'run', null, { timeout: 4000 });
+      if (f === 0) { await page.evaluate(() => DD.breakroom.openCounter()); await page.waitForSelector('#screen-shop.on'); await shot('15-lunch-perks'); await page.click('#btn-shop-leave'); }
+      await page.evaluate(() => { const X = DD.game.exit; DD.player.x = X.x; DD.player.y = X.y; });
+    }
     await page.waitForSelector('#screen-blueprint.on', { timeout: 4000 });
     await page.keyboard.press('Digit1');
     await page.waitForFunction(() => DD.game.phase === 'floor' && DD.game.state === 'run', null, { timeout: 4000 });

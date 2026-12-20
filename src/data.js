@@ -401,8 +401,8 @@
         palette: { carpet: '#6e2c3a', tierCarpet: '#7a3442', trim: '#8a5a34', wall: '#e8dcc4', wallB: '#d4c7ad', edge: '#d0c3a8', base: '#2f343c', partition: '#a49c88', wood: '#8a5a34', sun: '255,226,190' },
         decor: {},
         tiers: [
-          { x0: 0, y0: 0, x1: 31, y1: 4.4, z: 100, stairs: [{ x0: 14.0, x1: 16.6, y0: 4.4, y1: 6.6, dir: 'y' }] },
-          { x0: 0, y0: 0, x1: 5.4, y1: 33, z: 100, stairs: [{ x0: 5.4, x1: 7.6, y0: 15.6, y1: 18.4, dir: 'x' }] },
+          { x0: 0, y0: 0, x1: 31, y1: 4.4, z: 100, stairs: [{ x0: 15.0, x1: 17.6, y0: 4.4, y1: 6.6, dir: 'y' }] },
+          { x0: 0, y0: 0, x1: 5.4, y1: 33, z: 100, stairs: [{ x0: 5.4, x1: 7.6, y0: 16.8, y1: 19.6, dir: 'x' }] },
         ],
         obstacles: [
           // broadcasting arrays: PA towers that pulse sonic rings until they are smashed (one up on the mezzanine)
@@ -465,13 +465,13 @@
       // fixture, and the booths, tables, vending machines and the officer on his break are plate cut-outs
       // (assets/sets/breakroom-props.json). The lift's doors are sheet-16 art fitted onto the painted doorway (doors[].id 'lift').
       id: 'breakroom', name: 'Breakroom', tag: 'Lunch', blurb: 'Stevie\'s Burger Joint. Thirty minutes. Clock is running.',
-      set: 'breakroom', size: { w: 20, h: 20 }, edge: 0.3, mirror: false, noCoffee: true, spawn: { x: 16.6, y: 3.3 },
+      set: 'breakroom', size: { w: 12, h: 12 }, edge: 0.3, mirror: false, noCoffee: true, spawn: { x: 9.96, y: 3.3 }, // the plate is built at scale 0.6 (assets/sets/breakroom-props.json): the painted people stand as tall as the player
       // Stevie behind the counter, in plate px: centre x, head top, full drawn height, and the counter top he is cut at
-      cook: { x: 656, top: 224, h: 124, cut: 313 },
+      cook: { x: 394, top: 134, h: 74, cut: 188 },
       palette: { carpet: '#c9b896', runner: '#3c4a5a', trim: '#c9a24a', wall: '#f0e6cc', wallB: '#ddd0b0', edge: '#d9cfb3', base: '#3a3f48', partition: '#507878', wood: '#8a5a34', leather: '#8a4a2c', sun: '255,232,176' },
       decor: {},
       obstacles: [],
-      elevator: { wall: 'a', t: 16.6, art: 'lift' },  // the lift down to the next floor, right of the bins
+      elevator: { wall: 'a', t: 9.96, art: 'lift' },  // the lift down to the next floor, right of the bins
       hazards: [], rules: [], waves: [],
     },
 
@@ -567,7 +567,7 @@
     // When a floor clears, a door may appear on a back wall next to the exit. Going in replaces the walk to the exit:
     // the side room's own exit leads to the Performance Review.
     sideRooms: {
-      chance: { supply: 0.5, server: 0.35, casino: 0.3 },   // floor 1 always has a Supply Closet; the Casino door only turns up from floor 2
+      chance: { supply: 0, server: 0, casino: 0 },   // floor 1 always has a Supply Closet; the Casino door only turns up from floor 2
       supply: { cost: 15, ambush: 0.35, ambushBudget: 7, cash: [30, 70], lines: ['Fifteen bucks and I never saw you. — Jimmy'],
         perks: [
           { id: 'sc_caffeine', name: 'Caffeine Stash',  icon: 'coffeepot', benefit: 'mobility', tag: 'IT', rarity: 'rare', desc: '+25% movement speed. Hot breakroom brew, jittery footwork.', mods: { moveSpeed: 0.25 } },

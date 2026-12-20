@@ -58,6 +58,8 @@ const SHOTS = OUTDIR;
     if (f === 0) await page.screenshot({ path: SHOTS + '/04-reward.png' });
     await page.keyboard.press('Digit1'); await page.waitForTimeout(300);
     for (let k = 0; k < 4 && await page.$('#screen-reward.on'); k++) { await page.keyboard.press('Digit1'); await page.waitForTimeout(300); } // chained bonus picks
+    await page.waitForFunction(() => DD.route.isOpen(), null, { timeout: 4000 }); if (f === 0) await page.screenshot({ path: SHOTS + '/04b-route.png' });
+    await page.keyboard.press('Digit' + (1 + await page.evaluate(() => DD.game.route[DD.game.floorN - 1].opts.indexOf('burger'))));
     await page.waitForFunction(() => DD.game.phase === 'breakroom' && DD.game.state === 'run', null, { timeout: 4000 });
     if (f === 1) { await page.evaluate(() => DD.breakroom.openCounter()); await page.waitForSelector('#screen-shop.on', { timeout: 3000 }); await page.screenshot({ path: SHOTS + '/05b-shop.png' }); await page.click('#btn-shop-leave'); }
     await page.evaluate(() => { const X = DD.game.exit; DD.player.x = X.x; DD.player.y = X.y; });

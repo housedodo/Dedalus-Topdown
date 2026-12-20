@@ -108,7 +108,7 @@ A floor ends when every enemy is down: all its waves, then its manager (the boss
   (10 + 0.3 per second left), plus a commendation.
 - **MANDATORY OVERTIME**: past par the lights go red, the music speeds up, spawns get faster and denser, security
   sends reinforcements every 7 s, and Budget drops are doubled.
-- **Side rooms**: when the exit opens, a door may unlock on a back wall (floor 1 always has one).
+- **Route map**: after each floor's review a Slay-the-Spire-style map offers three stops before the next floor: the Burger Joint (always) plus two of Casino / Server Room / Supply Closet (keys 1-3 or click). The whole run's map is rolled up front. Side rooms no longer appear as doors on the floors.
   - **Supply Closet**: $15 to Jimmy. Pry the crate: cash and one of two closet perks, or a 35% chance of an ambush
     first.
   - **Server Room**: jack into the terminal for one of two epic exploits. Each comes with **Red Tape**, a debuff that
@@ -187,7 +187,7 @@ pickups (walk over, press F) or behind Stevie's counter.
 ## Breakroom: Stevie's Burger Joint
 
 After every floor's Performance Review you step out of the lift into Stevie's Burger Joint, a painted set piece
-(`breakroom`, 20 × 20 tiles; see [docs/SET_PIECES.md](docs/SET_PIECES.md)): booths and diners on the left, the counter
+(`breakroom`, 12 × 12 tiles at plate scale 0.6, so the cast is player-sized; see [docs/SET_PIECES.md](docs/SET_PIECES.md)): booths and diners on the left, the counter
 and kitchen in the back, Stevie behind it, an officer on his break by the side counter.
 - **Coffee vending machine** (F, the dark one by the window): $10, +3 HP. The **water cooler** by the bins: +1 HP once.
 - **Stevie's counter** (F) opens the lunch counter window (Stevie in front of his kitchen, the menu board as cards,

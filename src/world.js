@@ -308,7 +308,21 @@
     return n;
   };
 
-  W.move = function (e, dx, dy) { e.x += dx; e.y += dy; return W.resolve(e); };
+  // Move in sub-steps no longer than ~0.15 tile: dashes, lunges and heavy knockback travel 0.2+ tiles per tick, which is
+  // thicker than the 0.25-wide edge blocks and thin railings, so a single step used to carry a body clean through them.
+  W.move = function (e, dx, dy) {
+    const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.15)); let blocked = false;
+    for (let i = 0; i < n; i++) { e.x += dx / n; e.y += dy / n; if (W.resolve(e)) blocked = true; }
+    return blocked;
+  };
+  // Safety net: remember where a body last stood legally; if a push ever leaves it inside a solid or outside the room, put it back.
+  W.settle = function (e) {
+    if (e.gd !== W.def) { e.gd = W.def; e.gx = undefined; } // a new room: forget the old room's last good spot
+    const bad = e.x !== e.x || e.y !== e.y || e.x < 0 || e.y < 0 || e.x > W.w || e.y > W.h || W.obstacleAt(e.x, e.y, 0.02);
+    if (bad && e.gx !== undefined) { e.x = e.gx; e.y = e.gy; e.kvx = 0; e.kvy = 0; if (e.vx !== undefined) { e.vx = 0; e.vy = 0; } return true; }
+    if (!bad) { e.gx = e.x; e.gy = e.y; }
+    return false;
+  };
 
   // Does a circle at (x,y,r) overlap an obstacle or leave the arena? (projectiles, spawn picking)
   // a doorway in a back wall: wall 'a' is the y = 0 plane, 'b' the x = 0 plane; t = tiles along it.

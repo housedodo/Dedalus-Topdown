@@ -94,7 +94,7 @@
   // ── Flow ─────────────────────────────────────────────────────────────────
   G.newRun = function () {
     DD.player.bonusHp = 0; DD.player.donuts = 0; DD.player.reset(); DD.fx.reset(); DD.input.reset();
-    D().weapon = 'posterClub'; D().utility = 'stapler'; G.floorN = 1; G.heat = 0; G.bp = D().blueprints[0]; G.time = 0; G.timeScale = 1; G.runStats = { kills: 0, sev: 0, bosses: 0, underPar: 0 };
+    D().weapon = 'posterClub'; D().utility = 'stapler'; G.floorN = 1; G.heat = 0; G.bp = D().blueprints[0]; G.route = DD.route.roll(); G.viaMap = false; G.time = 0; G.timeScale = 1; G.runStats = { kills: 0, sev: 0, bosses: 0, underPar: 0 };
     DD.player.redTape = []; G.modThreat = 0; G.parMul = 1; G.bossHpMul = 0; G.modSev = 0; G.mods = []; G.slowT = 0; DD.sys.newRun();
     G.loadFloor(); DD.audio.unlock(); DD.audio.play('ui');
   };
@@ -231,20 +231,22 @@
   // one Performance Review; bonus picks (meeting, audit, Stay Late) chain more reviews before the lunch break
   function review(opts, sub) {
     const choices = rollReview(null, opts);
-    if (!choices.length) { G.bonusPicks = 0; DD.breakroom.enter(); return; }
+    if (!choices.length) { G.bonusPicks = 0; G.toMap(); return; }
     DD.ui.showReview({
       choices, from: G.floorN, sub, dept: opts.dept,
       reroll: (cur) => { const P = DD.player, c = D().rerollCost; if (P.sev < c) return null; P.sev -= c; return rollReview(cur, opts); },
       onPick: (b) => {
         DD.player.addBoon(b); if (DD.menus) DD.menus.notePicked(b.id);
         if (G.bonusPicks > 0) { G.bonusPicks--; review({}, 'BONUS REVIEW · ' + (G.bonusPicks + 1) + ' LEFT · SIGN ONE PACKAGE (1 / 2 / 3)'); }
-        else DD.breakroom.enter(); // NEXT: the lunch break
+        else G.toMap(); // NEXT: the route map (burger joint / casino / server / supply)
       },
     });
   }
 
 
+  G.toMap = function () { DD.route.open(); };
   G.toBlueprint = function () {
+    G.viaMap = false;
     G.state = 'blueprint';
     const opts = D().blueprints.slice(); for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(DD.rand() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
     const options = opts.slice(0, 2).map((bp) => Object.assign({}, bp, { next: DD.sys.rollNext(G.floorN + 1) })); // each card also names the next floor's reward + room
@@ -301,8 +303,8 @@
   // ── Camera ───────────────────────────────────────────────────────────────
   function updateCamera(dt, snap) {
     const P = DD.player, iso = DD.iso;
-    const tx = P.x + Math.cos(P.aim) * 1.2, ty = P.y + Math.sin(P.aim) * 1.2;
-    const k = snap ? 1 : 1 - Math.exp(-dt * 7);
+    const tx = P.x + Math.cos(P.aim) * 0.35, ty = P.y + Math.sin(P.aim) * 0.35; // small look-ahead: a big one made the aim point drift under the cursor
+    const k = snap ? 1 : 1 - Math.exp(-dt * 12);
     G.camX = (G.camX === undefined || snap) ? tx : G.camX + (tx - G.camX) * k;
     G.camY = (G.camY === undefined || snap) ? ty : G.camY + (ty - G.camY) * k;
     const sh = DD.fx.shake;

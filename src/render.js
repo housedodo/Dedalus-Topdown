@@ -61,7 +61,7 @@
   // Anything drawn in front of the player that covers a good part of their sprite fades to OCC_ALPHA, so the player is
   // never lost behind cubicle partitions, glass walls or tall cabinets (tools/qa/layout.js measures how much floor that is).
   // A faded fixture is drawn to an offscreen layer first, so its own globalAlpha changes cannot undo the fade.
-  const OCC_ALPHA = 0.42;
+  const OCC_ALPHA = 0.3;
   const isoX = (x, y) => (x - y) * 32, isoY = (x, y) => (x + y) * 16;
   R.occludes = function (o, px, py) {
     if (o.broken || o.open || o.kind === 'rug' || o.kind === 'block') return false;
@@ -73,8 +73,11 @@
     return ox * oy > 0.3;
   };
   const W0 = () => DD.world;
-  function fadeStep(o, P) {
-    const want = !P.dead && DD.game.state !== 'title' && R.occludes(o, P.x, P.y) ? OCC_ALPHA : 1;
+  // the player and every living enemy count: a wall, partition or cabinet fades while anyone is hidden behind it
+  function fadeStep(o, P, foes) {
+    let hide = !P.dead && DD.game.state !== 'title' && R.occludes(o, P.x, P.y);
+    if (!hide && DD.game.state !== 'title') for (const e of foes) if (R.occludes(o, e.x, e.y)) { hide = true; break; }
+    const want = hide ? OCC_ALPHA : 1;
     o.fadeK = o.fadeK === undefined ? want : o.fadeK + (want - o.fadeK) * 0.18;
     if (Math.abs(o.fadeK - want) < 0.01) o.fadeK = want;
   }
@@ -1247,9 +1250,9 @@
     for (const e of DD.enemies.list) if (e.tele && !e.dead) { const z = W.tiers.length ? W.elevAt(e.tele.x, e.tele.y) : 0; if (z) { ctx.save(); ctx.translate(0, -z); drawTele(e.tele); ctx.restore(); } else drawTele(e.tele); }
     drawReticle(); drawLobTargets();
 
-    const items = [];
+    const items = [], foes = DD.enemies.list.filter((e) => !e.dead && e.spawnT <= 0 && Math.abs(e.x - P.x) + Math.abs(e.y - P.y) < 30);
     for (const o of W.obstacles) {
-      fadeStep(o, P);
+      fadeStep(o, P, foes);
       if (o.draw) { items.push({ d: R.obstacleKey(o, 0, 1, P.x, P.y), f: faded(o, () => o.draw(ctx, o)) }); continue; } // chairs, mailroom NPCs
       const n = DD.decor.segments(o);
       if (n === 1) { items.push({ d: R.obstacleKey(o, 0, 1, P.x, P.y), f: faded(o, () => DD.decor.drawObstacle(ctx, o, W.palette)) }); continue; }

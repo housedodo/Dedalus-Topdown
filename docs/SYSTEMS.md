@@ -146,6 +146,16 @@ overtime: { bonusBase: 10, bonusPerSec: 0.3,       // under par: Budget += round
 
 Run state: `G.par`, `G.clockAt`, `G.clockOff`, `G.overtime`, `G.runStats.underPar`.
 
+### 2.4b Route map (`route.js`, `G.route`)
+`G.route = [{opts:[k,k,k], pick}]`, one entry per gap between floors, rolled in `G.newRun` (`DD.route.roll`) and saved by `M.autosave`.
+Flow: review → `G.toMap()` → `DD.route.open()` → pick → `breakroom.enter()` / `sideroom.enter(kind)` with `G.viaMap` set → leaving goes to
+`G.toBlueprint()` (floor plan, heat, repairs) → next floor. `DATA.sideRooms.chance` is 0 so floors no longer spawn side doors.
+
+### Combat pacing and field hygiene
+Committed enemies (windup/lunge/slam/throw/cast/shove) only stagger from heavy/finisher/strike hits (or poise 3+), then are immune for the stagger time + 0.5 s.
+Light swings need a fresh click; chains open at 55% of recovery. `W.move` sub-steps (≤ 0.15 tile) and `W.settle` revert any body found inside a solid or outside the room.
+Gore, callouts, flashes and paper bursts are no-ops in `fx.js`; render fades any obstacle hiding the player or a living enemy.
+
 ### 2.5 Side rooms (`DATA.sideRooms`, `DATA.supplyRoom`, `DATA.serverRoom`)
 
 ```js

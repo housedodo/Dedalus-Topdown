@@ -310,11 +310,11 @@
       for (let j = i + 1; j < list.length; j++) {
         const b = list[j]; if (b.dead || b.spawnT > 0) continue;
         const dx = b.x - a.x, dy = b.y - a.y, min = a.r + b.r, d2 = dx * dx + dy * dy;
-        if (d2 < min * min && d2 > 1e-6) { const d = Math.sqrt(d2), p = (min - d) * 0.5; a.x -= (dx / d) * p; a.y -= (dy / d) * p; b.x += (dx / d) * p; b.y += (dy / d) * p; }
+        if (d2 < min * min && d2 > 1e-6) { const d = Math.sqrt(d2), p = Math.min(0.12, (min - d) * 0.5); a.x -= (dx / d) * p; a.y -= (dy / d) * p; b.x += (dx / d) * p; b.y += (dy / d) * p; }
       }
       const px = a.x - P.x, py = a.y - P.y, pd = Math.hypot(px, py), pm = a.r + P.r * 0.8;
       if (pd < pm && pd > 1e-6) { a.x += (px / pd) * (pm - pd); a.y += (py / pd) * (pm - pd); }
-      DD.world.resolve(a);
+      DD.world.resolve(a); DD.world.settle(a);
     }
     for (let i = list.length - 1; i >= 0; i--) if (list[i].dead) { list[i] = list[list.length - 1]; list.pop(); }
   };

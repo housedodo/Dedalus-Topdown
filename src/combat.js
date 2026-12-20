@@ -28,8 +28,8 @@
     }
     P.charges -= g.cost; P.flash = 0.06;
     const perfect = P.guardT <= g.perfect, cx = P.x + Math.cos(P.aim) * 0.6, cy = P.y + Math.sin(P.aim) * 0.6;
-    DD.fx.sprite('fx_spark', cx, cy, 34, { life: 0.16, scale: perfect ? 1.2 : 0.8 }); DD.fx.paper(cx, cy, perfect ? 5 : 2, 34);
-    if (perfect) { DD.sys.onDefend(fx, fy); P.counterUntil = DD.game.time + g.counter; DD.fx.callout('fx_whack', cx, cy, 1.0, 'COUNTER!'); DD.fx.addHitstop(0.1); DD.fx.addShake(5); DD.audio.play('crit'); }
+    DD.fx.sprite('fx_spark', cx, cy, 34, { life: 0.16, scale: perfect ? 1.2 : 0.8 }); 
+    if (perfect) { DD.sys.onDefend(fx, fy); P.counterUntil = DD.game.time + g.counter; DD.fx.float(cx, cy, 'COUNTER', '#ffd35a', 15); DD.fx.addHitstop(0.1); DD.fx.addShake(5); DD.audio.play('crit'); }
     else { DD.fx.float(cx, cy, 'BLOCKED', '#e8d8b8', 15); DD.fx.addHitstop(0.04); DD.audio.play('block'); }
     return true;
   };
@@ -120,23 +120,22 @@
           DD.fx.float(e.x, e.y, 'POISE BREAK', '#ffd35a', 13); DD.fx.ring(e.x, e.y, 0.3, 1.6, '#ffd35a', 0.3, 3);
         }
       } else if (e.state !== 'stun') {
-        C.stagger(e, o.stagger || 0.28);
+        // anti-spam: an enemy already committed to an attack is not cancelled by light hits (only a heavy / finisher / dash strike
+        // interrupts it), and after being staggered it is immune for a beat, so mashing LMB cannot stun-lock a whole room
+        const committed = e.state === 'windup' || e.state === 'lunge' || e.state === 'slam' || e.state === 'throw' || e.state === 'cast' || e.state === 'shove';
+        const strong = o.heavy || o.finisher || o.strike || o.esc || o.slam || (o.poise || 0) >= 3;
+        if (G.time >= (e.staggerImm || 0) && (!committed || strong)) { const st = o.stagger || 0.28; C.stagger(e, st); e.staggerImm = G.time + st + 0.5; }
       }
-      // ── readability layer: sprite sparks + comic callouts scaled by how hard the hit landed ──
+      // readability: one small hit spark scaled by how hard the hit landed (no callouts, blood or flashes)
       const sev = dmg * (o.crit ? 2 : 1) + (o.poise || 0) * 0.35 + Math.abs(o.kb || 0) * 0.4, z = def.hgt * 0.5;
-      DD.fx.sprite(sev >= 3 ? 'fx_burst' : 'fx_spark', e.x, e.y, z, { life: 0.12 + Math.min(0.1, sev * 0.02), scale: DD.clamp(0.5 + sev * 0.16, 0.55, 1.5) });
-      if (o.sweet) DD.fx.callout('fx_whack', e.x, e.y, 0.7, o.sweet);
-      else if (o.crit || broke || o.callout) DD.fx.callout(o.callout === 'thud' || broke ? 'fx_thud' : 'fx_whack', e.x, e.y, DD.clamp(0.55 + sev * 0.09, 0.6, 1.2));
-      if (o.paper || def.paper) DD.fx.paper(e.x, e.y, o.paper || 3, z);
+      DD.fx.sprite(sev >= 3 ? 'fx_burst' : 'fx_spark', e.x, e.y, z, { life: 0.12 + Math.min(0.1, sev * 0.02), scale: DD.clamp(0.4 + sev * 0.1, 0.45, 1.1) });
       // 16-bit feel: every landed hit freezes 40–60 ms and nudges the camera ~2 px (heavier hits up to 4)
       // heavies and chain finishers are allowed a longer freeze (up to 90 ms) and a harder shove of the camera
       const big = o.heavy || o.finisher;
       DD.fx.addHitstop(DD.clamp(o.hitstop || 0.04, 0.04, big ? 0.09 : 0.06) + (o.crit || broke ? 0.01 : 0));
       DD.fx.addShake(DD.clamp(o.shake || 2, 2, big ? 6 : o.crit || broke ? 4 : 3));
-      DD.fx.spark(e.x, e.y, o.crit ? '#ffd35a' : '#ffe9c0', o.crit ? 12 : 7, 7, 0.32);
-      DD.fx.flash(e.x, e.y, (o.crit ? 30 : 20) + (o.kb || 0) * 6, o.crit ? '#ffd35a' : '#ffffff', def.hgt * 0.45);
-      if (def.metal) DD.fx.spark(e.x, e.y, '#ffb347', 6, 6, 0.4, def.hgt * 0.4);
-      else DD.fx.gore(e.x, e.y, ang, def.paper ? 5 : 3, def.gore, false);
+      if (o.crit) DD.fx.spark(e.x, e.y, '#ffd35a', 6, 7, 0.28);
+      if (def.metal) DD.fx.spark(e.x, e.y, '#ffb347', 4, 6, 0.3, def.hgt * 0.4);
       DD.audio.play(o.crit ? 'crit' : 'hit');
     }
     if (!o.dot) DD.enemies.noise(e.x, e.y, DD.DATA.ai.busy.shout); // a fight is heard by whoever is near
@@ -159,11 +158,7 @@
     if (e.def.role === 'Boss') DD.bosses.onDeath(e);
     P.sev += amt; G.runStats.kills++; G.runStats.sev += amt; G.floorKills = (G.floorKills || 0) + 1;
     DD.fx.float(e.x, e.y - 0.3, '+' + amt + (G.overtime && !G.clockOff ? ' x2' : ''), G.overtime && !G.clockOff ? '#ff8a5a' : '#ffd35a', 13);
-    DD.fx.spark(e.x, e.y, e.def.color, 14, 7, 0.55, 22);
-    DD.fx.puff(e.x, e.y, '#2a2d33', 6, 2.5, 0.6, 8);
-    DD.fx.flash(e.x, e.y, 46, '#ffffff', e.def.hgt * 0.45);
-    DD.fx.decal(e.def.metal ? 'scorch' : 'splat', e.x, e.y, 0.6 + e.r * 1.4, e.def.gore);
-    if (!e.def.metal) DD.fx.gore(e.x, e.y, DD.rand() * 6.28, 9, e.def.gore, true);
+    DD.fx.spark(e.x, e.y, e.def.color, 6, 6, 0.4, 22);
     DD.audio.play('kill'); DD.fx.addHitstop(e.def.cost >= 4 ? 0.12 : 0.045); DD.fx.addShake(e.def.cost >= 4 ? 6 : 2);
     if (e.tethers) for (const t of e.tethers) if (t.shieldSrc === e) { t.shield = 0; t.shieldSrc = null; DD.fx.ring(t.x, t.y, 0.3, 1.2, '#c9a2ff', 0.3, 3); }
     if (S.killExplode > 0 && !(o && o.explosion)) {
@@ -188,9 +183,6 @@
     const a = Math.atan2(P.y - fy, P.x - fx);
     DD.world.move(P, Math.cos(a) * 0.5, Math.sin(a) * 0.5);
     DD.fx.addHitstop(0.1); DD.fx.addShake(9); DD.fx.hurtFlash = 1;
-    DD.fx.spark(P.x, P.y, '#ff5a5a', 12, 7, 0.4);
-    DD.fx.flash(P.x, P.y, 44, '#ff6a5a', 30);
-    DD.fx.gore(P.x, P.y, a, 6, '#a3262e', false);
     DD.fx.float(P.x, P.y, '-' + dmg, '#ff5a5a', 22);
     DD.audio.play('hurt');
     if (P.hp <= 0) { P.hp = 0; P.dead = true; DD.game.onPlayerDeath(); }

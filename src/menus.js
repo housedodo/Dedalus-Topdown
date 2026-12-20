@@ -58,7 +58,7 @@
   M.autosave = function () { // called at the start of every floor
     const g = G(), p = P(); if (g.state === 'title' || p.dead) return;
     slots[curSlot] = { run: { floorN: g.floorN, heat: g.heat, bp: g.bp.id, boons: p.boons.map((b) => b.id), hp: p.hp, bonusHp: p.bonusHp || 0, donuts: p.donuts || 0, phase: g.phase === 'breakroom' ? 'breakroom' : 'floor', sev: p.sev, weapon: D().weapon, utility: D().utility, kills: g.runStats.kills, sevTotal: g.runStats.sev, bosses: g.runStats.bosses || 0, underPar: g.runStats.underPar || 0, time: g.time,
-      redTape: (p.redTape || []).map((r) => ({ id: r.id, left: r.left })), mods: g.mods || [], reward: g.reward || null, look: DD.render.look }, stamp: Date.now() };
+      redTape: (p.redTape || []).map((r) => ({ id: r.id, left: r.left })), mods: g.mods || [], reward: g.reward || null, route: g.route || null, look: DD.render.look }, stamp: Date.now() };
     saveSlots();
   };
   function slotLabel(i) {
@@ -127,12 +127,19 @@
     document.querySelectorAll('#screen-pick .pick-card').forEach((b) => b.classList.toggle('sel', b.dataset.look === k));
     Object.assign($('pick-hand').style, { left: (100 * (h.x + dx) / geo.w) + '%', top: (100 * h.y / geo.h) + '%', width: (100 * h.w / geo.w) + '%' });
   }
+  // the idle loop: portrait.seq = [[frame, ms], ...] (breathing, a smirk, a blink); older strips just cycle their frames
+  function portraitFrame(p, T) {
+    if (!p.seq) return Math.floor(T / 125) % p.n;
+    let tot = 0; for (const q of p.seq) tot += q[1];
+    let t = T % tot; for (const q of p.seq) { if (t < q[1]) return q[0]; t -= q[1]; }
+    return 0;
+  }
   function pickDraw(T) { // idle portraits: feet where the mockup stood them, a soft floor shadow, 8 fps breathing
     document.querySelectorAll('#screen-pick .pick-card').forEach((b) => {
       const k = b.dataset.look, a = DD.render.lookArt(k), im = pickImgs[k], cv = b.querySelector('canvas'), c = cv.getContext('2d');
       c.clearRect(0, 0, cv.width, cv.height); if (!a || !a.portrait || !im || !im.complete) return;
-      const p = a.portrait, s = (cv.height * 0.83) / p.h, f = Math.floor(T / 125) % p.n, w = p.w * s, h = p.h * s, fx = cv.width / 2, fy = cv.height * 0.92;
-      c.imageSmoothingEnabled = false;
+      const p = a.portrait, s = (cv.height * 0.83) / p.h, f = portraitFrame(p, T + (k === 'female' ? 900 : 0)), w = p.w * s, h = p.h * s, fx = cv.width / 2, fy = cv.height * 0.92;
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; // painted at card size: smoothed, not blown-up pixels
       c.fillStyle = 'rgba(10, 16, 26, .35)'; c.beginPath(); c.ellipse(fx, fy - 2, w * 0.42, h * 0.035, 0, 0, Math.PI * 2); c.fill();
       c.drawImage(im, f * p.w, 0, p.w, p.h, Math.round(fx - w / 2), Math.round(fy - h), Math.round(w), Math.round(h));
     });
@@ -179,6 +186,7 @@
     p.recompute(); p.hp = Math.min(p.maxHp, r.hp); p.sev = r.sev;
     Dd.weapon = Dd.weaponAlias[r.weapon] || (Dd.weapons[r.weapon] ? r.weapon : 'posterClub'); Dd.utility = Dd.utilities[r.utility] ? r.utility : 'stapler'; g.floorN = r.floorN; g.heat = r.heat; g.bp = Dd.blueprints.find((b) => b.id === r.bp) || Dd.blueprints[0];
     g.time = r.time; g.timeScale = 1; g.runStats = { kills: r.kills, sev: r.sevTotal, bosses: r.bosses || 0, underPar: r.underPar || 0 };
+    g.route = (r.route && r.route.length) ? r.route : DD.route.roll(); g.viaMap = false;
     if (r.phase === 'breakroom' && DD.breakroom) DD.breakroom.enter(); else g.loadFloor(true);
     DD.audio.unlock(); DD.audio.play('ui');
   }

@@ -111,8 +111,9 @@ const { chromium } = require('playwright');
   check('bonus pick chains a second review', r.cur === 'reward' && /BONUS/.test(r.sub), r);
   await shot('review-bonus');
   await page.keyboard.press('Digit1'); await page.waitForTimeout(600);
-  r = await page.evaluate(() => ({ phase: DD.game.phase }));
-  check('then the lunch break', r.phase === 'breakroom', r);
+  r = await page.evaluate(() => ({ open: DD.route.isOpen(), opts: DD.game.route[DD.game.floorN - 1].opts }));
+  check('then the route map (burger joint always on it)', r.open && r.opts.indexOf('burger') >= 0 && r.opts.length === 3, r);
+  await page.keyboard.press('Digit1'); await page.waitForTimeout(600);
 
   // Facilities cards name the next floor's reward + room
   await page.evaluate(() => { DD.game.toBlueprint(); }); await page.waitForTimeout(300);
