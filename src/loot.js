@@ -31,11 +31,12 @@
   };
   L.drop = function (kind, id, x, y) { L.list.push({ kind, id, x, y, t: 0, v: DD.rand() * 6 }); };
 
-  // one supply cache per combat floor: always on floor 1 (so the system is seen), then about every other floor
+  // one supply cache per combat floor: always on floor 1 (so the system is seen), then about every other floor.
+  // Utilities only: primary weapons are bought at Stevie's counter (breakroom.js rollStock), never found on a floor.
   L.spawnFloor = function (n) {
     L.reset();
     if (n > 1 && DD.rand() > 0.5) return;
-    const kind = n === 1 || DD.rand() < 0.65 ? 'weapon' : 'utility', id = L.rollSupply(kind);
+    const kind = 'utility', id = L.rollSupply(kind);
     if (!id) return;
     const W = DD.world, P = DD.player;
     for (let i = 0; i < 80; i++) {

@@ -450,7 +450,7 @@
       lunch:  { cost: 25, maxHp: 1, heal: 1 },        // ORDER LUNCH: +1 max HP (also heals 1)
       donut:  { cost: 12, speed: 0.06, max: 3 },      // BUY DONUT: +6% move speed, up to 3 a run
       specialCost: { common: 30, rare: 55, epic: 85 }, // daily specials = benefits off the review list
-      weaponStock: 1, utilityStock: 1,                // "behind the counter": one primary + one utility you don't own
+      weaponStock: 2, utilityStock: 1,                // "behind the counter": two primaries + one utility you don't own (weapons are shop-only)
       lines: {
         hello:  ['Welcome to Stevie\'s. Lunch is thirty minutes. The clock is already running.', 'Grill\'s hot. Coffee\'s burnt. What\'ll it be?', 'You look like you closed a lot of tickets. Or a lot of tickets closed you.', 'Order at the counter. Tray return is on the honour system.'],
         browse: ['What can I get ya? Everything is extra.', 'Take your time. Not too much time.', 'The special is the same as yesterday. It is always the same as yesterday.', 'Fries are extra. Everything is extra.', 'Cash, budget, or meal voucher. No IOUs since the Hendricks incident.'],
