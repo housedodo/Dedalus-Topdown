@@ -377,7 +377,7 @@
         // doors in the partition that slide open for whoever walks up. The id stays 'bullpen' for saves and QA.
         set: 'servers', size: { w: 31, h: 33 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 8,
         spawn: { x: 13.8, y: 13.0 }, bossAt: { x: 6.0, y: 12.0 },
-        spots: { exit: { wall: 'a', t: 12.55, door: 'exit', art: 'exit' } }, // the painted door on the back wall; no side rooms
+        spots: { exit: { wall: 'a', t: 12.55, door: 'exit', art: 'exit' }, casino: { wall: 'b', t: 12.5, k: 0.85 } }, // the painted door on the back wall; the Casino door sits on a bare stretch of the left wall
         palette: { carpet: '#4a5a6a', trim: '#e0b030', wall: '#e8dcc0', wallB: '#d8ccb0', edge: '#c8bca0', base: '#2a3038', partition: '#5f7a8c', wood: '#8a5a34', sun: '200,230,255' },
         decor: {},
         obstacles: [],
@@ -397,7 +397,7 @@
         // flight of stairs down from each wing where the plate paints them; its props and railings carry z0 100.
         set: 'callcenter', size: { w: 31, h: 33 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 10,
         spawn: { x: 13.0, y: 12.0 }, bossAt: { x: 11.0, y: 8.5 },
-        spots: { exit: { wall: 'a', t: 15.9, door: 'exit' } }, // an office door under the CALL CENTER sign, up on the mezzanine
+        spots: { exit: { wall: 'a', t: 15.9, door: 'exit' }, casino: { wall: 'a', t: 4.5, k: 0.85 } }, // an office door under the CALL CENTER sign, up on the mezzanine
         palette: { carpet: '#6e2c3a', tierCarpet: '#7a3442', trim: '#8a5a34', wall: '#e8dcc4', wallB: '#d4c7ad', edge: '#d0c3a8', base: '#2f343c', partition: '#a49c88', wood: '#8a5a34', sun: '255,226,190' },
         decor: {},
         tiers: [
@@ -427,7 +427,7 @@
         // The id stays 'tartarus' for saves and QA.
         set: 'qalabs', size: { w: 31, h: 33 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 8,
         spawn: { x: 13.5, y: 9.0 }, bossAt: { x: 9.0, y: 20.0 },
-        spots: { exit: { wall: 'a', t: 14.3, door: 'exit', art: 'exit' } }, // the DEBUG DEPT. double door on the back wall
+        spots: { exit: { wall: 'a', t: 14.3, door: 'exit', art: 'exit' }, casino: { wall: 'b', t: 8.5, k: 0.85 } }, // the DEBUG DEPT. double door on the back wall
         palette: { carpet: '#3e4e5e', trim: '#8a5a34', wall: '#e8dcc0', wallB: '#d8ccb0', edge: '#c8bca0', base: '#232a33', partition: '#b0a68e', wood: '#8a5a34', sun: '220,235,255' },
         decor: {},
         obstacles: [],
@@ -567,7 +567,7 @@
     // When a floor clears, a door may appear on a back wall next to the exit. Going in replaces the walk to the exit:
     // the side room's own exit leads to the Performance Review.
     sideRooms: {
-      chance: { supply: 0.5, server: 0.35 },   // floor 1 always has a Supply Closet
+      chance: { supply: 0.5, server: 0.35, casino: 0.3 },   // floor 1 always has a Supply Closet; the Casino door only turns up from floor 2
       supply: { cost: 15, ambush: 0.35, ambushBudget: 7, cash: [30, 70], lines: ['Fifteen bucks and I never saw you. — Jimmy'],
         perks: [
           { id: 'sc_caffeine', name: 'Caffeine Stash',  icon: 'coffeepot', benefit: 'mobility', tag: 'IT', rarity: 'rare', desc: '+25% movement speed. Hot breakroom brew, jittery footwork.', mods: { moveSpeed: 0.25 } },
@@ -588,6 +588,31 @@
           { id: 'rt_train',  name: 'Mandatory Training', desc: 'Dash recharges 50% slower.', mods: { dashRecharge: 0.5 } },
           { id: 'rt_micro',  name: 'Micromanagement',    desc: '-15% move speed.', mods: { moveSpeed: -0.15 } },
         ] },
+      // The Casino: a side room where Budget is the stake. Three risks (docs/SYSTEMS.md 2.5):
+      //   HOUSE EDGE   slots return ~93% (see slots.symbols), blackjack pays 6:5 and the dealer wins ties on 21 only when it has a natural
+      //   PIT BOSS     profit raises Heat (perProfit per $), losses cool it; at 100 Security storms the floor (a wave you must clear)
+      //   THE LOAN     broke players can borrow `loan.amount` and owe `loan.owe` at the door; what you cannot pay becomes Garnished Wages (red tape)
+      // Prizes: a 777 jackpot or a 3-hand blackjack streak pays a VIP Update (pick 1 of 2 rare or epic System Updates).
+      casino: {
+        min: 5, max: 100, chips: [5, 10, 25, 100], slotBets: [5, 10, 25], bjPays: 1.2, shoeDecks: 6, streak: 3,
+        slots: { symbols: [ // w = reel weight, pair = payout x bet when the first two reels match, trip = payout x bet for three of a kind
+          { id: 'mug',     icon: 'cas_mug',     name: 'Coffee',  w: 6, pair: 1, trip: 6 },
+          { id: 'stapler', icon: 'cas_stapler', name: 'Stapler', w: 5, pair: 2, trip: 12 },
+          { id: 'doc',     icon: 'cas_doc',     name: 'Memo',    w: 4, pair: 3, trip: 18 },
+          { id: 'cash',    icon: 'cas_cash',    name: 'Bonus',   w: 3, pair: 4, trip: 30 },
+          { id: 'bell',    icon: 'cas_bell',    name: 'Bell',    w: 2, pair: 6, trip: 45 },
+          { id: 'seven',   icon: 'cas_seven',   name: 'Seven',   w: 1, pair: 8, trip: 75, jackpot: true },
+        ] },
+        heat: { perProfit: 0.8, coolPerLoss: 0.25, jackpot: 60, reset: 35, ambushBudget: 9 },
+        loan: { amount: 50, owe: 75, max: 2 },
+        garnish: { id: 'rt_garnish', name: 'Garnished Wages', desc: '-40% Budget from tickets.', mods: { sev: -0.4 }, floors: 2 },
+        lines: {
+          open: ['The house always collects. It says so on the wall.', 'Chips are Budget. Budget is chips. Accounting loves it.', 'No cameras in here. Only a lot of mirrors.'],
+          win: ['Beginner\'s luck.', 'The house notes your enthusiasm.', 'Keep it up. Security is watching.'],
+          lose: ['The house thanks you for your contribution.', 'Variance is a lifestyle.', 'That is what the quarterly loss line is for.'],
+          heat: ['Security heard you were winning.', 'The Pit Boss would like a word.'],
+        },
+      },
     },
     supplyRoom: {
       id: 'supply', name: 'Supply Closet', tag: 'Side room', blurb: 'Fifteen bucks to Jimmy. No questions.', size: { w: 12, h: 12 }, mirror: false, noCoffee: true,
@@ -609,6 +634,16 @@
         { spr: 'rack', use: 'terminal', cx: 0.6, cy: -0.6 },
       ],
       elevator: { wall: 'b', t: 9.0 }, hazards: [], rules: [], waves: [],
+    },
+    // The Casino: a set piece (assets/sets/casino-mockup.webp → tools/build_set.py → src/sets/casino.js). Slot machines and the
+    // blackjack table are [F] fixtures (casino-props.json `use`); the cashier cage is closed off by a block.
+    casinoRoom: {
+      id: 'casino', name: 'Casino', tag: 'Side room', blurb: 'The house always collects.',
+      set: 'casino', size: { w: 16, h: 16 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 0,
+      spawn: { x: 5.2, y: 9.8 },
+      palette: { carpet: '#4a2a3a', runner: '#3a2230', trim: '#c9a24a', wall: '#e8dcc0', wallB: '#d8ccb0', edge: '#c8bca0', base: '#232a33', partition: '#b0a68e', wood: '#8a5a34', leather: '#8a4a2c', sun: '255,200,150' },
+      decor: {}, obstacles: [], hazards: [], rules: [], waves: [],
+      elevator: { wall: 'b', t: 10.2, art: 'door' },
     },
 
     // ───────────────────────── THE MAILROOM (hub.js) ─────────────────────────

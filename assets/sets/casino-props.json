@@ -1,0 +1,149 @@
+{
+ "origin": [
+  667,
+  211
+ ],
+ "_doc": "Casino bonus room (docs/SET_PIECES.md). The plate is the mockup as drawn: no HUD, no people. The cashier cage is closed off by a block, the four slot machines and the blackjack table are [F] fixtures. Slot machines stay painted (never walked behind); the table, stools, plant and lounge set are cut as sprites so the player passes behind them.",
+ "props": [
+  {
+   "id": "plant",
+   "scr": [
+    255,
+    471,
+    217,
+    300,
+    344
+   ],
+   "sprite": true
+  },
+  {
+   "id": "lounge",
+   "scr": [
+    672,
+    686,
+    567,
+    778,
+    575
+   ],
+   "sprite": true,
+   "h": 64
+  },
+  {
+   "id": "bj",
+   "scr": [
+    848,
+    552,
+    718,
+    907,
+    392
+   ],
+   "sprite": true,
+   "use": "blackjack"
+  },
+  {
+   "id": "slot_1",
+   "at": [
+    6.2,
+    0.1,
+    7.67,
+    1.64
+   ],
+   "h": 140,
+   "use": "slots",
+   "note": "painted machine, not cut: against the wall"
+  },
+  {
+   "id": "slot_2",
+   "at": [
+    8.5,
+    0.1,
+    9.95,
+    1.64
+   ],
+   "h": 140,
+   "use": "slots"
+  },
+  {
+   "id": "slot_3",
+   "at": [
+    10.75,
+    0.1,
+    12.23,
+    1.64
+   ],
+   "h": 140,
+   "use": "slots"
+  },
+  {
+   "id": "slot_4",
+   "at": [
+    13.0,
+    0.1,
+    14.5,
+    1.64
+   ],
+   "h": 140,
+   "use": "slots"
+  }
+ ],
+ "blocks": [
+  [
+   0,
+   0,
+   5.6,
+   4.6
+  ],
+  [
+   15.25,
+   0,
+   16,
+   16
+  ],
+  [
+   0,
+   15.25,
+   16,
+   16
+  ]
+ ],
+ "edge": {
+  "size": [
+   16,
+   16
+  ],
+  "m": [
+   4,
+   4,
+   4,
+   4
+  ],
+  "step": 0.5,
+  "hud": []
+ },
+ "doors": [
+  {
+   "id": "door",
+   "quad": [
+    [
+     303,
+     270
+    ],
+    [
+     375,
+     234
+    ],
+    [
+     303,
+     394
+    ]
+   ],
+   "art": {
+    "opening": "office_door_open",
+    "open": "office_door_open"
+   },
+   "painted": "closed",
+   "role": "exit",
+   "flip": true
+  }
+ ]
+}

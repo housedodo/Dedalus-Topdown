@@ -2,7 +2,7 @@
 
 A set piece is a room that **is its mockup**. The painting is cleaned up (people and mock HUD painted out), laid on the
 engine's isometric grid, cut into depth-sorted prop sprites, and given collision, doors and interactives. Six rooms
-are built this way:
+are built this way (the casino is the seventh and was done quick: no clean regions, three cut props, the rest blocks and fixtures):
 
 | Room | Set name | Floor def | Props | Similarity to mockup (clean capture) | Old procedural floor |
 |---|---|---|---|---|---|
@@ -12,6 +12,7 @@ are built this way:
 | Call Center & HR Wing | `callcenter` | `callcenter` (Floor 3) | 33 + 3 arrays | 97.9 % | 35.0 % |
 | Software Dev & QA Labs | `qalabs` | `tartarus` (Floor 4) | 28 + 3 rigs | 97.6 % | 26.2 % |
 | Stevie's Burger Joint | `breakroom` | `breakroom` (lunch between floors) | 18 + counter + lift | 97.0 % | 36.3 % |
+| Casino (side room) | `casino` | `casinoRoom` (side door from floor 2) | 3 cut + 4 slot fixtures + blackjack table | not scored | n/a |
 
 Section 1 is the **style guide**: what a mockup must look like so it can be rebuilt quickly. Section 2 is the
 **worksheet**: the steps, in order, with the commands. Section 3 is the JSON reference. A room that follows the style

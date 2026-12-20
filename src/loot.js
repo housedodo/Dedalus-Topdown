@@ -70,6 +70,7 @@
     if (n.type === 'counter') return { x: n.o.x + n.o.w / 2, y: n.o.y + n.o.h / 2, z: 18, text: '[F] ORDER AT THE COUNTER', col: '#ffd35a' };
     if (n.type === 'door') { const q = DD.sideroom.prompt(n.d); return { x: n.d.x, y: n.d.y, z: 70, text: q.text, col: q.col }; }
     if (n.type === 'chest') return { x: n.o.x + n.o.w / 2, y: n.o.y + n.o.h / 2, z: 40, text: DD.sideroom.used ? 'EMPTY CRATE' : '[F] PRY OPEN THE CRATE', col: DD.sideroom.used ? '#aab' : '#ffd35a' };
+    if (n.type === 'slots' || n.type === 'blackjack') return DD.casino.prompt(n.o);
     if (n.type === 'terminal') return { x: n.o.x + n.o.w / 2, y: n.o.y + n.o.h / 2, z: 90, text: DD.sideroom.used ? 'ACCESS REVOKED' : '[F] JACK INTO THE TERMINAL', col: DD.sideroom.used ? '#ff8a7a' : '#7fe8ff' };
     if (DD.hub && ['severance', 'board', 'it', 'stevie'].indexOf(n.type) >= 0) { const q = DD.hub.prompt(n.o); return { x: n.o.x + n.o.w, y: n.o.y + n.o.h, z: -22, text: q.text, col: q.col }; } // under the feet: the speech bubble owns the space above
     return null;
@@ -94,6 +95,7 @@
     if (n.type === 'door') { DD.sideroom.useDoor(n.d); return true; }
     if (n.type === 'chest') { DD.sideroom.useChest(n.o); return true; }
     if (n.type === 'terminal') { DD.sideroom.useTerminal(n.o); return true; }
+    if (n.type === 'slots' || n.type === 'blackjack') { DD.casino.use(n.o, n.type); return true; }
     if (['severance', 'board', 'it', 'stevie'].indexOf(n.type) >= 0) { DD.hub.use(n.o); return true; }
     return false;
   };

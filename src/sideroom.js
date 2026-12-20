@@ -1,6 +1,6 @@
 /* sideroom.js — optional risk/reward rooms off a cleared floor.
  *
- *   floor cleared ─▶ exit opens + maybe a door on a back wall
+ *   floor cleared ─▶ exit opens + maybe a door on a back wall (also a CASINO door from floor 2: casino.js)
  *        │ [F] SUPPLY CLOSET ($15 to Jimmy)            │ [F] SERVER ROOM (free)
  *        ▼                                             ▼
  *   closet: [F] crate ─▶ 65% loot ─────────┐       server: [F] terminal ─▶ pick 1 of 2 EXPLOITS
@@ -28,6 +28,7 @@
     const W = DD.world, C = CFG().chance, kinds = [];
     if (floorN === 1 || DD.rand() < C.supply) kinds.push('supply');
     if (floorN > 1 && DD.rand() < C.server) kinds.push('server');
+    if (floorN > 1 && DD.rand() < (C.casino || 0)) kinds.push('casino');
     for (const kind of kinds) {
       const fix = W.def.spots && W.def.spots[kind]; // a set piece names its side doors' spots
       if (fix) { const x = fix.wall === 'a' ? fix.t : 2.05, y = fix.wall === 'a' ? 2.05 : fix.t; S.planned.push({ kind, wall: fix.wall, x, y, t: 0, paid: false, k: fix.k }); W.reserved.push(Object.assign(W.wallSpot(fix.wall, fix.t).rect, { side: true })); continue; }
@@ -46,11 +47,12 @@
   };
   S.rollDoors = function () {
     S.doors = S.planned.slice();
-    if (S.doors.length) DD.fx.float(DD.player.x, DD.player.y - 0.6, S.doors.length > 1 ? 'SIDE DOORS UNLOCKED' : (S.doors[0].kind === 'supply' ? 'SUPPLY CLOSET UNLOCKED' : 'SERVER ROOM UNLOCKED'), '#ffd35a', 15);
+    if (S.doors.length) DD.fx.float(DD.player.x, DD.player.y - 0.6, S.doors.length > 1 ? 'SIDE DOORS UNLOCKED' : ({ supply: 'SUPPLY CLOSET UNLOCKED', server: 'SERVER ROOM UNLOCKED', casino: 'CASINO UNLOCKED' })[S.doors[0].kind], '#ffd35a', 15);
   };
   S.nearest = function (P) { let best = null, bd = 1.35; for (const d of S.doors) { const k = Math.hypot(P.x - d.x, P.y - d.y); if (k < bd) { bd = k; best = d; } } return best; };
   S.prompt = function (d) {
     if (d.kind === 'supply') { const c = CFG().supply.cost; return { text: d.paid ? '[F] SUPPLY CLOSET' : '[F] SUPPLY CLOSET — $' + c + ' TO JIMMY', col: DD.player.sev >= c || d.paid ? '#ffd35a' : '#ff8a7a' }; }
+    if (d.kind === 'casino') return { text: '[F] CASINO — THE HOUSE ALWAYS COLLECTS', col: '#ff7a9a' };
     return { text: '[F] SERVER ROOM — AUTHORIZED ONLY', col: '#7fe8ff' };
   };
   S.useDoor = function (d) {
@@ -64,20 +66,21 @@
 
   // ── entering / leaving ───────────────────────────────────────────────────
   S.enter = function (kind) {
-    const G = DD.game, W = DD.world, P = DD.player, dir = DD.director, def = kind === 'supply' ? D().supplyRoom : D().serverRoom;
+    const G = DD.game, W = DD.world, P = DD.player, dir = DD.director, def = kind === 'supply' ? D().supplyRoom : kind === 'casino' ? D().casinoRoom : D().serverRoom;
     G.phase = 'side'; S.kind = kind; S.used = false; S.ambush = false;
     W.load(def, G.floorN, D().blueprints[0]);
     DD.enemies.clear(); DD.combat.clear(); DD.hazards.reset(); DD.fx.reset(); DD.input.reset(); DD.loot.reset(); DD.props.reset(); DD.bosses.reset(); S.reset();
-    P.x = W.w / 2 - 1.6; P.y = W.h / 2 + 3; P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.invuln = 0.6; P.iframe = 0; P.vx = P.vy = 0;
+    P.x = def.spawn ? def.spawn.x : W.w / 2 - 1.6; P.y = def.spawn ? def.spawn.y : W.h / 2 + 3; P.state = 'free'; P.t = 0; P.atk = null; P.swing = null; P.trail.length = 0; P.invuln = 0.6; P.iframe = 0; P.vx = P.vy = 0;
     W.resolve(P); DD.render.buildGround(); DD.live.reset(W);
     dir.state = 'clear'; dir.def = def; dir.queue = []; dir.markers = []; dir.wave = -1;
     S.placeExit();
-    G.floorLabel = def.name + ' • Floor ' + G.floorN; G.waveLabel = kind === 'supply' ? 'Open the supply crate' : 'Use the terminal';
+    G.floorLabel = def.name + ' • Floor ' + G.floorN; G.waveLabel = kind === 'supply' ? 'Open the supply crate' : kind === 'casino' ? 'Try your luck' : 'Use the terminal';
     G.clockOff = true;
+    if (kind === 'casino') DD.casino.enter();
     DD.ui.banner(def.name.toUpperCase(), def.blurb, 2000);
   };
-  S.placeExit = function () { const W = DD.world; DD.game.exit = W.exitFrom(W.def.elevator, 'EXIT', 'exit'); };
-  S.leave = function () { DD.game.exit = null; DD.game.toReward(); }; // the side room's exit counts as the floor's exit
+  S.placeExit = function () { const W = DD.world, e = DD.game.exit = W.exitFrom(W.def.elevator, 'EXIT', 'exit'); e.setDoor = W.def.elevator.art || null; };
+  S.leave = function () { if (S.kind === 'casino') DD.casino.settle(); DD.game.exit = null; DD.game.toReward(); }; // the side room's exit counts as the floor's exit
 
   // ── the crate / the terminal ─────────────────────────────────────────────
   function pickTwo(list) { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(DD.rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, 2); }
@@ -110,7 +113,7 @@
       DD.game.waveLabel = 'Ambush!';
     } else closetLoot();
   };
-  S.onWavesDone = function () { if (S.ambush) { S.placeExit(); if (S.kind === 'supply') closetLoot(); } }; // main.js: side-room waves finished
+  S.onWavesDone = function () { if (S.ambush) { S.placeExit(); if (S.kind === 'supply') closetLoot(); else if (S.kind === 'casino') DD.casino.afterAmbush(); } }; // main.js: side-room waves finished
   S.useTerminal = function (o) {
     if (S.used) { DD.fx.float(o.x + o.w / 2, o.y + o.h / 2, 'ACCESS REVOKED', '#ff8a7a', 14); return; }
     const P = DD.player, sv = CFG().server, owned = new Set(P.boons.map((b) => b.id));

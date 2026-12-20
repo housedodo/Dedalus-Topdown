@@ -113,6 +113,13 @@ A floor ends when every enemy is down: all its waves, then its manager (the boss
     first.
   - **Server Room**: jack into the terminal for one of two epic exploits. Each comes with **Red Tape**, a debuff that
     lasts 2 floors.
+  - **Casino** (floors 2-4, 30% chance, free to enter): your Budget is the stake. Play **Overtime Slots** (three reels,
+    returns about 93%) or **Blackjack** (6:5 on naturals, no splits, about a 2.4% house edge with sensible play, about 7%
+    if you play like the dealer). Three risks: the house edge itself; **Pit Boss attention** (every dollar you win raises
+    a meter, at 100 Security storms the room and you must clear the wave before the exit works again); and **the loan**
+    (when you are broke you may borrow $50, the door collects $75; what you cannot pay becomes Garnished Wages, -40%
+    Budget from tickets for 2 floors). A 777 or a 3-hand blackjack streak pays a VIP Update: pick one of two rare or epic
+    System Updates. Keys in the games: Space spin/deal, B bet, M max, 1-4 chips, H/S/D, L loan, E leave.
 
 Every floor is a 30 × 30 tile plate with low cut-away walls at the front and the carpet fading out beyond them; layouts
 are randomly mirrored. Floors are randomly furnished with interactive props:

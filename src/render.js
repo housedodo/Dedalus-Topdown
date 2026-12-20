@@ -1159,6 +1159,18 @@
     for (const d of A.doors) { const st = doorState(d); if (st && st !== d.painted) drawSetDoor(d, st); }
   }
   R.doorState = doorState;
+  // the Casino's side door: a padded red double door under a flickering neon sign (drawn in wall-local pixels, origin at the base)
+  function drawCasinoDoor(w, h) {
+    const T = DD.game.time, R = (x, y, ww, hh, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(ww), Math.round(hh)); };
+    R(-w / 2 - 3, -h - 3, w + 6, h + 3, INK); R(-w / 2, -h, w, h, '#c9a24a'); // brass frame
+    R(-w / 2 + 3, -h + 3, w / 2 - 4, h - 3, '#7a1f2c'); R(1, -h + 3, w / 2 - 4, h - 3, '#7a1f2c'); // two padded leaves
+    for (let i = 0; i < 3; i++) for (const sx of [-w / 4 - 1, w / 4 + 1]) R(sx - 3, -h + 14 + i * h * 0.27, 6, 6, '#b8404e'); // button tufting
+    R(-1, -h + 3, 2, h - 3, INK); R(-w / 2 + 3, -h * 0.45, 5, 3, '#ffe9a0'); R(w / 2 - 8, -h * 0.45, 5, 3, '#ffe9a0'); // seam and handles
+    const on = Math.sin(T * 9) > -0.8; // the neon sign flickers now and then
+    R(-w / 2 - 2, -h - 17, w + 4, 13, INK); R(-w / 2, -h - 15, w, 9, on ? '#b0203c' : '#4a1020');
+    ctx.save(); ctx.fillStyle = on ? '#ffe0e6' : '#8a5a64'; ctx.font = '8px "Press Start 2P", monospace'; ctx.textAlign = 'center'; ctx.fillText('CASINO', 0, -h - 7); ctx.restore();
+    if (on) A.glow(ctx, 0, -h - 11, w * 0.9, 12, '#ff4a6a', 0.35);
+  }
   function drawDoors() {
     const G = DD.game, X = G.exit; drawSetDoors();
     if (X && X.wall) drawWallExit(X);
@@ -1167,16 +1179,17 @@
     const spots = DD.world.def.spots || {};
     for (const d of S.doors) {
       if (spots[d.kind] && spots[d.kind].art) continue; // a painted doorway: drawSetDoors shows it open
-      const im = uim(d.kind === 'supply' ? 'door_supply' : 'door_server'); if (!im) continue;
+      const im = d.kind === 'casino' ? { width: 70, height: 100 } : uim(d.kind === 'supply' ? 'door_supply' : 'door_server'); if (!im) continue;
       const t = d.wall === 'a' ? d.x : d.y, k = d.k || 0.78, w = im.width * k, h = im.height * k;
       const zb = DD.world.wallBase(d.wall), o = d.wall === 'a' ? P3(t, 0.02, zb) : P3(0.02, t, zb);
       ctx.save(); ctx.translate(o[0], o[1]); ctx.transform(1, d.wall === 'a' ? 0.5 : -0.5, 0, 1, 0, 0);
       ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(-w / 2 - 2, -h - 1, w + 4, h + 2); // recess
-      ctx.drawImage(im, Math.round(-w / 2), Math.round(-h), Math.round(w), Math.round(h));
+      if (d.kind === 'casino') drawCasinoDoor(w, h);
+      else ctx.drawImage(im, Math.round(-w / 2), Math.round(-h), Math.round(w), Math.round(h));
       if (d.kind === 'supply' && !d.paid) { const pl = uim('padlock'); if (pl) ctx.drawImage(pl, Math.round(w * 0.18), Math.round(-h * 0.52), 18, 22); }
       ctx.restore();
       const g = 0.5 + 0.5 * Math.sin(DD.game.time * 3); // pulse on the floor in front: "you can go here"
-      ctx.save(); ctx.globalAlpha = 0.25 + 0.2 * g; ctx.fillStyle = d.kind === 'supply' ? '#ffd35a' : '#7fe8ff'; groundCircle(ctx, d.x, d.y, 0.6); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.globalAlpha = 0.25 + 0.2 * g; ctx.fillStyle = d.kind === 'supply' ? '#ffd35a' : d.kind === 'casino' ? '#ff6a8a' : '#7fe8ff'; groundCircle(ctx, d.x, d.y, 0.6); ctx.fill(); ctx.restore();
     }
   }
   function drawRings() {

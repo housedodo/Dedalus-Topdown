@@ -150,7 +150,7 @@ Run state: `G.par`, `G.clockAt`, `G.clockOff`, `G.overtime`, `G.runStats.underPa
 
 ```js
 sideRooms: {
-  chance: { supply: 0.5, server: 0.35 },          // floor 1 always rolls a Supply Closet
+  chance: { supply: 0.5, server: 0.35, casino: 0.3 }, // floor 1 always rolls a Supply Closet; the Casino starts at floor 2
   supply: { cost: 15, ambush: 0.35, ambushBudget: 7, cash: [30, 70], perks: [Boon] },
   server: { floors: 2, exploits: [Boon], redTape: [{ id, name, desc, mods }] },
 }
@@ -158,7 +158,17 @@ Boon = { id, name, icon, benefit: 'offense'|'defense'|'mobility', tag, rarity, d
 P.redTape = [{ ...redTapeEntry, left: floorsRemaining }]   // ticks down in stopClock(), saved with the run
 ```
 
-The room layouts (`supplyRoom`, `serverRoom`, `mailroom`, `breakroom`) are ordinary room defs. Their
+**Casino** (`sideRooms.casino`, `casinoRoom`, `src/casino.js`, set piece `casino`). A third side room: `chance.casino` (floor 2+),
+a door spot per set floor (`spots.casino`, floors 2-4 each name a bare wall stretch; `S.plan` skips kinds a set floor has no spot for).
+Chips are Budget (`P.sev`). Slots: `slots.symbols` give weights and `pair` (first two reels) / `trip` multipliers; RTP is
+sum over outcomes of p x pay, about 0.93 for the shipped table: re-run that sum if you touch a weight or a payout (jackpot is `jackpot: true`).
+Blackjack: 6-deck shoe, dealer stands on all 17, naturals pay `bjPays` (1.2), double on two cards, no splits or insurance.
+Risk loop: `heat.perProfit` per dollar won (losses cool by `coolPerLoss`); heat 100 calls `startAmbush` (a one-wave side-room ambush, then
+`afterAmbush` resets heat to `heat.reset`); `loan` lets you borrow when below `min`; `settle()` runs on the way out and turns an unpaid
+debt into the `garnish` red tape. VIP prize = `vip()`: pick 1 of 2 rare/epic boons not owned. The UI is one DOM overlay (`#casino`), art keys
+`cas_*` in `assets/overrides/ui` (cards, symbols, reels, lever, chips; cut from generated sheets). The game freezes (`G.state = 'reward'`) while it is open.
+
+The room layouts (`supplyRoom`, `serverRoom`, `casinoRoom`, `mailroom`, `breakroom`) are ordinary room defs. Their
 `elevator: { wall: 'a'|'b', t }` puts the exit on a back wall (`W.exitFrom`).
 
 ### 2.6 Interactive props (`props.js`, world obstacles)

@@ -172,7 +172,7 @@
     DD.sys.newRun(); g.next = r.phase === 'breakroom' ? null : r.reward || null; // the floor resumes with the reward it was rolled with
     const vo = {}; for (const w in meta.variantOn) if (meta.variantOn[w] && meta.variants[meta.variantOn[w]] && DD.hub.rankOk(1)) vo[w] = meta.variantOn[w]; Dd.variantOn = vo;
     for (const id of r.boons) { const b = Dd.boons.find((x) => x.id === id) || extra.find((x) => x.id === id); if (b) p.boons.push(b); }
-    const rts = Dd.sideRooms.server.redTape; p.redTape = (r.redTape || []).map((x) => { const t = rts.find((y) => y.id === x.id); return t && Object.assign({}, t, { left: x.left }); }).filter(Boolean);
+    const rts = Dd.sideRooms.server.redTape.concat([Dd.sideRooms.casino.garnish]); p.redTape = (r.redTape || []).map((x) => { const t = rts.find((y) => y.id === x.id); return t && Object.assign({}, t, { left: x.left }); }).filter(Boolean);
     const its = Dd.career.it.filter((x) => (r.mods || []).indexOf(x.id) >= 0);
     g.modThreat = its.reduce((a, x) => a + (x.threat || 0), 0); g.parMul = its.reduce((a, x) => a * (x.par || 1), 1);
     g.bossHpMul = its.reduce((a, x) => a + (x.bossHp || 0), 0); g.modSev = its.reduce((a, x) => a + (x.sev || 0), 0); g.mods = its.map((x) => x.id);
