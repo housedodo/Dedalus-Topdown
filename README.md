@@ -161,6 +161,10 @@ pickups (walk over, press F) or behind Stevie's counter.
 | Clipboard Shield | guard | Light bashes | Hold to guard (bats bullets back); perfect guard = COUNTER! |
 | Tape Dispenser Flail | flail | Heavy 190–230° swings | Spin, hits all around 3 times, costs 1 cup |
 | Corded Telephone | whip | Long lash, receiver tip ×1.75 | Yank: pulls the target in and stuns it |
+| Letter Opener | whip | 4 fast stabs that lunge, tip ×1.5 | Long lunging thrust |
+| Rolled Newspaper | sweep | 4 fast, weak hits, paper everywhere | Wide paper-storm swing |
+| Janitor's Mop | banner | Two drag-in sweeps, then a big shove | Huge sweep, big knockback |
+| Office Putter | stagger | 2 slow swings, huge knockback | Charged drive: sends them flying |
 
 | Utility | Q | Cooldown |
 |---|---|---|

@@ -238,6 +238,8 @@
     w_poster: { s: 0.34, ax: 0.16, ay: 0.84, r: 45 }, w_banner: { s: 0.32, ax: 0.18, ay: 0.86, r: 45 },
     w_stapler: { s: 0.3, ax: 0.22, ay: 0.62, r: 0 }, w_clip: { s: 0.27, ax: 0.5, ay: 0.9, r: 90 },
     w_tape: { s: 0.27, ax: 0.3, ay: 0.75, r: 0 }, w_phone: { s: 0.26, ax: 0.3, ay: 0.62, r: 0 },
+    w_opener: { s: 0.27, ax: 0.12, ay: 0.9, r: 45 }, w_newspaper: { s: 0.27, ax: 0.18, ay: 0.78, r: 35 },
+    w_mop: { s: 0.28, ax: 0.08, ay: 0.92, r: 45 }, w_putter: { s: 0.28, ax: 0.1, ay: 0.92, r: 45 },
   };
   function drawHeld(key, anim, frame, w) {
     const o = SP[key], hd = o && o.ready && o.hand && o.hand[anim], a = o && o.d.anims[anim];

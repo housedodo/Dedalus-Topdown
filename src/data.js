@@ -165,6 +165,52 @@
         heavy: { startup: 0.12, active: 0.09, recover: 0.36, range: 4.2, arc: deg(44), dmg: 2, lunge: 0, kb: -2.6, hitstop: 0.09, shake: 5, poise: 5, hitstun: 1.2, fullMul: 1.4, fullRange: 0.6, stamina: 0.5, callout: 'thud' },
         dashStrike: { dmgMul: 1.5, rangeAdd: 0.4, arcAdd: deg(10), lunge: 2.0, poiseAdd: 2 },
       },
+      // NB: the id is 'opener', not 'letterOpener': that old id is a weaponAlias for the poster club (old saves).
+      opener: {
+        name: 'Letter Opener', style: 'whip', icon: 'w_opener', arc: ['214,190,120', '255,246,214'], cost: 50,
+        desc: 'Four fast stabs that lunge forward. The tip hits harder. RMB is a long lunging thrust.',
+        light: [
+          { startup: 0.05, active: 0.06, recover: 0.14, range: 2.2, arc: deg(40), dmg: 1,   lunge: 1.0, kb: 0.3, hitstop: 0.03,  shake: 1, poise: 0.5, hitstun: 0.22, sweet: { from: 0.75, mul: 1.5, text: 'STAB!' } },
+          { startup: 0.05, active: 0.06, recover: 0.14, range: 2.2, arc: deg(40), dmg: 1,   lunge: 1.0, kb: 0.3, hitstop: 0.03,  shake: 1, poise: 0.5, hitstun: 0.22, sweet: { from: 0.75, mul: 1.5, text: 'STAB!' } },
+          { startup: 0.05, active: 0.06, recover: 0.15, range: 2.3, arc: deg(40), dmg: 1,   lunge: 1.1, kb: 0.4, hitstop: 0.035, shake: 1.5, poise: 0.5, hitstun: 0.22, sweet: { from: 0.75, mul: 1.5, text: 'STAB!' } },
+          { startup: 0.08, active: 0.08, recover: 0.28, range: 2.6, arc: deg(50), dmg: 1.5, lunge: 1.8, kb: 0.9, hitstop: 0.06,  shake: 3, poise: 1.5, hitstun: 0.35, sweet: { from: 0.75, mul: 1.5, text: 'STAB!' }, callout: 'whack' },
+        ],
+        heavy: { startup: 0.12, active: 0.08, recover: 0.34, range: 3.2, arc: deg(30), dmg: 3, lunge: 3.0, kb: 0.6, hitstop: 0.09, shake: 4, poise: 3, hitstun: 0.5, fullMul: 1.5, fullRange: 0.6, callout: 'whack' },
+        dashStrike: { dmgMul: 1.8, rangeAdd: 0.6, arcAdd: deg(10), lunge: 3.2, poiseAdd: 1 },
+      },
+      newspaper: {
+        name: 'Rolled Newspaper', style: 'sweep', icon: 'w_newspaper', arc: ['236,232,214', '255,255,246'], cost: 45,
+        desc: 'A fast four-hit flurry that throws paper everywhere. Light on poise: weak against Security.',
+        light: [
+          { startup: 0.04, active: 0.07, recover: 0.12, range: 1.8, arc: deg(120), dmg: 0.7, lunge: 0.5, kb: 0.3, hitstop: 0.025, shake: 1, poise: 0.3, hitstun: 0.2,  paper: 2 },
+          { startup: 0.04, active: 0.07, recover: 0.12, range: 1.8, arc: deg(120), dmg: 0.7, lunge: 0.5, kb: 0.3, hitstop: 0.025, shake: 1, poise: 0.3, hitstun: 0.2,  paper: 2 },
+          { startup: 0.04, active: 0.07, recover: 0.13, range: 1.9, arc: deg(130), dmg: 0.7, lunge: 0.5, kb: 0.4, hitstop: 0.025, shake: 1, poise: 0.3, hitstun: 0.2,  paper: 2 },
+          { startup: 0.07, active: 0.09, recover: 0.26, range: 2.2, arc: deg(180), dmg: 1.4, lunge: 1.0, kb: 1.2, hitstop: 0.05,  shake: 3, poise: 1,   hitstun: 0.35, paper: 6, callout: 'whack' },
+        ],
+        heavy: { startup: 0.10, active: 0.10, recover: 0.32, range: 2.4, arc: deg(200), dmg: 2, lunge: 1.2, kb: 1.6, hitstop: 0.07, shake: 5, poise: 2, hitstun: 0.5, fullMul: 1.5, fullRange: 0.4, paper: 10, callout: 'whack' },
+        dashStrike: { dmgMul: 1.6, rangeAdd: 0.4, arcAdd: deg(30), lunge: 2.4, poiseAdd: 1 },
+      },
+      mop: {
+        name: "Janitor's Mop", style: 'banner', icon: 'w_mop', arc: ['190,198,206', '236,240,244'], cost: 55,
+        desc: 'Wide, slow sweeps. The first two drag enemies in toward you; the finisher shoves them out.',
+        light: [
+          { startup: 0.11, active: 0.10, recover: 0.22, range: 2.7, arc: deg(190), dmg: 0.8, lunge: 0.4, kb: -0.7, hitstop: 0.04, shake: 2, poise: 1, hitstun: 0.32 },
+          { startup: 0.11, active: 0.10, recover: 0.24, range: 2.8, arc: deg(200), dmg: 0.8, lunge: 0.4, kb: -0.7, hitstop: 0.04, shake: 2, poise: 1, hitstun: 0.32 },
+          { startup: 0.15, active: 0.12, recover: 0.36, range: 3.1, arc: deg(230), dmg: 1.8, lunge: 0.8, kb: 2.8,  hitstop: 0.08, shake: 5, poise: 3, hitstun: 0.5, callout: 'whack' },
+        ],
+        heavy: { startup: 0.16, active: 0.14, recover: 0.42, range: 3.3, arc: deg(250), dmg: 2.5, lunge: 0.8, kb: 3.0, hitstop: 0.10, shake: 7, poise: 4, hitstun: 0.7, fullMul: 1.5, fullRange: 0.4, stamina: 0.5, callout: 'whack' },
+        dashStrike: { dmgMul: 1.5, rangeAdd: 0.4, arcAdd: deg(20), lunge: 2.2, poiseAdd: 2 },
+      },
+      putter: {
+        name: 'Office Putter', style: 'stagger', icon: 'w_putter', arc: ['176,184,198', '238,242,248'], cost: 55,
+        desc: 'Two heavy swings with huge knockback. RMB is a charged drive: it sends them flying.',
+        light: [
+          { startup: 0.10, active: 0.08, recover: 0.26, range: 2.2, arc: deg(90),  dmg: 1.5, lunge: 0.7, kb: 2.0, hitstop: 0.08, shake: 3, poise: 3, hitstun: 0.5 },
+          { startup: 0.13, active: 0.09, recover: 0.34, range: 2.4, arc: deg(110), dmg: 2.5, lunge: 1.0, kb: 3.6, hitstop: 0.11, shake: 6, poise: 4, hitstun: 0.7, callout: 'thud' },
+        ],
+        heavy: { startup: 0.16, active: 0.10, recover: 0.42, range: 2.6, arc: deg(70), dmg: 4, lunge: 1.0, kb: 5.5, hitstop: 0.14, shake: 9, poise: 6, hitstun: 1.0, fullMul: 1.5, fullRange: 0.4, stamina: 0.5, callout: 'whack' },
+        dashStrike: { dmgMul: 1.6, rangeAdd: 0.3, arcAdd: deg(20), lunge: 2.4, poiseAdd: 3 },
+      },
     },
     // UTILITY slot (Q). kind 'volley' = straight projectiles, 'lob' = thrown arc that splashes where it lands.
     utility: 'stapler',
