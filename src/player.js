@@ -48,7 +48,7 @@
   };
 
   P.addBoon = function (b) { P.boons.push(b); P.recompute(); };
-  P.maxCharges = () => DD.DATA.player.dash.charges + P.stats.dashCharges;
+  P.maxCharges = () => Math.min(DD.DATA.player.dash.maxCharges || 99, DD.DATA.player.dash.charges + P.stats.dashCharges); // hard cap: dashes are invincible, 4+ trivialises bosses
 
   // the equipped primary / utility (weapons.js schema in data.js); old save ids map through weaponAlias
   // a Commendation Board variant (career.variants) is merged in by systems.js and cached

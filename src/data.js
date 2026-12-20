@@ -77,7 +77,7 @@
     // ───────────────────────── PLAYER ─────────────────────────
     player: {
       hp: 10, speed: 6.4, radius: 0.32, invuln: 1.3, buffer: 0.14, comboReset: 0.55,
-      dash: { charges: 2, time: 0.18, dist: 4.4, iframes: 0.15, recharge: 1.1, strikeWindow: 0.4 },
+      dash: { charges: 2, maxCharges: 3, time: 0.18, dist: 4.4, iframes: 0.15, recharge: 1.1, strikeWindow: 0.4 },
       charge: { moveMul: 0.45, full: 0.45 },
       stapler: { cd: 3.0, count: 3, spread: 0.26, speed: 16, dmg: 1, life: 0.75 },
       escalate: { cd: 8.0, radius: 3.0, dmg: 1, kb: 3.2, stagger: 0.8, iframe: 0.3 },
@@ -634,7 +634,7 @@
     // mods are ADDED into the player's stat sheet (see P.blankStats). instant.heal heals on pick.
     // Slots: Attack / Dash / Skill / Passive. Tags drive synergy bonuses below.
     boons: [
-      { id: 'letterhead', name: 'Priority Patch', benefit: 'offense', icon: 'tie', slot: 'System Update',  tag: 'HR',   rarity: 'common', desc: 'Light attacks deal +25% damage.', mods: { lightDmg: 0.25 } },
+      { id: 'letterhead', name: 'Priority Patch', benefit: 'offense', icon: 'tie', slot: 'System Update',  tag: 'HR',   rarity: 'common', desc: 'Light and heavy attacks deal +15% damage.', mods: { lightDmg: 0.15, heavyDmg: 0.15 } },
       { id: 'rush',       name: 'Hot Deploy', benefit: 'mobility', icon: 'thermos',       slot: 'System Update',    tag: 'IT',  rarity: 'common', desc: 'Dashing through enemies deals 1 damage.', mods: { dashDamage: 1 } },
       { id: 'thirdwing',  name: 'Extra Thread Pool', benefit: 'mobility', icon: 'thermos',          slot: 'System Update',    tag: 'IT',  rarity: 'rare',   desc: '+1 dash charge.', mods: { dashCharges: 1 } },
       { id: 'tailwind',   name: 'Cache Warmup', benefit: 'mobility', icon: 'mug',       slot: 'System Update',    tag: 'IT',  rarity: 'common', desc: 'Dash charges recover 30% faster.', mods: { dashRecharge: -0.3 } },
@@ -650,8 +650,8 @@
       { id: 'bulk',       name: 'Batch Service', benefit: 'offense', icon: 'stapler',          slot: 'Service',   tag: 'Facilities',   rarity: 'rare',   desc: 'Stapler fires +2 staples that pierce 1 enemy.', mods: { staples: 2, pierce: 1 } },
       { id: 'standing',   name: 'Turbo Boost', benefit: 'mobility', icon: 'thermos',       slot: 'System Update', tag: 'IT',  rarity: 'common', desc: '+12% move speed.', mods: { moveSpeed: 0.12 } },
       // the three Performance Review headliners from the UI sheet (numbers scaled to a 10-HP game)
-      { id: 'coffeerefill', name: 'Coffee Refill',          benefit: 'mobility', icon: 'mug',        sub: 'Stamina boost', slot: 'Benefit', tag: 'IT', rarity: 'common', desc: '+25% dash stamina recovery. Increased caffeine absorption: shorter cooldown on your roll.', mods: { dashRecharge: -0.25 } },
-      { id: 'postertube',   name: 'Reinforced Poster Tube', benefit: 'offense',  icon: 'postertube', sub: 'Damage boost',  slot: 'Benefit', tag: 'Facilities',    rarity: 'common', desc: '+35% poster swing damage and more knockback. Heavy-duty archival mailing tube.', mods: { lightDmg: 0.35, kb: 0.35 } },
+      { id: 'coffeerefill', name: 'Coffee Refill',          benefit: 'mobility', icon: 'mug',        sub: 'Stamina boost', slot: 'Benefit', tag: 'IT', rarity: 'common', desc: '+20% faster dash recovery and +6% move speed. Increased caffeine absorption.', mods: { dashRecharge: -0.2, moveSpeed: 0.06 } },
+      { id: 'postertube',   name: 'Reinforced Poster Tube', benefit: 'offense',  icon: 'postertube', sub: 'Damage boost',  slot: 'Benefit', tag: 'Facilities',    rarity: 'common', desc: '+30% light damage and +35% knockback. Heavy-duty archival mailing tube.', mods: { lightDmg: 0.30, kb: 0.35 } },
       { id: 'lanyard',      name: 'Lanyard Badge Pass',     benefit: 'defense',  icon: 'badge',      sub: 'Health / shield', slot: 'Benefit', tag: 'Legal', rarity: 'rare', desc: '+2 max HP, 10% chance to shrug off a hit, and the first hit each wave is blocked. Access level upgraded.', mods: { maxHp: 2, resist: 0.1, waveShield: 1 } },
       { id: 'firstaid',     name: 'First-Aid Cabinet',      benefit: 'defense',  icon: 'lanyard',    sub: 'Recovery', slot: 'Benefit', tag: 'HR', rarity: 'common', desc: 'Coffee machines and water coolers restore +1 HP more.', mods: { coffeeBonus: 1 } },
       { id: 'espresso',   name: 'Overnight Build', benefit: 'offense', icon: 'mug',         slot: 'System Update', tag: 'IT',   rarity: 'epic',   desc: '+18% attack speed.', mods: { attackSpeed: 0.18 } },

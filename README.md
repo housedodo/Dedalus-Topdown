@@ -19,7 +19,7 @@ Open `index.html` in a desktop browser. No build step, no server, no dependencie
 | Mouse | Aim |
 | LMB (hold) | Primary weapon light chain: 3 hits, the finisher is wide and knocks back |
 | RMB (hold, release) | Primary weapon heavy (charge, guard, spin or yank, depending on the weapon) |
-| Space | Dash: 2 charges (coffee cups), invincible, cancels any attack. Swing right after for a Dash Strike |
+| Space | Dash: 2 charges (coffee cups; upgrades cap at 3), invincible, cancels any attack. Swing right after for a Dash Strike |
 | Q / E | Utility (Stapler volley or Coffee Thermos lob) / Escalate (shove, stagger, deletes enemy projectiles) |
 | F | Use whatever the prompt shows: swap weapons, coffee machine, water cooler, Stevie's counter, Mailroom desks, side doors, crates, terminals |
 | P / Esc, M | Pause folder, mute |
