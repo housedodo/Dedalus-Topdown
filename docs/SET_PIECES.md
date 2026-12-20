@@ -363,6 +363,9 @@ Optional `"scale": 0.6` shrinks the whole set (images, origin, props, blocks, do
 
 **Stairs**: the logic ramp (`stairs` in the floor def) must cover the painted treads exactly; an offset leaves the player at floor level under the mezzanine.
 
+### Layer audit (`node tools/qa/layers.js`)
+Uses the real sprite pixels. *feet-on-art* = the player would stand on painted furniture (footprint smaller than the painting); *hidden* = props drawn in front cover the player's body. Current numbers: atrium 3 %, servers 15 %, call center 7 %, QA labs 34 %; nearly all of the hidden share is the closed rooms' own front walls (`noc_wall_*`, `lab_wall_*`) and the call-center rails. `render.js` fades a connected wall run as one piece, so a closed room is either closed or cut open.
+
 ## 4. Known limits
 
 - **Painted geometry wins.** If the mockup is not consistent iso (Floor 3's stairs and mezzanine edge), collision and
