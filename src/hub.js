@@ -29,7 +29,7 @@
   // stats / start values a new shift gets from the career
   H.careerMods = function () {
     const m = {}; let start = 0; const add = (mods, n) => { for (const k in mods || {}) m[k] = (m[k] || 0) + mods[k] * n; };
-    for (const u of C().upgrades) { const n = H.rank(u.id); if (!n) continue; add(u.mods, n); start += (u.start || 0) * n; }
+    for (const u of C().upgrades) { const n = Math.min(H.rank(u.id), u.max); if (!n) continue; add(u.mods, n); start += (u.start || 0) * n; }
     if (H.has('stevie', 'bagged')) add({ maxHp: 1 }, 1);
     for (const it of H.activeMods()) add(it.mods, 1);
     return { mods: m, start };

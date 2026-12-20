@@ -483,7 +483,7 @@
       payout: { perFloor: 25, perKill: 1, budgetPct: 0.2, perBoss: 40 },        // Severance = sum x (1 + active IT modifiers' sev)
       commend: { perFloor: 1, perBoss: 2, underPar: 1 },
       upgrades: [ // Severance Desk. cost = base x (rank + 1)
-        { id: 'dental',  name: 'Dental Plan',      icon: 'lanyard', desc: '+1 max HP per rank.', base: 40, max: 5, mods: { maxHp: 1 } },
+        { id: 'dental',  name: 'Dental Plan',      icon: 'lanyard', desc: '+1 max HP per rank.', base: 40, max: 3, mods: { maxHp: 1 } },
         { id: 'shoes',   name: 'Ergonomic Shoes',  icon: 'thermos', desc: '+4% move speed per rank.', base: 50, max: 3, mods: { moveSpeed: 0.04 } },
         { id: 'union',   name: 'Union Card',       icon: 'tie',     desc: '+8% damage per rank.', base: 60, max: 3, mods: { lightDmg: 0.08, heavyDmg: 0.08 } },
         { id: 'expense', name: 'Expense Account',  icon: 'cash',    desc: 'Start every shift with +$20 Budget per rank.', base: 35, max: 3, start: 20 },
@@ -652,7 +652,7 @@
       // the three Performance Review headliners from the UI sheet (numbers scaled to a 10-HP game)
       { id: 'coffeerefill', name: 'Coffee Refill',          benefit: 'mobility', icon: 'mug',        sub: 'Stamina boost', slot: 'Benefit', tag: 'IT', rarity: 'common', desc: '+20% faster dash recovery and +6% move speed. Increased caffeine absorption.', mods: { dashRecharge: -0.2, moveSpeed: 0.06 } },
       { id: 'postertube',   name: 'Reinforced Poster Tube', benefit: 'offense',  icon: 'postertube', sub: 'Damage boost',  slot: 'Benefit', tag: 'Facilities',    rarity: 'common', desc: '+30% light damage and +35% knockback. Heavy-duty archival mailing tube.', mods: { lightDmg: 0.30, kb: 0.35 } },
-      { id: 'lanyard',      name: 'Lanyard Badge Pass',     benefit: 'defense',  icon: 'badge',      sub: 'Health / shield', slot: 'Benefit', tag: 'Legal', rarity: 'rare', desc: '+2 max HP, 10% chance to shrug off a hit, and the first hit each wave is blocked. Access level upgraded.', mods: { maxHp: 2, resist: 0.1, waveShield: 1 } },
+      { id: 'lanyard',      name: 'Lanyard Badge Pass',     benefit: 'defense',  icon: 'badge',      sub: 'Health / shield', slot: 'Benefit', tag: 'Legal', rarity: 'rare', desc: '+1 max HP, 8% chance to shrug off a hit, and the first hit each wave is blocked. Access level upgraded.', mods: { maxHp: 1, resist: 0.08, waveShield: 1 } },
       { id: 'firstaid',     name: 'First-Aid Cabinet',      benefit: 'defense',  icon: 'lanyard',    sub: 'Recovery', slot: 'Benefit', tag: 'HR', rarity: 'common', desc: 'Coffee machines and water coolers restore +1 HP more.', mods: { coffeeBonus: 1 } },
       { id: 'espresso',   name: 'Overnight Build', benefit: 'offense', icon: 'mug',         slot: 'System Update', tag: 'IT',   rarity: 'epic',   desc: '+18% attack speed.', mods: { attackSpeed: 0.18 } },
       // department statuses (systems.js)
@@ -665,10 +665,16 @@
       { id: 'fa_press',   name: 'Hydraulic Press',    benefit: 'offense', icon: 'beacon',    slot: 'System Update', tag: 'Facilities', rarity: 'rare',   desc: '+40% knockback. Broken props (servers, coolers, copiers) deal double damage.', mods: { kb: 0.4, propDmg: 1 } },
       { id: 'fi_interest',name: 'Compound Interest',  benefit: 'offense', icon: 'cash',      slot: 'System Update', tag: 'Finance',    rarity: 'common', desc: '+1% damage for every $10 of Budget you hold (up to +40%).', mods: { interest: 0.01 } },
       { id: 'fi_bonus',   name: 'Quarterly Bonus',    benefit: 'defense', icon: 'cash',      slot: 'System Update', tag: 'Finance',    rarity: 'common', desc: 'Kills pay +$2. Crits pay +$1.', mods: { killPay: 2, critPay: 1 } },
-      { id: 'fi_lever',   name: 'Leveraged Position', benefit: 'offense', icon: 'cash',      slot: 'System Update', tag: 'Finance',    rarity: 'epic',   desc: '+15% crit chance. Crits deal triple damage instead of double.', mods: { crit: 0.15, critMul: 1 } },
+      { id: 'fi_lever',   name: 'Leveraged Position', benefit: 'offense', icon: 'cash',      slot: 'System Update', tag: 'Finance',    rarity: 'epic',   desc: '+15% crit chance. Crits deal 2.5x damage instead of 2x.', mods: { crit: 0.15, critMul: 0.5 } },
       { id: 'le_object',  name: 'Objection!',         benefit: 'defense', icon: 'padlock',   slot: 'System Update', tag: 'Legal',      rarity: 'rare',   desc: 'A Close Call or a perfect guard sends every enemy bullet near you back.', mods: { reflect: 1 } },
       { id: 'le_cease',   name: 'Cease and Desist',   benefit: 'defense', icon: 'padlock',   slot: 'Service',       tag: 'Legal',      rarity: 'common', desc: 'Escalate puts everyone it hits On Hold: stunned for 1.5s.', mods: { holdOnEsc: 1.5 } },
       { id: 'le_injunct', name: 'Injunction',         benefit: 'mobility', icon: 'padlock',  slot: 'System Update', tag: 'Legal',      rarity: 'rare',   desc: 'Hits have a 15% chance to put enemies On Hold for 1s.', mods: { holdChance: 0.15 } },
+      // ── second wave of updates: one per department, priced against their peers (common ~ Priority Patch, rare ~ Debug Mode) ──
+      { id: 'it_shortcuts', name: 'Keyboard Shortcuts',  benefit: 'offense', icon: 'keycard', slot: 'System Update', tag: 'IT',         rarity: 'common', desc: '+8% attack speed and +4% move speed.', mods: { attackSpeed: 0.08, moveSpeed: 0.04 } },
+      { id: 'hr_wellness', name: 'Wellness Program',    benefit: 'defense', icon: 'lanyard', slot: 'System Update', tag: 'HR',         rarity: 'common', desc: 'Heal 2 HP after every floor.', mods: { healOnClear: 2 } },
+      { id: 'fa_boots',    name: 'Steel-Toed Boots',    benefit: 'offense', icon: 'beacon',  slot: 'System Update', tag: 'Facilities', rarity: 'common', desc: '+25% knockback. Slams deal +2.', mods: { kb: 0.25, slamDmg: 2 } },
+      { id: 'le_waiver',   name: 'Liability Waiver',    benefit: 'defense', icon: 'padlock', slot: 'System Update', tag: 'Legal',      rarity: 'rare',   desc: '8% chance to shrug off a hit. Escalate recharges 20% faster.', mods: { resist: 0.08, escCd: -0.2 } },
+      { id: 'fi_options',  name: 'Stock Options',       benefit: 'offense', icon: 'cash',    slot: 'System Update', tag: 'Finance',    rarity: 'rare',   desc: 'Light and heavy attacks deal +12% damage. +15% Budget from tickets.', mods: { lightDmg: 0.12, heavyDmg: 0.12, sev: 0.15 } },
     ],
     rarityWeights: { common: 60, rare: 30, epic: 10 },
     // Performance Review: one card per benefit line, Hades style. Trim colours from the UI sheet.

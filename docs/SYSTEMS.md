@@ -261,3 +261,10 @@ Each step only adds to existing modules, so the HUD, saves and breakroom keep wo
 | A side-room perk or exploit | One `Boon` in `sideRooms.supply.perks` / `server.exploits` |
 | A boss | Enemy def with `role: 'Boss'` + `boss{}`, an `AI.<id>` in `bosses.js`, frames cut in `tools/build_ui.py`, and `boss: '<id>'` on a floor |
 | A prop type | A sprite in `tools/build_tiles.py` and a branch in `props.js` (`spawnFloor`, `onHurt`, `onBreak`) |
+
+## Balance caps (player.js `P.recompute`, data.js)
+
+Stats from boons, department sets, red tape and perks are summed, then clamped so nothing stacks past the design:
+dash charges 3 (`player.dash.maxCharges`), crit chance 40%, shrug chance (`resist`) 25%, wave shields 2.
+Dental Plan is capped at 3 ranks (also enforced when a career is loaded, so old saves with rank 4 or 5 count as 3).
+Crits do 2x damage; Leveraged Position raises that to 2.5x (`critMul: 0.5`), not triple.

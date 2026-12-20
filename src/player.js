@@ -40,6 +40,8 @@
       const tb = DD.DATA.tagBonuses[tag];
       if (tb) for (const n in tb) if (counts[tag] >= +n) addMods(S, tb[n].mods);
     }
+    // hard caps so department sets and rare boons cannot stack past the design (see docs/SYSTEMS.md, balance caps)
+    S.crit = Math.min(S.crit, 0.4); S.resist = Math.min(S.resist, 0.25); S.waveShield = Math.min(S.waveShield, 2);
     P.stats = S; P.tagCounts = counts;
     const old = P.maxHp;
     P.maxHp = Math.max(1, Math.round((DD.DATA.player.hp + S.maxHp + (P.bonusHp || 0)) * (1 + S.maxHpPct)));
