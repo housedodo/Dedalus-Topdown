@@ -393,16 +393,16 @@
       {
         id: 'callcenter', name: 'Call Center & HR Wing', tag: 'Floor 3', blurb: 'Your call is important to us. Please hold. Do not hold.',
         // a set piece (assets/sets/callcenter-mockup.webp → tools/build_set.py → src/sets/callcenter.js; the mockup's twenty
-        // callers and Kane's sound rings are painted out). The mezzanine is two tiers 100 px up along both back walls, one
-        // flight of stairs down from each wing where the plate paints them; its props and railings carry z0 100.
+        // callers and Kane's sound rings are painted out). The mezzanine is two tiers 66 px up (measured floor to floor; 100 is the handrail) along both back walls, one
+        // flight of stairs down from each wing where the plate paints them; its props and railings carry z0 66.
         set: 'callcenter', size: { w: 31, h: 33 }, edge: 0.3, mirror: false, noCoffee: true, scatter: {}, litter: 10,
         spawn: { x: 13.0, y: 12.0 }, bossAt: { x: 11.0, y: 8.5 },
         spots: { exit: { wall: 'a', t: 15.9, door: 'exit' }, casino: { wall: 'a', t: 4.5, k: 0.85 } }, // an office door under the CALL CENTER sign, up on the mezzanine
         palette: { carpet: '#6e2c3a', tierCarpet: '#7a3442', trim: '#8a5a34', wall: '#e8dcc4', wallB: '#d4c7ad', edge: '#d0c3a8', base: '#2f343c', partition: '#a49c88', wood: '#8a5a34', sun: '255,226,190' },
         decor: {},
         tiers: [
-          { x0: 0, y0: 0, x1: 31, y1: 4.4, z: 100, stairs: [{ x0: 15.0, x1: 17.6, y0: 4.4, y1: 6.6, dir: 'y' }] },
-          { x0: 0, y0: 0, x1: 5.4, y1: 33, z: 100, stairs: [{ x0: 5.4, x1: 7.6, y0: 16.8, y1: 19.6, dir: 'x' }] },
+          { x0: 0, y0: 0, x1: 31, y1: 4.4, z: 66, stairs: [{ x0: 14.6, x1: 16.9, y0: 4.4, y1: 6.2, dir: 'y' }] },
+          { x0: 0, y0: 0, x1: 4.8, y1: 33, z: 66, stairs: [{ x0: 4.8, x1: 6.4, y0: 15.6, y1: 18.0, dir: 'x' }] },
         ],
         obstacles: [
           // broadcasting arrays: PA towers that pulse sonic rings until they are smashed (one up on the mezzanine)

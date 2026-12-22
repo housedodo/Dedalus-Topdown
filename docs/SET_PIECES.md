@@ -50,7 +50,7 @@ time on one of the six rooms.
    measured or cut (`cu_g2` on Floor 4 lost its top). Keep big props at least 40 px inside the frame.
 5. **One wall height per room**, 110–125 px for full walls. Interior walls and partitions use the same height or a
    clear half height (40–45 px).
-6. **Raised areas (mezzanines) are one height everywhere** (100 px on Floor 3). Their edges follow the iso lines.
+6. **Raised areas (mezzanines) are one height everywhere** (66 px on Floor 3; measure it floor edge to floor, never from the handrail). Their edges follow the iso lines.
    Stairs go straight down one axis with a constant width. The Floor 3 mockup painted its two flights at different
    angles, so the engine's stairs only approximate the painting.
 7. **Rooms are boxes on the grid.** Glass rooms, labs and offices are axis-aligned rectangles with walls on whole or
